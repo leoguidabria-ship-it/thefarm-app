@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 depends_on: []
 ---
 
@@ -159,3 +159,26 @@ Ninguno. No se conecta a Firebase, no publica nada y no hace push: el agente tra
 - ✅ **Gate 1.** Aprobada por Leo el 2026-12-12, con las decisiones D1–D10 tal como estaban.
 
 La spec no deja decisiones abiertas y le corresponde al agente `complete-spec`. Disparador: "implementá la spec 001".
+
+## Evidencia (2026-12-12)
+
+Salida de `evals/run.sh` sobre la rama `spec/001-base-y-motor-de-cuentas`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+10 pasan · 0 fallan
+```
+
+- `npx vitest run`: 1 archivo, 28 pruebas pasan (A01–A22 y B01–B06).
+- `npm run dev` arranca (Vite escucha en el puerto pedido).
+- Los casos de la tabla de aceptación coinciden con el cálculo a mano; ninguna condición de parada se activó.
+- Decisiones nuevas registradas en `decisions.md` (dos, ámbito `[ledger]`).
