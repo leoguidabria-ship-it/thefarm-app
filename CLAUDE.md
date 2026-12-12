@@ -59,6 +59,13 @@ Nombres de archivo, comandos y código en inglés. La regla del idioma del produ
 sola vez, en la constitución del repo del producto que publica `.os/core` —`CLAUDE.md` en su
 raíz— y no se repite acá.
 
+## Reglas innegociables de ingeniería
+
+1. Cero punto flotante para plata y cantidades: los montos son `MoneyString` y se operan solo con `BigInt`; las cantidades son enteros en milésimas (`MilliQty`).
+2. Las cuotas suman siempre el total exacto: jamás `Math.round()` sobre cuotas individuales; división entera con el residuo repartido de forma determinística.
+3. Todas las cuentas viven en `src/lib/ledger.ts`: funciones puras, sin Firebase, React ni red, y los saldos se derivan al vuelo.
+4. Prohibido el borrado físico de gastos, compras, menús y participantes: se usa `deletedAt` (papelera lógica) y `active: false`.
+
 ## Gotchas
 
 <!-- Lo que hace tropezar y no se deduce abriendo un archivo va acá, una línea cada cosa. Lo que

@@ -1,0 +1,94 @@
+export type MoneyString = string; // Entero en unidad mínima serializado para BigInt (ej. "1250000" = $12.500,00)
+export type MilliQty = number;    // Entero en milésimas (ej. 1000 = 1, 1500 = 1.5, 250 = 0.25)
+
+export type PantryCategory = 'comida' | 'bebida' | 'supermercado';
+export type ItemUnit = 'u' | 'kg' | 'l';
+export type MealType = 'almuerzo' | 'cena';
+export type GeneralEntryType = 'expense' | 'transfer' | 'income';
+export type SplitMode = 'equal' | 'shares' | 'percentage' | 'exact';
+
+export interface Group {
+  id: string; // Token criptográfico de 16 bytes en base64url
+  name: string;
+  currency: string; // ej. "ARS"
+  centlessMode: boolean; // true por defecto para ARS
+  createdAt: number;
+}
+
+export interface Participant {
+  id: string;
+  name: string;
+  defaultWeight: number; // 1 por defecto
+  active: boolean; // false = desactivado sin borrar historial
+  lastSeenAt?: number;
+}
+
+export interface PurchaseItem {
+  id: string;
+  name: string;
+  category: PantryCategory;
+  unit: ItemUnit;
+  qtyPurchased: MilliQty;
+  unitPrice: MoneyString; // Precio por 1 unidad (1000 milésimas)
+  totalPrice: MoneyString;
+}
+
+export interface Purchase {
+  id: string;
+  title: string;
+  paidBy: string; // participantId
+  date: string; // YYYY-MM-DD
+  items: PurchaseItem[];
+  totalAmount: MoneyString; // Suma exacta de items[].totalPrice
+  deletedAt?: number | null;
+  createdAt: number;
+}
+
+export interface MenuConsumption {
+  purchaseId: string;
+  purchaseItemId: string;
+  qtyUsed: MilliQty;
+  allocatedCost: MoneyString; // Derivado de (qtyUsed * unitPrice) / 1000
+}
+
+export interface Menu {
+  id: string;
+  date: string; // YYYY-MM-DD
+  mealType: MealType;
+  title?: string;
+  dinerIds: string[];
+  consumptions: MenuConsumption[];
+  deletedAt?: number | null;
+  createdAt: number;
+}
+
+export interface LeftoverResolution {
+  id: string;
+  purchaseId: string;
+  purchaseItemId: string;
+  qtyResolved: MilliQty;
+  allocatedCost: MoneyString;
+  mode: 'split_participants' | 'kept_by_buyer';
+  participantIds: string[];
+  createdAt: number;
+}
+
+export interface SplitAllocation {
+  participantId: string;
+  value: number;
+  exactAmount?: MoneyString;
+}
+
+export interface GeneralExpense {
+  id: string;
+  type: GeneralEntryType;
+  category: string; // "generales" en MVP
+  title: string;
+  amount: MoneyString;
+  paidBy: string;
+  splitMode: SplitMode;
+  splits: SplitAllocation[];
+  date: string; // YYYY-MM-DD
+  deletedAt?: number | null;
+  createdAt: number;
+}
