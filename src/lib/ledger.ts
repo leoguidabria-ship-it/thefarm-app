@@ -318,6 +318,7 @@ function assign(input: LedgerInput): Assigned {
     })
   }
   for (const res of input.leftoverResolutions) {
+    if (res.deletedAt) continue
     const state = lookup(res.purchaseId, res.purchaseItemId, { code: 'item_missing', resolutionId: res.id })
     if (!state) continue
     if (!Number.isSafeInteger(res.qtyResolved) || res.qtyResolved < 0) {

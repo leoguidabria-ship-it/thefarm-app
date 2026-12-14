@@ -70,6 +70,7 @@ export interface LeftoverResolution {
   allocatedCost: MoneyString;
   mode: 'split_participants' | 'kept_by_buyer';
   participantIds: string[];
+  deletedAt?: number | null;
   createdAt: number;
 }
 
