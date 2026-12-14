@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { GeneralExpense, LeftoverResolution, Menu, Participant, Purchase, SplitAllocation } from '../types/domain'
 import { generateGroupToken } from './ids'
 import { computeBalances, type LedgerInput } from './ledger'
-import { evalAmount, formatMoney, formatQty, formatSigned, parseAmount, parseQuantity } from './money'
+import { formatDate } from './dates'
+import { evalAmount, formatMoney, formatQty, formatSigned, parseAmount, parseQuantity, unitPriceFromTotal } from './money'
 import { balanceBreakdown, headerTotals, validatePurchaseEdit } from './summary'
 
 // Los escenarios de la spec 001 (A11, A12, A13, A14, A18, A20), armados igual que en ledger.test.ts.
@@ -150,5 +151,16 @@ describe('pantallas · lógica de apoyo', () => {
     expect(validatePurchaseEdit(a12, { ...original, items: [] }).ok).toBe(false)
     const msg = validatePurchaseEdit(a12, withQty(1999))
     expect(!msg.ok && msg.message).toContain('2 kg')
+  })
+
+  it('U13 precio por unidad a partir del total pagado', () => {
+    expect(unitPriceFromTotal(2500, '3000000')).toBe('1200000')
+    expect(unitPriceFromTotal(3000, '100000')).toBe('33333')
+    expect(unitPriceFromTotal(1500, '1000')).toBe('667')
+  })
+
+  it('U14 mostrar fecha en día/mes/año', () => {
+    expect(formatDate('2026-12-30')).toBe('30/12/2026')
+    expect(formatDate('2027-01-02')).toBe('02/01/2027')
   })
 })

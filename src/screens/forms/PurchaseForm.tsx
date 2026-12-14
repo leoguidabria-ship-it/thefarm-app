@@ -1,5 +1,8 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { CupSoda, Plus, ShoppingBasket, Trash2, Utensils } from 'lucide-react'
 import { useState } from 'react'
+import { AmountField } from '@/components/AmountField'
+import { ChoiceButtons } from '@/components/ChoiceButtons'
+import { DateField } from '@/components/DateField'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
@@ -8,7 +11,7 @@ import { todayISO } from '@/lib/dates'
 import { blankItem, blankPurchase, buildPurchase, previewPurchase, purchaseToDraft, type ItemDraft } from '@/lib/forms'
 import { formatMoney } from '@/lib/money'
 import { validatePurchaseEdit } from '@/lib/summary'
-import type { ItemUnit, PantryCategory, Purchase } from '@/types/domain'
+import type { Purchase } from '@/types/domain'
 import { useGroup } from '../GroupContext'
 
 interface Props {
@@ -48,7 +51,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
       onClose={onClose}
       title={editing ? 'Editar compra' : 'Compra de despensa'}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full min-w-0 space-y-2">
           <p className="flex items-baseline justify-between text-base">
             <span className="font-medium">Total del ticket</span>
             <strong data-testid="ticket-total">{formatMoney(preview.total)}</strong>
@@ -70,13 +73,11 @@ export function PurchaseForm({ onClose, editing }: Props) {
         </div>
       }
     >
-      <Field label="Título">
-        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Súper" autoComplete="off" />
+      <Field label="¿Dónde compraste?" hint="Para reconocer el ticket en la lista. Ej.: Coto del 30.">
+        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Fecha">
-          <Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
-        </Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
         <Field label="Quién pagó">
           <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
             {payers.map((p) => (
@@ -89,45 +90,71 @@ export function PurchaseForm({ onClose, editing }: Props) {
       </div>
       <div className="space-y-3">
         <h3 className="text-sm font-semibold">Ítems del ticket</h3>
-        {draft.items.map((it, i) => (
-          <div key={i} role="group" aria-label={`Ítem ${i + 1}`} className="space-y-3 rounded-xl border bg-card p-3">
-            <Field label="Nombre del ítem">
-              <Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="Carne" autoComplete="off" />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Categoría">
-                <Select value={it.category} onChange={(e) => setItem(i, { category: e.target.value as PantryCategory })}>
-                  <option value="comida">Comida</option>
-                  <option value="bebida">Bebida</option>
-                  <option value="supermercado">Supermercado</option>
-                </Select>
+        {draft.items.map((it, i) => {
+          const line = preview.lines[i]
+          return (
+            <div key={i} role="group" aria-label={`Ítem ${i + 1}`} className="space-y-3 rounded-xl border bg-card p-3">
+              <Field label="Producto" hint="Un renglón del ticket. Ej.: Vacío.">
+                <Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} autoComplete="off" />
               </Field>
-              <Field label="Unidad">
-                <Select value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value as ItemUnit })}>
-                  <option value="u">u</option>
-                  <option value="kg">kg</option>
-                  <option value="l">l</option>
-                </Select>
+              <ChoiceButtons
+                label="Categoría"
+                value={it.category}
+                onChange={(category) => setItem(i, { category })}
+                options={[
+                  { value: 'comida', label: 'Comida', icon: Utensils },
+                  { value: 'bebida', label: 'Bebida', icon: CupSoda },
+                  { value: 'supermercado', label: 'Súper', icon: ShoppingBasket },
+                ]}
+              />
+              <ChoiceButtons
+                label="Unidad"
+                value={it.unit}
+                onChange={(unit) => setItem(i, { unit })}
+                options={[
+                  { value: 'u', label: 'u' },
+                  { value: 'kg', label: 'kg' },
+                  { value: 'l', label: 'l' },
+                ]}
+              />
+              <Field label="Cantidad" hint="Ej.: 1,5">
+                <Input value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} inputMode="decimal" autoComplete="off" />
               </Field>
-              <Field label="Cantidad">
-                <Input value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} inputMode="decimal" placeholder="1,5" autoComplete="off" />
-              </Field>
-              <Field label="Precio por unidad">
-                <Input value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} inputMode="text" placeholder="10.000" autoComplete="off" />
-              </Field>
+              <ChoiceButtons
+                label="Cómo cargás el precio"
+                value={it.priceMode}
+                onChange={(priceMode) => setItem(i, { priceMode })}
+                options={[
+                  { value: 'unit', label: 'Por unidad' },
+                  { value: 'total', label: 'Total pagado' },
+                ]}
+              />
+              <AmountField
+                label={it.priceMode === 'total' ? 'Total pagado por este ítem' : 'Precio por unidad'}
+                value={it.price}
+                onChange={(price) => setItem(i, { price })}
+                help={it.priceMode === 'total' ? 'Lo que dice el ticket para este renglón.' : 'Lo que cuesta 1 unidad (1 kg, 1 l o 1 u).'}
+              />
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm">
+                  <p>
+                    Total de la línea: <strong>{line === null ? '—' : formatMoney(line.total)}</strong>
+                  </p>
+                  {line !== null && it.priceMode === 'total' ? (
+                    <p className="text-[13px] text-muted-foreground">
+                      {formatMoney(line.unitPrice)} por {it.unit}
+                    </p>
+                  ) : null}
+                </div>
+                {draft.items.length > 1 ? (
+                  <Button variant="ghost" size="sm" aria-label={`Quitar ítem ${i + 1}`} onClick={() => setDraft({ ...draft, items: draft.items.filter((_, j) => j !== i) })}>
+                    <Trash2 /> Quitar
+                  </Button>
+                ) : null}
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-sm">
-                Total de la línea: <strong>{preview.lines[i] === null ? '—' : formatMoney(preview.lines[i] as string)}</strong>
-              </p>
-              {draft.items.length > 1 ? (
-                <Button variant="ghost" size="sm" aria-label={`Quitar ítem ${i + 1}`} onClick={() => setDraft({ ...draft, items: draft.items.filter((_, j) => j !== i) })}>
-                  <Trash2 /> Quitar
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ))}
+          )
+        })}
         <Button variant="outline" className="w-full" onClick={() => setDraft({ ...draft, items: [...draft.items, blankItem()] })}>
           <Plus /> Sumar otro ítem
         </Button>

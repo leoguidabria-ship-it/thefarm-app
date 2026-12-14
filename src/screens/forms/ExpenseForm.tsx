@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { AmountField } from '@/components/AmountField'
+import { DateField } from '@/components/DateField'
 import { DinerPicker } from '@/components/DinerPicker'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
@@ -75,7 +76,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
       onClose={onClose}
       title={TITLES[type][editing ? 1 : 0]}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full min-w-0 space-y-2">
           {remaining ? (
             <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
               {remaining.label}
@@ -98,11 +99,11 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
         </div>
       }
     >
-      <Field label={isTransfer ? 'Título (opcional)' : 'Título'}>
-        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={type === 'income' ? 'Devolución' : isTransfer ? 'Transferencia' : 'Nafta'} autoComplete="off" />
+      <Field label={isTransfer ? 'Título (opcional)' : 'Título'} hint={type === 'income' ? 'Ej.: Devolución.' : isTransfer ? 'Ej.: Pago del asado.' : 'Ej.: Nafta.'}>
+        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
       </Field>
-      <AmountField label="Monto" value={draft.amount} onChange={(amount) => setDraft({ ...draft, amount })} />
-      <div className="grid grid-cols-2 gap-3">
+      <AmountField label="Monto" value={draft.amount} onChange={(amount) => setDraft({ ...draft, amount })} help="En pesos, sin centavos. Podés sumar con +, − o ×." />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
         <Field label={paidByLabel}>
           <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
             {pool.map((p) => (
@@ -112,9 +113,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
             ))}
           </Select>
         </Field>
-        <Field label="Fecha">
-          <Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
-        </Field>
+        <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
       </div>
 
       {isTransfer ? (
@@ -149,19 +148,24 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
           <DinerPicker label="Entre quiénes" participants={pool} selected={draft.selected} onChange={select} />
           {draft.splitMode === 'equal' ? null : (
             <div className="space-y-2">
-              {draft.selected.map((id) => (
-                <div key={id} className="flex items-center gap-3">
-                  <span className="w-24 shrink-0 truncate text-sm font-medium">{pool.find((p) => p.id === id)?.name}</span>
-                  <Input
-                    aria-label={`${pool.find((p) => p.id === id)?.name}: ${VALUE_LABEL[draft.splitMode]}`}
-                    value={draft.values[id] ?? ''}
-                    onChange={(e) => setDraft({ ...draft, values: { ...draft.values, [id]: e.target.value } })}
-                    inputMode={draft.splitMode === 'exact' ? 'text' : 'decimal'}
-                    placeholder={draft.splitMode === 'shares' ? 'Partes' : draft.splitMode === 'percentage' ? '%' : '$'}
-                    autoComplete="off"
-                  />
-                </div>
-              ))}
+              {draft.selected.map((id) => {
+                const name = pool.find((p) => p.id === id)?.name ?? ''
+                const set = (v: string) => setDraft({ ...draft, values: { ...draft.values, [id]: v } })
+                return draft.splitMode === 'exact' ? (
+                  <AmountField key={id} label={name} value={draft.values[id] ?? ''} onChange={set} />
+                ) : (
+                  <div key={id} className="flex items-center gap-3">
+                    <span className="w-24 shrink-0 truncate text-sm font-medium">{name}</span>
+                    <Input
+                      aria-label={`${name}: ${VALUE_LABEL[draft.splitMode]}`}
+                      value={draft.values[id] ?? ''}
+                      onChange={(ev) => set(ev.target.value)}
+                      inputMode="decimal"
+                      autoComplete="off"
+                    />
+                  </div>
+                )
+              })}
             </div>
           )}
         </section>

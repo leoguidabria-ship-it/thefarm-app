@@ -76,8 +76,8 @@ function CreateGroupDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         </>
       }
     >
-      <Field label="Nombre del grupo">
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Finde largo" autoComplete="off" />
+      <Field label="Nombre del grupo" hint="Ej.: Finde largo.">
+        <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       </Field>
       <div className="space-y-2" role="group" aria-label="Participantes">
         <span className="text-sm font-medium">Participantes (al menos 2)</span>
@@ -87,7 +87,6 @@ function CreateGroupDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             aria-label={`Participante ${i + 1}`}
             value={p}
             onChange={(e) => setPeople(people.map((x, j) => (j === i ? e.target.value : x)))}
-            placeholder={`Nombre ${i + 1}`}
             autoComplete="off"
           />
         ))}

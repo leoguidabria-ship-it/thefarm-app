@@ -39,7 +39,7 @@ export function SplitLeftoverDrawer({ item, onClose }: Props) {
       title="Repartir entre…"
       description={itemLabel(item)}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full min-w-0 space-y-2">
           <ErrorNote message={error} />
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={onClose}>
@@ -92,7 +92,7 @@ export function AssignToMenuDrawer({ item, onClose, onNewMenu }: Props & { onNew
       title="Asignar a un menú"
       description={itemLabel(item)}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full min-w-0 space-y-2">
           <ErrorNote message={error} />
           <Button variant="outline" className="w-full" onClick={onClose}>
             Cancelar

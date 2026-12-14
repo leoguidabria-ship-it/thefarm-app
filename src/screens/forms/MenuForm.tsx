@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { DateField } from '@/components/DateField'
 import { DinerPicker } from '@/components/DinerPicker'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
@@ -56,9 +57,9 @@ export function MenuForm({ onClose, editing, initial }: Props) {
       onClose={onClose}
       title={editing ? 'Editar menú' : 'Menú nuevo'}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full min-w-0 space-y-2">
           <div className="space-y-0.5 text-sm">
-            <p className="flex items-baseline justify-between">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="font-medium">Total del menú</span>
               <strong data-testid="menu-total">{formatMoney(preview.total)}</strong>
             </p>
@@ -86,11 +87,9 @@ export function MenuForm({ onClose, editing, initial }: Props) {
         </div>
       }
     >
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Fecha">
-          <Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
-        </Field>
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+        <div className="min-w-0 space-y-1.5">
           <span className="text-sm font-medium">Tipo</span>
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo de comida">
             {MEALS.map(({ meal, label }) => (
@@ -107,8 +106,8 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           </div>
         </div>
       </div>
-      <Field label="Título (opcional)">
-        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Asado" autoComplete="off" />
+      <Field label="Título (opcional)" hint="Ej.: Asado.">
+        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
       </Field>
       <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
 
@@ -129,13 +128,15 @@ export function MenuForm({ onClose, editing, initial }: Props) {
               </div>
               <div className="flex items-end gap-3">
                 <div className="flex-1">
-                  <Field label={`Cantidad usada (${row.unit})`}>
-                    <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" placeholder="1,5" autoComplete="off" />
+                  <Field label={`Cantidad usada (${row.unit})`} hint="Ej.: 1,5">
+                    <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" autoComplete="off" />
                   </Field>
                 </div>
-                <p className="pb-3 text-sm">
-                  Costo: <strong>{row.cost === null ? '—' : formatMoney(row.cost)}</strong>
-                </p>
+                {row.cost === null ? null : (
+                  <p className="pb-7 text-sm">
+                    Costo: <strong>{formatMoney(row.cost)}</strong>
+                  </p>
+                )}
               </div>
               {row.error ? <p className="text-sm text-destructive">{row.error}</p> : null}
             </div>

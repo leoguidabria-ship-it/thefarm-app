@@ -87,11 +87,11 @@ Reglas de implementación que no se deducen de la firma:
 
 | Archivo | Qué entrega |
 |---|---|
-| `money.ts` | Leer montos (pesos enteros, calculadora `+ - ×`), cantidades y porcentajes; mostrar `$ 12.500`, `+$ 17.500`, `1,5 kg`. ARS sin centavos; los centavos de un reparto se muestran redondeados al peso (medio hacia arriba, sobre el valor absoluto) |
+| `money.ts` | Leer montos (pesos enteros, calculadora `+ - ×`), cantidades y porcentajes; `unitPriceFromTotal` (precio por unidad a partir del total pagado); mostrar `$ 12.500`, `+$ 17.500`, `1,5 kg`. ARS sin centavos; los centavos de un reparto se muestran redondeados al peso (medio hacia arriba, sobre el valor absoluto) |
 | `ids.ts` | Token del grupo (16 bytes, base64url, 22 caracteres), ids de documentos y `nextTimestamp` (estrictamente creciente) |
-| `dates.ts` | `todayISO`, validación y formato de fechas `YYYY-MM-DD` |
+| `dates.ts` | `todayISO`, validación y formato de fechas: se guardan `YYYY-MM-DD` y se muestran siempre `30/12/2026` |
 | `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `menuDetails` |
-| `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra, gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
+| `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
 | `sorting.ts` | Orden de las listas (D15) y qué va a la papelera |
 
 El motor respeta `deletedAt` en `LeftoverResolution` (D8): un sobrante marcado no entra en `computeAssignments` ni en
@@ -102,13 +102,19 @@ los saldos.
 Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras` y
 `ajustes`. `GroupLayout` carga el grupo, muestra «¿Quién sos?» si este equipo no sabe quién sos y dibuja la
 barra inferior. Los formularios (`src/screens/forms/`) se abren como panel desde abajo
-(`components/FormDrawer.tsx`). Papelera: sección de Ajustes. Texto en español rioplatense.
+(`components/FormDrawer.tsx`: el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`).
+Papelera: sección de Ajustes. Texto en español rioplatense.
+
+Piezas de formulario en `src/components/`: `AmountField` (monto con botones + − × y resultado en vivo), `DateField`
+(la fecha se dibuja día/mes/año y encima va un `input type="date"` transparente: en el celular abre el selector
+del sistema), `ChoiceButtons` (categoría, unidad, modo de precio), `DinerPicker`. Ningún campo usa
+`placeholder`: la orientación va como ayuda en letra chica debajo del campo (C20).
 
 ## Pruebas
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
-- `src/lib/lib.test.ts`: casos `U01`–`U12` de la spec 002.
-- `e2e/flujos.spec.ts`: flujos `F01`–`F15` de Playwright (Chromium, 375 × 812), un solo escenario encadenado
+- `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
+- `e2e/flujos.spec.ts`: flujos `F01`–`F21` de Playwright (Chromium, 375 × 812; F20 cambia a 360 × 740), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
-- `evals/run.sh` corre los chequeos C1–C10 (spec 001) y C11–C18 (spec 002).
+- `evals/run.sh` corre los chequeos C1–C10 (spec 001) y C11–C18 y C20 (spec 002).

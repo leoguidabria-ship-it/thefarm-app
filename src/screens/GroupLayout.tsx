@@ -117,7 +117,7 @@ function WhoAreYou({ token }: { token: string }) {
       </ul>
       <div className="space-y-2 border-t pt-4">
         <Field label="¿No estás en la lista? Sumate con tu nombre">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" autoComplete="off" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
         <ErrorNote message={error} />
         <Button variant="secondary" className="w-full" onClick={join}>

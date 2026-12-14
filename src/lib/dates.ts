@@ -14,14 +14,8 @@ export function isValidDate(value: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
 }
 
-/** `mié, 30 dic 2026` */
+/** `30/12/2026`: siempre día/mes/año, sin depender del idioma del navegador (G6). */
 export function formatDate(value: string): string {
   if (!isValidDate(value)) return value
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString('es-AR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+  return `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`
 }

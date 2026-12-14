@@ -39,6 +39,7 @@ import {
   parseWholeNumber,
   toInputAmount,
   toInputQty,
+  unitPriceFromTotal,
   type ParseResult,
 } from './money'
 
@@ -51,11 +52,16 @@ const fail = (message: string): { ok: false; message: string } => ({ ok: false, 
 export interface ItemDraft {
   id?: string
   name: string
-  category: PantryCategory
+  /** Vacía hasta que se elige: un ítem sin categoría no se guarda (G1). */
+  category: PantryCategory | ''
   unit: ItemUnit
+  /** Qué significa `price`: el precio de 1 unidad o el total pagado por el ítem (G2). */
+  priceMode: PriceMode
   qty: string
   price: string
 }
+
+export type PriceMode = 'unit' | 'total'
 
 export interface PurchaseDraft {
   title: string
@@ -64,7 +70,7 @@ export interface PurchaseDraft {
   items: ItemDraft[]
 }
 
-export const blankItem = (): ItemDraft => ({ name: '', category: 'comida', unit: 'u', qty: '', price: '' })
+export const blankItem = (): ItemDraft => ({ name: '', category: '', unit: 'u', priceMode: 'unit', qty: '', price: '' })
 
 const isBlankItem = (i: ItemDraft) => i.name.trim() === '' && i.qty.trim() === '' && i.price.trim() === ''
 
@@ -77,25 +83,49 @@ export function purchaseToDraft(p: Purchase): PurchaseDraft {
     title: p.title,
     date: p.date,
     paidBy: p.paidBy,
-    items: p.items.map((i) => ({ id: i.id, name: i.name, category: i.category, unit: i.unit, qty: toInputQty(i.qtyPurchased), price: toInputAmount(i.unitPrice) })),
+    items: p.items.map((i) => {
+      // Si el precio por unidad no se puede escribir en pesos enteros o no reproduce el total, se vuelve a cargar como total pagado.
+      const exact = BigInt(i.unitPrice) % 100n === 0n && itemTotalPrice(i.qtyPurchased, i.unitPrice) === i.totalPrice
+      return {
+        id: i.id,
+        name: i.name,
+        category: i.category,
+        unit: i.unit,
+        priceMode: exact ? 'unit' : 'total',
+        qty: toInputQty(i.qtyPurchased),
+        price: toInputAmount(exact ? i.unitPrice : i.totalPrice),
+      } satisfies ItemDraft
+    }),
   }
 }
 
-export interface PurchasePreview {
-  /** Total de cada línea, o null si todavía falta cantidad o precio. */
-  lines: (MoneyString | null)[]
+export interface LinePreview {
   total: MoneyString
+  unitPrice: MoneyString
+}
+
+export interface PurchasePreview {
+  /** Total y precio por unidad de cada línea, o null si todavía falta cantidad o precio. */
+  lines: (LinePreview | null)[]
+  total: MoneyString
+}
+
+function lineOf(i: ItemDraft): ParseResult<LinePreview & { qty: MilliQty }> {
+  const qty = parseQuantity(i.qty)
+  if (!qty.ok) return qty
+  const price = parseAmount(i.price)
+  if (!price.ok) return price
+  if (i.priceMode === 'total') return { ok: true, value: { qty: qty.value, total: price.value, unitPrice: unitPriceFromTotal(qty.value, price.value) } }
+  return { ok: true, value: { qty: qty.value, total: itemTotalPrice(qty.value, price.value), unitPrice: price.value } }
 }
 
 export function previewPurchase(items: ItemDraft[]): PurchasePreview {
   let total = 0n
   const lines = items.map((i) => {
-    const qty = parseQuantity(i.qty)
-    const price = parseAmount(i.price)
-    if (!qty.ok || !price.ok) return null
-    const line = itemTotalPrice(qty.value, price.value)
-    total += BigInt(line)
-    return line
+    const line = lineOf(i)
+    if (!line.ok) return null
+    total += BigInt(line.value.total)
+    return { total: line.value.total, unitPrice: line.value.unitPrice }
   })
   return { lines, total: total.toString() }
 }
@@ -111,19 +141,18 @@ export function buildPurchase(draft: PurchaseDraft, existing?: Purchase): ParseR
   for (const [index, d] of filled.entries()) {
     const label = `Ítem ${index + 1}`
     if (d.name.trim() === '') return fail(`${label}: falta el nombre`)
-    const qty = parseQuantity(d.qty)
-    if (!qty.ok) return fail(`${label} (${d.name.trim()}): ${qty.message}`)
-    const price = parseAmount(d.price)
-    if (!price.ok) return fail(`${label} (${d.name.trim()}): ${price.message}`)
-    const totalPrice = itemTotalPrice(qty.value, price.value)
+    if (d.category === '') return fail(`Elegí la categoría de ${d.name.trim()}`)
+    const line = lineOf(d)
+    if (!line.ok) return fail(`${label} (${d.name.trim()}): ${line.message}`)
+    const { qty, unitPrice, total: totalPrice } = line.value
     total += BigInt(totalPrice)
     items.push({
       id: d.id ?? newId(),
       name: d.name.trim(),
       category: d.category,
       unit: d.unit,
-      qtyPurchased: qty.value,
-      unitPrice: price.value,
+      qtyPurchased: qty,
+      unitPrice,
       totalPrice,
     })
   }

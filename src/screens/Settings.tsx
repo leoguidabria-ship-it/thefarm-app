@@ -61,7 +61,7 @@ export function Settings() {
         </ul>
         <div className="space-y-2 rounded-xl border border-dashed p-3">
           <Field label="Sumar un participante">
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nombre" autoComplete="off" />
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
           </Field>
           <Button variant="secondary" className="w-full" onClick={addParticipant}>
             Sumar participante

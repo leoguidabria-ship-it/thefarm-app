@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: implementada
 depends_on: [001]
 ---
 
@@ -317,3 +317,34 @@ En la revisión de Gate 2, Leo encontró que el formulario del ticket confunde (
 
 C19 vuelve a evaluarse entera en Gate 2: Leo marca R1–R6 de nuevo, con estos ajustes hechos.
 
+## Evidencia de los ajustes de Gate 2 (2026-12-14)
+
+Salida de `bash evals/run.sh` sobre la rama `spec/002-pantallas-nucleo`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 21 flujos en pantalla de celular (21/21)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+19 pasan · 0 fallan
+```
+
+- `npx vitest run`: 42 pruebas pasan (A01–A22, B01–B06, U01–U14). `npx playwright test`: 21 flujos pasan (F01–F21). F01–F15 solo cambiaron en los nombres de los campos; sus números esperados no cambiaron.
+- Causa del pie cortado (G5): el pie del panel se podía achicar (`overflow` sin `shrink-0`) y, con el panel lleno y la pantalla baja, totales y botones quedaban recortados o fuera de la pantalla. F20 mide, con el panel abierto a 360 × 740, que ningún elemento del panel pase el borde derecho ni los botones el borde inferior, además del ancho de la página y del cuerpo desplazable.
+- Delegadas: fecha con texto armado por la app sobre un `input type="date"` transparente; íconos de categoría de Lucide: Utensils (Comida), CupSoda (Bebida), ShoppingBasket (Súper). Decisiones nuevas en `decisions.md` (dos).
+- Sin verificar: el teclado real de un celular, y que el selector de fecha del sistema abra al tocar el campo en un celular (se probó en Chromium de escritorio). R1–R6 las marca Leo.

@@ -11,7 +11,7 @@ export function DrawerContent({ className, children, ...props }: ComponentProps<
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay className="fixed inset-0 z-40 bg-black/50" />
       <DrawerPrimitive.Content
-        className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-md flex-col rounded-t-2xl border bg-background outline-none', className)}
+        className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border bg-background outline-none', className)}
         {...props}
       >
         <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-muted" />

@@ -102,6 +102,12 @@ export function parsePercent(text: string): ParseResult<number> {
   return { ok: true, value: Number(v) }
 }
 
+/** Precio por 1 unidad entera a partir del total pagado: total × 1000 / cantidad, al centavo (medio hacia arriba). */
+export function unitPriceFromTotal(qty: MilliQty, total: MoneyString): MoneyString {
+  const q = BigInt(qty)
+  return ((2n * BigInt(total) * 1000n + q) / (2n * q)).toString()
+}
+
 // ---------------------------------------------------------------------------------------------
 // Mostrar montos y cantidades (D6)
 // ---------------------------------------------------------------------------------------------

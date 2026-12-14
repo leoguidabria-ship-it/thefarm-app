@@ -46,3 +46,15 @@
 **Qué se decide**: la lectura de campos, la vista previa en vivo y la construcción de compras, gastos, menús y sobrantes viven en `src/lib/forms.ts` y `summary.ts`; las pantallas pasan texto y reciben documentos o mensajes.
 **Por qué**: la plata y las cantidades se calculan solo en `src/lib/` (C15) y esas funciones quedan probables sin navegador.
 **La invalidaría**: que `forms.ts` crezca hasta mezclar reglas de dominio que deban estar en el motor.
+
+## 2026-12-14 · [pantallas] La fecha se dibuja día/mes/año sobre un input de fecha transparente
+
+**Qué se decide**: `DateField` muestra el texto `dd/mm/aaaa` armado por la app y superpone un `input type="date"` con opacidad 0 que ocupa todo el campo. Se guarda `YYYY-MM-DD`.
+**Por qué**: el formato del input nativo depende del idioma del navegador (G6); superponerlo conserva el selector del sistema en el celular.
+**La invalidaría**: un navegador donde el input transparente no abra su selector al tocarlo.
+
+## 2026-12-14 · [pantallas] El pie del panel no se achica y el panel no reposiciona campos
+
+**Qué se decide**: en `FormDrawer` el pie es `shrink-0`, el cuerpo es `min-h-0` con scroll vertical y sin scroll lateral, y el panel se crea con `repositionInputs={false}`.
+**Por qué**: con el pie achicable, en pantallas bajas los botones y totales quedaban cortados por el panel; el viewport ya se redimensiona con el teclado (`interactive-widget=resizes-content`).
+**La invalidaría**: un teclado de celular que tape el campo enfocado aun con el viewport redimensionado.
