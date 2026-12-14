@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: implementada
 depends_on: [001]
 ---
 
@@ -397,3 +397,33 @@ Al probar los ajustes G1–G6, Leo encontró que cargar un ítem tras otro hace 
 
 C19 vuelve a evaluarse entera en Gate 2.
 
+## Evidencia del ajuste G7 (2026-12-14)
+
+Salida de `bash evals/run.sh` sobre la rama `spec/002-pantallas-nucleo`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 24 flujos en pantalla de celular (24/24)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+19 pasan · 0 fallan
+```
+
+- `npx playwright test`: 24 flujos pasan (F01–F24). F03, F16, F17, F19, F20 y F21 se ajustaron a la carga por panel; sus números esperados no cambiaron.
+- Delegadas: el panel del ítem es un segundo panel hermano del ticket (el ticket sigue montado y conserva su borrador y su lista); cada línea mide 56 px (la lista de 5 ítems mide menos de 5 × 64 px). Decisión nueva en `decisions.md`.
+- Sin verificar: teclado real de celular con el panel del ítem; el foco entre dos paneles apilados solo se probó en Chromium de escritorio. R1–R6 las marca Leo.

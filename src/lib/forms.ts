@@ -75,7 +75,7 @@ export const blankItem = (): ItemDraft => ({ name: '', category: '', unit: 'u', 
 const isBlankItem = (i: ItemDraft) => i.name.trim() === '' && i.qty.trim() === '' && i.price.trim() === ''
 
 export function blankPurchase(date: string, paidBy: string): PurchaseDraft {
-  return { title: '', date, paidBy, items: [blankItem()] }
+  return { title: '', date, paidBy, items: [] }
 }
 
 export function purchaseToDraft(p: Purchase): PurchaseDraft {
@@ -119,6 +119,15 @@ function lineOf(i: ItemDraft): ParseResult<LinePreview & { qty: MilliQty }> {
   return { ok: true, value: { qty: qty.value, total: itemTotalPrice(qty.value, price.value), unitPrice: price.value } }
 }
 
+/** Qué le falta a un ítem para poder guardarse, o null si está completo (G7). */
+export function checkItem(d: ItemDraft): string | null {
+  const name = d.name.trim()
+  if (name === '') return 'Escribí el producto'
+  if (d.category === '') return `Elegí la categoría de ${name}`
+  const line = lineOf(d)
+  return line.ok ? null : `${name}: ${line.message}`
+}
+
 export function previewPurchase(items: ItemDraft[]): PurchasePreview {
   let total = 0n
   const lines = items.map((i) => {
@@ -135,7 +144,7 @@ export function buildPurchase(draft: PurchaseDraft, existing?: Purchase): ParseR
   if (!isValidDate(draft.date)) return fail('Elegí la fecha de la compra')
   if (draft.paidBy === '') return fail('Elegí quién pagó')
   const filled = draft.items.filter((i) => !isBlankItem(i))
-  if (filled.length === 0) return fail('Cargá al menos un ítem')
+  if (filled.length === 0) return fail('Sumá al menos un ítem')
   const items: PurchaseItem[] = []
   let total = 0n
   for (const [index, d] of filled.entries()) {

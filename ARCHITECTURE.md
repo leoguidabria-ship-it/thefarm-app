@@ -105,6 +105,8 @@ barra inferior. Los formularios (`src/screens/forms/`) se abren como panel desde
 (`components/FormDrawer.tsx`: el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`).
 Papelera: sección de Ajustes. Texto en español rioplatense.
 
+El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
+
 Piezas de formulario en `src/components/`: `AmountField` (monto con botones + − × y resultado en vivo), `DateField`
 (la fecha se dibuja día/mes/año y encima va un `input type="date"` transparente: en el celular abre el selector
 del sistema), `ChoiceButtons` (categoría, unidad, modo de precio), `DinerPicker`. Ningún campo usa
@@ -114,7 +116,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio), `DinerPicker
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
-- `e2e/flujos.spec.ts`: flujos `F01`–`F21` de Playwright (Chromium, 375 × 812; F20 cambia a 360 × 740), un solo escenario encadenado
+- `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
 - `evals/run.sh` corre los chequeos C1–C10 (spec 001) y C11–C18 y C20 (spec 002).

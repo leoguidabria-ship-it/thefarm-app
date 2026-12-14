@@ -58,3 +58,9 @@
 **Qué se decide**: en `FormDrawer` el pie es `shrink-0`, el cuerpo es `min-h-0` con scroll vertical y sin scroll lateral, y el panel se crea con `repositionInputs={false}`.
 **Por qué**: con el pie achicable, en pantallas bajas los botones y totales quedaban cortados por el panel; el viewport ya se redimensiona con el teclado (`interactive-widget=resizes-content`).
 **La invalidaría**: un teclado de celular que tape el campo enfocado aun con el viewport redimensionado.
+
+## 2026-12-14 · [pantallas] El panel de un ítem es un segundo panel hermano del ticket, no uno anidado
+
+**Qué se decide**: `PurchaseForm` dibuja dos `FormDrawer` en paralelo: el ticket, siempre montado, y el panel del ítem encima cuando hay uno abierto. El borrador del ticket vive en `PurchaseForm`; el panel solo devuelve el ítem.
+**Por qué**: así el ticket conserva todo lo cargado y la posición de su lista al volver de «Listo», sin depender de paneles anidados de la biblioteca.
+**La invalidaría**: que dos paneles modales apilados den problemas de foco o de pila en algún navegador de celular.

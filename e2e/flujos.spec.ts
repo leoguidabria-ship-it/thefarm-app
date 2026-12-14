@@ -31,6 +31,25 @@ async function cargar(tipo: 'Compra de despensa' | 'Gasto' | 'Transferencia' | '
   await page.getByRole('button', { name: tipo }).click()
 }
 
+type ItemCarga = { producto: string; categoria: 'Comida' | 'Bebida' | 'Súper'; unidad: 'u' | 'kg' | 'l'; qty: string; total?: boolean; monto: string }
+
+/** Carga un ítem en el panel del ítem (G7). Con \`otro\`, toca «Listo y otro»; si no, «Listo». */
+async function cargarItem(p: Page, it: ItemCarga, otro = false) {
+  const panel = p.getByRole('dialog', { name: 'Sumar ítem' })
+  await panel.getByLabel('Producto').fill(it.producto)
+  await panel.getByRole('button', { name: it.categoria, exact: true }).click()
+  await panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: it.unidad, exact: true }).click()
+  await panel.getByLabel('Cantidad', { exact: true }).fill(it.qty)
+  await panel.getByRole('button', { name: it.total ? 'Total pagado' : 'Por unidad', exact: true }).click()
+  await panel.getByLabel(it.total ? 'Total pagado por este ítem' : 'Precio por unidad').fill(it.monto)
+  await panel.getByRole('button', { name: otro ? 'Listo y otro' : 'Listo', exact: true }).click()
+}
+
+async function sumarItem(p: Page, it: ItemCarga) {
+  await p.getByRole('button', { name: 'Sumar ítem' }).click()
+  await cargarItem(p, it)
+}
+
 test('F01 crear el grupo, elegir quién sos y que no vuelva a preguntar', async () => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Crear un grupo' }).click()
@@ -68,21 +87,12 @@ test('F03 cargar la compra «Súper» con sus líneas y su total', async () => {
   await cargar('Compra de despensa')
   await page.getByLabel('¿Dónde compraste?').fill('Súper')
   await page.getByLabel('Fecha').fill('2026-12-30')
-  const item1 = page.getByRole('group', { name: 'Ítem 1' })
-  await item1.getByLabel('Producto').fill('Carne')
-  await item1.getByRole('button', { name: 'Comida' }).click()
-  await item1.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'kg', exact: true }).click()
-  await item1.getByLabel('Cantidad', { exact: true }).fill('2')
-  await item1.getByLabel('Precio por unidad').fill('10000')
-  await page.getByRole('button', { name: 'Sumar otro ítem' }).click()
-  const item2 = page.getByRole('group', { name: 'Ítem 2' })
-  await item2.getByLabel('Producto').fill('Coca')
-  await item2.getByRole('button', { name: 'Bebida' }).click()
-  await item2.getByLabel('Cantidad', { exact: true }).fill('3')
-  await item2.getByLabel('Precio por unidad').fill('2500')
+  await sumarItem(page, { producto: 'Carne', categoria: 'Comida', unidad: 'kg', qty: '2', monto: '10000' })
+  await sumarItem(page, { producto: 'Coca', categoria: 'Bebida', unidad: 'u', qty: '3', monto: '2500' })
 
-  await expect(item1).toContainText('$ 20.000')
-  await expect(item2).toContainText('$ 7.500')
+  const lista = page.getByRole('list', { name: 'Ítems cargados' })
+  await expect(lista.getByRole('listitem').filter({ hasText: 'Carne' })).toContainText('$ 20.000')
+  await expect(lista.getByRole('listitem').filter({ hasText: 'Coca' })).toContainText('$ 7.500')
   await expect(page.getByTestId('ticket-total')).toHaveText('$ 27.500')
   await page.getByRole('button', { name: 'Guardar' }).click()
 
@@ -281,28 +291,23 @@ async function nuevoGrupo(p: Page, nombre: string) {
   await expect(p.getByText('Tu saldo neto')).toBeVisible()
 }
 
-async function llenarItem(p: Page, n: number, producto: string, categoria: string, qty: string, precio: string) {
-  const it = p.getByRole('group', { name: `Ítem ${n}` })
-  await it.getByLabel('Producto').fill(producto)
-  await it.getByRole('button', { name: categoria }).click()
-  await it.getByLabel('Cantidad', { exact: true }).fill(qty)
-  await it.getByLabel('Precio por unidad').fill(precio)
-}
-
 test('F16 ticket con el total pagado de un ítem', async () => {
   await nuevoGrupo(page, 'Grupo de ajustes')
   await cargar('Compra de despensa')
   await page.getByLabel('¿Dónde compraste?').fill('Coto del 30')
   await page.getByLabel('Fecha').fill('2026-12-30')
-  const it = page.getByRole('group', { name: 'Ítem 1' })
-  await it.getByLabel('Producto').fill('Vacío')
-  await it.getByRole('button', { name: 'Comida' }).click()
-  await it.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'kg', exact: true }).click()
-  await it.getByLabel('Cantidad', { exact: true }).fill('2,5')
-  await it.getByRole('button', { name: 'Total pagado' }).click()
-  await it.getByLabel('Total pagado por este ítem').fill('30000')
-  await expect(it).toContainText('$ 30.000')
-  await expect(it).toContainText('$ 12.000 por kg')
+  await page.getByRole('button', { name: 'Sumar ítem' }).click()
+  const panel = page.getByRole('dialog', { name: 'Sumar ítem' })
+  await panel.getByLabel('Producto').fill('Vacío')
+  await panel.getByRole('button', { name: 'Comida' }).click()
+  await panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'kg', exact: true }).click()
+  await panel.getByLabel('Cantidad', { exact: true }).fill('2,5')
+  await panel.getByRole('button', { name: 'Total pagado', exact: true }).click()
+  await panel.getByLabel('Total pagado por este ítem').fill('30000')
+  await expect(panel).toContainText('$ 30.000')
+  await expect(panel).toContainText('$ 12.000 por kg')
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Ítems cargados' })).toContainText('$ 30.000')
   await expect(page.getByTestId('ticket-total')).toHaveText('$ 30.000')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('button', { name: /Coto del 30/ })).toContainText('$ 30.000')
@@ -320,13 +325,15 @@ test('F16 ticket con el total pagado de un ítem', async () => {
 test('F17 un ítem sin categoría no se guarda', async () => {
   await cargar('Compra de despensa')
   await page.getByLabel('¿Dónde compraste?').fill('Kiosco')
-  const it = page.getByRole('group', { name: 'Ítem 1' })
-  await it.getByLabel('Producto').fill('Hielo')
-  await it.getByLabel('Cantidad', { exact: true }).fill('1')
-  await it.getByLabel('Precio por unidad').fill('1000')
-  await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByRole('alert')).toContainText('Elegí la categoría de Hielo')
-  await it.getByRole('button', { name: 'Súper' }).click()
+  await page.getByRole('button', { name: 'Sumar ítem' }).click()
+  const panel = page.getByRole('dialog', { name: 'Sumar ítem' })
+  await panel.getByLabel('Producto').fill('Hielo')
+  await panel.getByLabel('Cantidad', { exact: true }).fill('1')
+  await panel.getByLabel('Precio por unidad').fill('1000')
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
+  await expect(panel.getByRole('alert')).toContainText('Elegí la categoría de Hielo')
+  await panel.getByRole('button', { name: 'Súper' }).click()
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('button', { name: /Kiosco/ })).toBeVisible()
 })
@@ -357,7 +364,8 @@ test('F19 la fecha se lee día/mes/año con el navegador en inglés', async ({ b
   await p.getByLabel('¿Dónde compraste?').fill('Super')
   await p.getByLabel('Fecha').fill('2026-12-30')
   await expect(p.getByTestId('date-display')).toContainText('30/12/2026')
-  await llenarItem(p, 1, 'Pan', 'Comida', '1', '1000')
+  await p.getByRole('button', { name: 'Sumar ítem' }).click()
+  await cargarItem(p, { producto: 'Pan', categoria: 'Comida', unidad: 'u', qty: '1', monto: '1000' })
   await p.getByRole('button', { name: 'Guardar' }).click()
   await expect(p.getByRole('button', { name: /Super/ })).toContainText('30/12/2026')
   await ctx.close()
@@ -386,11 +394,8 @@ test('F20 a 360 px nada se corta en el ticket ni en el menú', async () => {
   await page.setViewportSize({ width: 360, height: 740 })
   await cargar('Compra de despensa')
   await page.getByLabel('¿Dónde compraste?').fill('Verdulería')
-  await llenarItem(page, 1, 'Tomate', 'Comida', '2,5', '10000')
-  for (const n of [2, 3]) {
-    await page.getByRole('button', { name: 'Sumar otro ítem' }).click()
-    await llenarItem(page, n, 'Cerveza artesanal', 'Bebida', '12', '3500')
-  }
+  await sumarItem(page, { producto: 'Tomate', categoria: 'Comida', unidad: 'kg', qty: '2,5', monto: '10000' })
+  for (let n = 0; n < 2; n++) await sumarItem(page, { producto: 'Cerveza artesanal', categoria: 'Bebida', unidad: 'u', qty: '12', monto: '3500' })
   await expect(page.getByTestId('ticket-total')).toBeVisible()
   await expectSinCortes(page)
   const total = await page.getByTestId('ticket-total').boundingBox()
@@ -418,6 +423,11 @@ test('F21 ningún campo tiene texto de ejemplo adentro', async () => {
   for (const tipo of ['Compra de despensa', 'Gasto', 'Transferencia', 'Ingreso'] as const) {
     await cargar(tipo)
     await sinEjemplos()
+    if (tipo === 'Compra de despensa') {
+      await page.getByRole('button', { name: 'Sumar ítem' }).click()
+      await sinEjemplos()
+      await page.keyboard.press('Escape')
+    }
     await page.getByRole('button', { name: 'Cancelar' }).click()
   }
   await tab('Menús').click()
@@ -434,4 +444,72 @@ test('F21 ningún campo tiene texto de ejemplo adentro', async () => {
   await page.getByRole('link', { name: 'Volver al inicio' }).click()
   await page.getByRole('button', { name: 'Crear un grupo' }).click()
   await sinEjemplos()
+})
+
+// ---- G7: lista de ítems + panel por ítem, sobre un grupo nuevo a 360 × 740 ------------------------
+
+test('F22 cargar cinco ítems con «Listo y otro»: el panel conserva lo que corresponde y la lista es corta', async () => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await nuevoGrupo(page, 'Grupo de ítems')
+  await cargar('Compra de despensa')
+  await page.getByLabel('¿Dónde compraste?').fill('Coto del 30')
+  await page.getByRole('button', { name: 'Sumar ítem' }).click()
+  const panel = page.getByRole('dialog', { name: 'Sumar ítem' })
+
+  await cargarItem(page, { producto: 'Vacío', categoria: 'Comida', unidad: 'kg', qty: '2,5', total: true, monto: '30000' }, true)
+  // El panel queda vacío en producto, cantidad y monto, y conserva categoría, unidad y forma de precio.
+  await expect(panel.getByLabel('Producto')).toHaveValue('')
+  await expect(panel.getByLabel('Producto')).toBeFocused()
+  await expect(panel.getByLabel('Cantidad', { exact: true })).toHaveValue('')
+  await expect(panel.getByLabel('Total pagado por este ítem')).toHaveValue('')
+  await expect(panel.getByRole('button', { name: 'Comida' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'kg', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.getByRole('button', { name: 'Total pagado', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+  await cargarItem(page, { producto: 'Fernet', categoria: 'Bebida', unidad: 'u', qty: '1', monto: '14500' }, true)
+  await cargarItem(page, { producto: 'Carbón', categoria: 'Súper', unidad: 'u', qty: '2', monto: '4500' }, true)
+  await cargarItem(page, { producto: 'Hielo', categoria: 'Súper', unidad: 'u', qty: '3', monto: '1500' }, true)
+  await cargarItem(page, { producto: 'Coca', categoria: 'Bebida', unidad: 'u', qty: '2', monto: '2500' })
+
+  const lista = page.getByRole('list', { name: 'Ítems cargados' })
+  const filas = lista.getByRole('listitem')
+  await expect(filas).toHaveCount(5)
+  const esperado = ['$ 30.000', '$ 14.500', '$ 9.000', '$ 4.500', '$ 5.000']
+  for (const [i, monto] of esperado.entries()) await expect(filas.nth(i)).toContainText(monto)
+  await expect(page.getByTestId('ticket-total')).toHaveText('$ 63.000')
+  const caja = await lista.boundingBox()
+  expect(caja?.height ?? 999).toBeLessThanOrEqual(5 * 64)
+  await expect(page.getByRole('button', { name: 'Guardar' })).toBeInViewport()
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('button', { name: /Coto del 30/ })).toContainText('$ 63.000')
+})
+
+test('F23 editar la cantidad de un ítem y quitar otro', async () => {
+  await page.getByRole('button', { name: /Coto del 30/ }).click()
+  const lista = page.getByRole('list', { name: 'Ítems cargados' })
+  await lista.getByRole('button', { name: 'Editar Hielo' }).click()
+  const panel = page.getByRole('dialog', { name: 'Editar ítem' })
+  await panel.getByLabel('Cantidad', { exact: true }).fill('4')
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
+  const hielo = lista.getByRole('listitem').filter({ hasText: 'Hielo' })
+  await expect(hielo).toContainText('4 u')
+  await expect(hielo).toContainText('$ 6.000')
+  await expect(page.getByTestId('ticket-total')).toHaveText('$ 64.500')
+
+  await lista.getByRole('button', { name: 'Editar Coca' }).click()
+  await page.getByRole('dialog', { name: 'Editar ítem' }).getByRole('button', { name: 'Quitar ítem' }).click()
+  await expect(lista.getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByTestId('ticket-total')).toHaveText('$ 59.500')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('button', { name: /Coto del 30/ })).toContainText('$ 59.500')
+})
+
+test('F24 un ticket sin ítems no se guarda', async () => {
+  await cargar('Compra de despensa')
+  await page.getByLabel('¿Dónde compraste?').fill('Almacén')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Sumá al menos un ítem')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByRole('button', { name: /Almacén/ })).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
 })
