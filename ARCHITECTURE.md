@@ -4,23 +4,36 @@
 
 ## Proyecto base
 
-Vite + React + TypeScript + Vitest. Scripts de `package.json`:
+Vite + React + TypeScript + Vitest, con Tailwind CSS 4 (plugin de Vite), componentes de shadcn/UI
+copiados en `src/components/ui/` (button, input, label, drawer sobre `vaul`), React Router, Lucide y
+Playwright. Scripts de `package.json`:
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo de Vite |
 | `npm run build` | `tsc -b` (tipos) y `vite build` (salida en `dist/`) |
-| `npm test` | `vitest` |
+| `npm run preview` | Sirve `dist/` (por defecto en `http://localhost:4173`) |
+| `npm test` | `vitest` (excluye `e2e/`) |
+| `npm run test:e2e` | `playwright test`: compila, levanta `vite preview` en el puerto 4173 y corre los flujos |
 
-`src/main.tsx` y `src/App.tsx` son un esqueleto sin pantallas. `tsconfig.app.json` cubre `src/`;
-`tsconfig.node.json` cubre `vite.config.ts`. La configuración de Vitest vive en `vite.config.ts`.
+`tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
+`playwright.config.ts` y `e2e/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: Tailwind, shadcn/UI, router, Firebase, PWA ni Playwright (cada uno entra con la
-spec que lo usa por primera vez).
+No hay todavía: Firebase ni PWA (entran con las specs 003 y 004).
+
+## Capas
+
+| Capa | Carpeta | Regla |
+|---|---|---|
+| Cuentas y formularios puros | `src/lib/` | Única que hace cuentas de plata y cantidades (BigInt). Sin React, red ni almacenamiento |
+| Datos | `src/data/` | Única que toca el almacenamiento del navegador. Las pantallas hablan con la interfaz `GroupStore` |
+| Pantallas | `src/screens/` | Piden a `src/lib/` lo que muestran y lo que guardan; no calculan |
+| Piezas reutilizables | `src/components/` (`ui/` = shadcn/UI) | Sin lógica de plata |
 
 ## Contrato de datos — `src/types/domain.ts`
 
-Copia exacta de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md`. Plata:
+Copia de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md` más una línea: `deletedAt?: number | null` en
+`LeftoverResolution` (spec 002, D8). Plata:
 `MoneyString` (entero en la unidad mínima, serializado). Cantidades: `MilliQty` (entero en
 milésimas; 1000 = 1).
 
@@ -55,7 +68,47 @@ Reglas de implementación que no se deducen de la firma:
 - Errores de validación: `LedgerError` con `code` (`EMPTY_SPLIT`, `PERCENTAGE_SUM`, `EXACT_SUM`,
   `INSUFFICIENT_STOCK`, ...).
 
+## Datos — `src/data/`
+
+- `GroupStore.ts`: la interfaz `GroupStore` y `GroupSnapshot` (el grupo con sus participantes, compras,
+  menús, sobrantes resueltos y gastos). Lectura por `getSnapshot(token)` (misma referencia mientras no
+  cambie) y `subscribe`; escrituras asíncronas (`savePurchase`, `saveMenu`, `saveGeneralExpense`,
+  `saveLeftoverResolution`, `addParticipant`, `updateParticipant`, `renameGroup`, `createGroup`) y
+  `remove`/`restore` (marcan `deletedAt`; nunca borran de verdad). También `getMe`/`setMe` (quién sos en
+  cada grupo) y los grupos recientes del equipo.
+- `localGroupStore.ts`: implementación sobre el almacenamiento local del navegador. Claves con la forma
+  de Firestore: `thefarm/groups/{token}` (documento) y `thefarm/groups/{token}/{participants|purchases|menus|general_expenses|leftover_resolutions}`
+  (subcolecciones, un objeto `{ id: documento }`), más `thefarm/me/{token}` y `thefarm/recent`. Escucha el
+  evento `storage` para otras pestañas.
+- `StoreContext.tsx`: `StoreProvider`, `useStore`, `useSnapshot(token)` y `useRecent` (ambos con
+  `useSyncExternalStore`). La spec 003 cambia solo la implementación de `GroupStore`.
+
+## Lógica de apoyo — `src/lib/` (además del motor)
+
+| Archivo | Qué entrega |
+|---|---|
+| `money.ts` | Leer montos (pesos enteros, calculadora `+ - ×`), cantidades y porcentajes; mostrar `$ 12.500`, `+$ 17.500`, `1,5 kg`. ARS sin centavos; los centavos de un reparto se muestran redondeados al peso (medio hacia arriba, sobre el valor absoluto) |
+| `ids.ts` | Token del grupo (16 bytes, base64url, 22 caracteres), ids de documentos y `nextTimestamp` (estrictamente creciente) |
+| `dates.ts` | `todayISO`, validación y formato de fechas `YYYY-MM-DD` |
+| `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `menuDetails` |
+| `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra, gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
+| `sorting.ts` | Orden de las listas (D15) y qué va a la papelera |
+
+El motor respeta `deletedAt` en `LeftoverResolution` (D8): un sobrante marcado no entra en `computeAssignments` ni en
+los saldos.
+
+## Pantallas — `src/screens/`
+
+Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras` y
+`ajustes`. `GroupLayout` carga el grupo, muestra «¿Quién sos?» si este equipo no sabe quién sos y dibuja la
+barra inferior. Los formularios (`src/screens/forms/`) se abren como panel desde abajo
+(`components/FormDrawer.tsx`). Papelera: sección de Ajustes. Texto en español rioplatense.
+
 ## Pruebas
 
-`src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`. El título de cada
-prueba empieza con su identificador. `evals/run.sh` corre los chequeos C1–C10.
+- `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
+- `src/lib/lib.test.ts`: casos `U01`–`U12` de la spec 002.
+- `e2e/flujos.spec.ts`: flujos `F01`–`F15` de Playwright (Chromium, 375 × 812), un solo escenario encadenado
+  sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
+- El título de cada prueba empieza con su identificador.
+- `evals/run.sh` corre los chequeos C1–C10 (spec 001) y C11–C18 (spec 002).

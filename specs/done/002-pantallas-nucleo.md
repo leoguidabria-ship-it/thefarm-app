@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 depends_on: [001]
 ---
 
@@ -225,3 +225,35 @@ Ninguno sobre datos ni personas: no hay red, cuentas ni envíos. Instalar las he
 | Otras monedas y montos con centavos | El primer viaje fuera de Argentina |
 | Interruptor de «Simplificar deudas» | Si alguien del grupo pide ver las deudas sin simplificar |
 | Tema oscuro | Si Leo lo pide después de usarla |
+
+## Evidencia (2026-12-14)
+
+Salida de `bash evals/run.sh` sobre la rama `spec/002-pantallas-nucleo`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 12 pruebas unitarias nuevas (12/12)
+PASS C13 pasan los 15 flujos en pantalla de celular (15/15)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+18 pasan · 0 fallan
+```
+
+- `npx vitest run`: 2 archivos, 40 pruebas pasan (A01–A22, B01–B06 y U01–U12).
+- `npx playwright test`: 15 flujos pasan (F01–F15), Chromium a 375 × 812, contra `vite preview`.
+- Los números de F03–F15 coinciden con el cálculo a mano con las reglas del motor; ninguna condición de parada se activó.
+- Revisión previa de C19: los 15 flujos corridos también a 360 px, sin desplazamiento horizontal en ninguna pantalla (se midió `scrollWidth` contra el ancho de la ventana) y con capturas a 360 y 375 px revisadas a ojo. R1–R6 las marca Leo en Gate 2.
+- Decisiones nuevas registradas en `decisions.md` (cinco).

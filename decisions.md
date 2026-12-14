@@ -16,3 +16,33 @@
 **Qué se decide**: consumos de menú y sobrantes resueltos de un mismo ítem comparten una secuencia ordenada por `createdAt` e `id`; el costo de cada uno es la diferencia de costo acumulado redondeado.
 **Por qué**: la spec 001 (D4) fija el orden de creación y exige que lo cobrado nunca pase el total y cierre exacto; los sobrantes consumen el mismo stock que los menús, así que tienen que estar en la misma secuencia.
 **La invalidaría**: que los sobrantes dejen de consumir stock del ítem.
+
+## 2026-12-14 · [pantallas] Las pantallas leen el grupo con useSyncExternalStore sobre GroupStore
+
+**Qué se decide**: `useSnapshot(token)` se suscribe a `GroupStore.subscribe` y lee `getSnapshot`, que devuelve la misma referencia mientras no haya cambios. Sin contexto de estado propio ni copia del grupo en componentes.
+**Por qué**: es lo más simple que deja a la spec 003 cambiar la implementación (Firestore con `onSnapshot`) sin tocar pantallas: solo tiene que respetar el contrato de referencia estable.
+**La invalidaría**: que la implementación de Firestore no pueda ofrecer lectura síncrona del último valor.
+
+## 2026-12-14 · [pantallas] Balances es la ruta del índice del grupo y las otras pestañas cuelgan de ella
+
+**Qué se decide**: `/g/:token` abre Balances (D5) y las demás pestañas son `/g/:token/menus`, `/compras` y `/ajustes`. La dirección que se comparte sigue siendo `/g/` + token.
+**Por qué**: F01 pide que la dirección del grupo sea `/g/` + 22 caracteres y que se abra Balances; así las dos cosas valen a la vez.
+**La invalidaría**: que se quiera compartir un enlace directo a otra pestaña con el mismo formato.
+
+## 2026-12-14 · [pantallas] Los componentes de shadcn/UI se copian a mano y los selectores son nativos
+
+**Qué se decide**: `src/components/ui/` tiene solo button, input (con su select nativo), label y drawer (sobre `vaul`), escritos con el mismo patrón que genera shadcn/UI. Las listas desplegables son `<select>` del sistema.
+**Por qué**: se instala solo lo que se usa; el selector nativo da el mejor teclado y selector en el celular y no suma una dependencia.
+**La invalidaría**: que haga falta un componente de shadcn/UI con comportamiento propio (combobox, calendario) que no se pueda copiar sin su CLI.
+
+## 2026-12-14 · [pruebas] Los flujos F01–F15 se encadenan en un solo navegador
+
+**Qué se decide**: `e2e/flujos.spec.ts` corre en serie sobre una sola página, siguiendo el escenario de la spec; cada flujo parte del estado que dejó el anterior y verifica mirando la pantalla.
+**Por qué**: el escenario de la spec ya es una secuencia (cada flujo dice «sobre F…»); preparar el estado por separado obligaría a duplicar cargas o a escribir en el almacenamiento.
+**La invalidaría**: que un flujo fallido tape a los siguientes y haga falta correrlos aislados.
+
+## 2026-12-14 · [lib] Los formularios arman sus documentos en src/lib/forms.ts
+
+**Qué se decide**: la lectura de campos, la vista previa en vivo y la construcción de compras, gastos, menús y sobrantes viven en `src/lib/forms.ts` y `summary.ts`; las pantallas pasan texto y reciben documentos o mensajes.
+**Por qué**: la plata y las cantidades se calculan solo en `src/lib/` (C15) y esas funciones quedan probables sin navegador.
+**La invalidaría**: que `forms.ts` crezca hasta mezclar reglas de dominio que deban estar en el motor.

@@ -76,6 +76,11 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
       title={TITLES[type][editing ? 1 : 0]}
       footer={
         <div className="w-full space-y-2">
+          {remaining ? (
+            <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
+              {remaining.label}
+            </p>
+          ) : null}
           <ErrorNote message={error} />
           <div className="flex gap-2">
             {editing ? (
@@ -159,11 +164,6 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
               ))}
             </div>
           )}
-          {remaining ? (
-            <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
-              {remaining.label}
-            </p>
-          ) : null}
         </section>
       )}
     </FormDrawer>

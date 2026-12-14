@@ -61,6 +61,47 @@ c10() { # Las claves locales no se suben
 
 c1; c2; c3; c4; c5; c6; c7; c8; c9; c10
 
+# --- Spec 002 · pantallas: inicio, compras, menús, balances y papelera ---------------------------
+
+c11() { # Siguen en verde los chequeos de la spec 001
+  [ "$failed" -eq 0 ] && ok "C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)" || ko "C11 siguen en verde los chequeos de la spec 001"
+}
+c12() { # Pasan las 12 pruebas unitarias nuevas (E3)
+  local out
+  out=$(npx vitest run --reporter=json --outputFile=evals/vitest.json 2>&1 >/dev/null; node -e "const r=require('./evals/vitest.json');const t=r.testResults.flatMap(f=>f.assertionResults);const ids=Array.from({length:12},(_,i)=>'U'+String(i+1).padStart(2,'0'));const miss=ids.filter(id=>!t.some(x=>x.title.startsWith(id+' ')&&x.status==='passed'));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log('12/12')" 2>&1); local rc=$?
+  rm -f evals/vitest.json
+  [ $rc -eq 0 ] && ok "C12 pasan las 12 pruebas unitarias nuevas ($out)" || { ko "C12 pasan las 12 pruebas unitarias nuevas"; ev "$out"; }
+}
+c13() { # Pasan los 15 flujos en pantalla de celular (E4)
+  local out
+  out=$(npx playwright test --reporter=json > evals/playwright.json 2>/dev/null; node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const ids=Array.from({length:15},(_,i)=>'F'+String(i+1).padStart(2,'0'));const miss=ids.filter(id=>!all.some(x=>x.title.startsWith(id+' ')&&x.ok));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log('15/15')" 2>&1); local rc=$?
+  rm -f evals/playwright.json
+  [ $rc -eq 0 ] && ok "C13 pasan los 15 flujos en pantalla de celular ($out)" || { ko "C13 pasan los 15 flujos en pantalla de celular"; ev "$out"; }
+}
+c14() { # Solo src/data/ toca el almacenamiento del navegador
+  local out; out=$(grep -rlE "localStorage|indexedDB|sessionStorage" src --include=*.ts --include=*.tsx | grep -v "^src/data/")
+  [ -z "$out" ] && ok "C14 solo src/data/ toca el almacenamiento del navegador" || { ko "C14 solo src/data/ toca el almacenamiento del navegador"; ev "$out"; }
+}
+c15() { # Las pantallas no hacen cuentas de plata
+  local out; out=$(grep -rnE "BigInt|Math\.(round|floor|ceil)|parseFloat|toFixed" src/screens src/components)
+  [ -z "$out" ] && ok "C15 las pantallas no hacen cuentas de plata" || { ko "C15 las pantallas no hacen cuentas de plata"; ev "$out"; }
+}
+c16() { # La plata no usa punto flotante
+  local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
+  [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
+}
+c17() { # El contrato cambió solo en la línea de D8
+  local stat added
+  stat=$(git diff --numstat 31acb49 -- src/types/domain.ts | cut -f1,2 | tr '\t' ' ')
+  added=$(git diff 31acb49 -- src/types/domain.ts | grep -E "^\+ ")
+  { [ "$stat" = "1 0" ] && [ "$added" = "+  deletedAt?: number | null;" ]; } && ok "C17 el contrato cambió solo en la línea de D8" || { ko "C17 el contrato cambió solo en la línea de D8"; ev "numstat=$stat línea=$added"; }
+}
+c18() { # ARCHITECTURE.md describe lo nuevo
+  { grep -q "src/data" ARCHITECTURE.md && grep -q "GroupStore" ARCHITECTURE.md && grep -qi "playwright" ARCHITECTURE.md; } && ok "C18 ARCHITECTURE.md describe lo nuevo" || ko "C18 ARCHITECTURE.md describe lo nuevo"
+}
+
+c11; c12; c13; c14; c15; c16; c17; c18
+
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]
