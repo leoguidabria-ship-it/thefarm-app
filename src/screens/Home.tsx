@@ -1,0 +1,101 @@
+import { Plus, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ErrorNote, Field } from '@/components/Field'
+import { FormDrawer } from '@/components/FormDrawer'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useRecent, useStore } from '@/data/StoreContext'
+
+export function Home() {
+  const recent = useRecent()
+  const [open, setOpen] = useState(false)
+  return (
+    <main className="mx-auto max-w-md space-y-6 px-4 py-8">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold">thefarm</h1>
+        <p className="text-muted-foreground">Las cuentas del finde: compras, menús y quién le paga a quién.</p>
+      </header>
+      <Button className="w-full" onClick={() => setOpen(true)}>
+        <Plus /> Crear un grupo
+      </Button>
+      <section aria-label="Grupos recientes" className="space-y-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recientes en este equipo</h2>
+        {recent.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no abriste ningún grupo. Creá uno para empezar.</p>
+        ) : (
+          <ul className="space-y-2">
+            {recent.map((r) => (
+              <li key={r.token}>
+                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 py-2">
+                  <Users className="size-5 text-primary" />
+                  <span className="font-medium">{r.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <CreateGroupDrawer open={open} onClose={() => setOpen(false)} />
+    </main>
+  )
+}
+
+function CreateGroupDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const store = useStore()
+  const navigate = useNavigate()
+  const [name, setName] = useState('')
+  const [people, setPeople] = useState(['', ''])
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const create = async () => {
+    const cleanName = name.trim()
+    const names = people.map((p) => p.trim()).filter((p) => p !== '')
+    if (cleanName === '') return setError('Poné un nombre para el grupo, por ejemplo «Finde largo»')
+    if (names.length < 2) return setError('Sumá al menos 2 participantes con su nombre')
+    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError('Hay dos participantes con el mismo nombre. Cambiá uno')
+    setBusy(true)
+    const snapshot = await store.createGroup({ name: cleanName, participantNames: names })
+    navigate(`/g/${snapshot.group.id}`)
+  }
+
+  return (
+    <FormDrawer
+      open={open}
+      onClose={onClose}
+      title="Crear un grupo"
+      footer={
+        <>
+          <Button variant="outline" className="flex-1" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button className="flex-1" onClick={create} disabled={busy}>
+            Crear grupo
+          </Button>
+        </>
+      }
+    >
+      <Field label="Nombre del grupo">
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Finde largo" autoComplete="off" />
+      </Field>
+      <div className="space-y-2" role="group" aria-label="Participantes">
+        <span className="text-sm font-medium">Participantes (al menos 2)</span>
+        {people.map((p, i) => (
+          <Input
+            key={i}
+            aria-label={`Participante ${i + 1}`}
+            value={p}
+            onChange={(e) => setPeople(people.map((x, j) => (j === i ? e.target.value : x)))}
+            placeholder={`Nombre ${i + 1}`}
+            autoComplete="off"
+          />
+        ))}
+        <Button variant="outline" className="w-full" onClick={() => setPeople([...people, ''])}>
+          <Plus /> Sumar otro participante
+        </Button>
+      </div>
+      <ErrorNote message={error} />
+    </FormDrawer>
+  )
+}

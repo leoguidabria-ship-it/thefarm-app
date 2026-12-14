@@ -1,0 +1,205 @@
+import { Pencil, Power, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { ErrorNote, Field } from '@/components/Field'
+import { FormDrawer } from '@/components/FormDrawer'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { formatDate } from '@/lib/dates'
+import { formatMoney } from '@/lib/money'
+import { trashedMenus, trashFeed } from '@/lib/sorting'
+import { menuDetails } from '@/lib/summary'
+import type { Participant } from '@/types/domain'
+import { useGroup } from './GroupContext'
+import { FeedRow } from './Purchases'
+
+export function Settings() {
+  const { data, store, token, meId, nameOf } = useGroup()
+  const [groupName, setGroupName] = useState(data.group.name)
+  const [newName, setNewName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [changing, setChanging] = useState(false)
+  const trash = trashFeed(data.purchases, data.generalExpenses)
+  const trashMenus = trashedMenus(data.menus)
+
+  const saveGroupName = async () => {
+    const clean = groupName.trim()
+    if (clean === '') return setError('El grupo necesita un nombre')
+    setError(null)
+    await store.renameGroup(token, clean)
+  }
+
+  const addParticipant = async () => {
+    const clean = newName.trim()
+    if (clean === '') return setError('Escribí el nombre de quien se suma')
+    if (data.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) return setError('Ya hay alguien con ese nombre')
+    setError(null)
+    await store.addParticipant(token, clean)
+    setNewName('')
+  }
+
+  return (
+    <div className="space-y-8">
+      <h2 className="text-xl font-bold">Ajustes</h2>
+      <ErrorNote message={error} />
+
+      <section aria-label="Grupo" className="space-y-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grupo</h3>
+        <Field label="Nombre del grupo">
+          <Input value={groupName} onChange={(e) => setGroupName(e.target.value)} autoComplete="off" />
+        </Field>
+        <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
+          Guardar nombre
+        </Button>
+      </section>
+
+      <section aria-label="Participantes" className="space-y-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Participantes</h3>
+        <ul className="space-y-2">
+          {data.participants.map((p) => (
+            <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
+          ))}
+        </ul>
+        <div className="space-y-2 rounded-xl border border-dashed p-3">
+          <Field label="Sumar un participante">
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nombre" autoComplete="off" />
+          </Field>
+          <Button variant="secondary" className="w-full" onClick={addParticipant}>
+            Sumar participante
+          </Button>
+        </div>
+      </section>
+
+      <section aria-label="Quién sos" className="space-y-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
+        <p>
+          En este celular sos <strong>{nameOf(meId)}</strong>.
+        </p>
+        <Button variant="outline" className="w-full" onClick={() => setChanging(true)}>
+          Cambiar quién sos
+        </Button>
+      </section>
+
+      <section aria-label="Papelera" className="space-y-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Papelera</h3>
+        {trash.length === 0 && trashMenus.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">La papelera está vacía. Lo que borres de Compras o Menús aparece acá y se puede restaurar.</p>
+        ) : null}
+        <ul className="space-y-2">
+          {trash.map((f) => {
+            const id = f.kind === 'purchase' ? f.purchase.id : f.entry.id
+            return (
+              <li key={id}>
+                <FeedRow
+                  f={f}
+                  nameOf={nameOf}
+                  action={
+                    <Button variant="outline" className="w-full" onClick={() => store.restore(token, f.kind === 'purchase' ? 'purchase' : 'expense', id)}>
+                      <RotateCcw /> Restaurar
+                    </Button>
+                  }
+                />
+              </li>
+            )
+          })}
+          {trashMenus.map((m) => (
+            <li key={m.id} className="rounded-xl border bg-card">
+              <div className="space-y-0.5 p-3">
+                <p className="flex items-baseline justify-between font-semibold">
+                  <span>
+                    {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
+                    {m.title ? ` · ${m.title}` : ''}
+                  </span>
+                  <span>{formatMoney(menuDetails(data, m).total)}</span>
+                </p>
+                <p className="text-sm text-muted-foreground">Menú · {formatDate(m.date)}</p>
+              </div>
+              <div className="border-t p-2">
+                <Button variant="outline" className="w-full" onClick={() => store.restore(token, 'menu', m.id)}>
+                  <RotateCcw /> Restaurar
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {changing ? (
+        <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
+          <ul className="space-y-2 pb-2">
+            {data.participants
+              .filter((p) => p.active)
+              .map((p) => (
+                <li key={p.id}>
+                  <Button
+                    variant={p.id === meId ? 'default' : 'outline'}
+                    className="w-full justify-start"
+                    onClick={() => {
+                      store.setMe(token, p.id)
+                      setChanging(false)
+                    }}
+                  >
+                    {p.name}
+                  </Button>
+                </li>
+              ))}
+          </ul>
+        </FormDrawer>
+      ) : null}
+    </div>
+  )
+}
+
+function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; onError: (m: string | null) => void }) {
+  const { data, store, token } = useGroup()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(p.name)
+
+  const rename = async () => {
+    const clean = name.trim()
+    if (clean === '') return onError('El nombre no puede quedar vacío')
+    if (data.participants.some((x) => x.id !== p.id && x.name.toLowerCase() === clean.toLowerCase())) return onError('Ya hay alguien con ese nombre')
+    onError(null)
+    await store.updateParticipant(token, p.id, { name: clean })
+    setEditing(false)
+  }
+
+  return (
+    <li aria-label={p.name} className="rounded-xl border bg-card p-3">
+      {editing ? (
+        <div className="space-y-2">
+          <Input aria-label={`Nuevo nombre de ${p.name}`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>
+              Cancelar
+            </Button>
+            <Button className="flex-1" onClick={rename}>
+              Guardar nombre
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <p className={p.active ? 'font-medium' : 'font-medium text-muted-foreground'}>
+            {p.name}
+            {isMe ? ' (vos)' : ''}
+            {p.active ? '' : ' · desactivado'}
+          </p>
+          <div className="flex gap-1">
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)} aria-label={`Renombrar a ${p.name}`}>
+              <Pencil /> Renombrar
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isMe && p.active}
+              onClick={() => store.updateParticipant(token, p.id, { active: !p.active })}
+              aria-label={`${p.active ? 'Desactivar' : 'Reactivar'} a ${p.name}`}
+            >
+              <Power /> {p.active ? 'Desactivar' : 'Reactivar'}
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}

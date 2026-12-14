@@ -1,0 +1,22 @@
+import { createContext, useContext } from 'react'
+import type { GroupSnapshot, GroupStore } from '@/data/GroupStore'
+import type { Participant } from '@/types/domain'
+
+export interface GroupCtx {
+  token: string
+  data: GroupSnapshot
+  store: GroupStore
+  /** Quién sos en este grupo. */
+  meId: string
+  /** Participantes activos (los que se pueden elegir en cargas nuevas). */
+  active: Participant[]
+  nameOf: (id: string) => string
+}
+
+export const GroupContext = createContext<GroupCtx | null>(null)
+
+export function useGroup(): GroupCtx {
+  const ctx = useContext(GroupContext)
+  if (!ctx) throw new Error('Falta el contexto del grupo')
+  return ctx
+}

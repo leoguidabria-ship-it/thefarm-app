@@ -1,0 +1,171 @@
+import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { AmountField } from '@/components/AmountField'
+import { DinerPicker } from '@/components/DinerPicker'
+import { ErrorNote, Field } from '@/components/Field'
+import { FormDrawer } from '@/components/FormDrawer'
+import { Button } from '@/components/ui/button'
+import { Input, Select } from '@/components/ui/input'
+import { todayISO } from '@/lib/dates'
+import { blankExpense, buildExpense, expenseRemaining, expenseToDraft, type ExpenseDraft } from '@/lib/forms'
+import { cn } from '@/lib/utils'
+import type { GeneralEntryType, GeneralExpense, SplitMode } from '@/types/domain'
+import { useGroup } from '../GroupContext'
+
+interface Props {
+  type: GeneralEntryType
+  onClose: () => void
+  editing?: GeneralExpense
+}
+
+const TITLES: Record<GeneralEntryType, [string, string]> = {
+  expense: ['Gasto', 'Editar gasto'],
+  transfer: ['Transferencia', 'Editar transferencia'],
+  income: ['Ingreso', 'Editar ingreso'],
+}
+
+const MODES: { mode: SplitMode; label: string }[] = [
+  { mode: 'equal', label: 'Igual' },
+  { mode: 'shares', label: 'Partes' },
+  { mode: 'percentage', label: 'Porcentaje' },
+  { mode: 'exact', label: 'Exacto' },
+]
+
+const VALUE_LABEL: Record<SplitMode, string> = { equal: '', shares: 'partes', percentage: '%', exact: '$' }
+
+export function ExpenseForm({ type, onClose, editing }: Props) {
+  const { data, store, token, meId, active } = useGroup()
+  const [draft, setDraft] = useState<ExpenseDraft>(() =>
+    editing ? expenseToDraft(editing) : blankExpense(type, todayISO(), meId, type === 'transfer' ? [] : active.map((p) => p.id)),
+  )
+  const [error, setError] = useState<string | null>(null)
+  const isTransfer = type === 'transfer'
+  const remaining = expenseRemaining(draft)
+  const pool = data.participants.filter((p) => p.active || draft.selected.includes(p.id) || p.id === draft.paidBy)
+  const paidByLabel = type === 'transfer' ? 'De quién' : type === 'income' ? 'Quién recibió' : 'Quién pagó'
+
+  const select = (ids: string[]) => {
+    const values = { ...draft.values }
+    if (draft.splitMode === 'shares') for (const id of ids) values[id] ??= '1'
+    setDraft({ ...draft, selected: ids, values })
+  }
+  const setMode = (splitMode: SplitMode) => {
+    const values: Record<string, string> = {}
+    if (splitMode === 'shares') for (const id of draft.selected) values[id] = '1'
+    setDraft({ ...draft, splitMode, values })
+  }
+
+  const save = async () => {
+    const built = buildExpense(draft, editing)
+    if (!built.ok) return setError(built.message)
+    await store.saveGeneralExpense(token, built.value)
+    onClose()
+  }
+  const trash = async () => {
+    if (!editing) return
+    await store.remove(token, 'expense', editing.id)
+    onClose()
+  }
+
+  const blocked = remaining !== null && !remaining.zero
+
+  return (
+    <FormDrawer
+      open
+      onClose={onClose}
+      title={TITLES[type][editing ? 1 : 0]}
+      footer={
+        <div className="w-full space-y-2">
+          <ErrorNote message={error} />
+          <div className="flex gap-2">
+            {editing ? (
+              <Button variant="outline" className="text-destructive" onClick={trash}>
+                <Trash2 /> Borrar
+              </Button>
+            ) : null}
+            <Button variant="outline" className="flex-1" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button className="flex-1" onClick={save} disabled={blocked}>
+              Guardar
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <Field label={isTransfer ? 'Título (opcional)' : 'Título'}>
+        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={type === 'income' ? 'Devolución' : isTransfer ? 'Transferencia' : 'Nafta'} autoComplete="off" />
+      </Field>
+      <AmountField label="Monto" value={draft.amount} onChange={(amount) => setDraft({ ...draft, amount })} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={paidByLabel}>
+          <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
+            {pool.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id === meId ? `${p.name} (vos)` : p.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Fecha">
+          <Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+        </Field>
+      </div>
+
+      {isTransfer ? (
+        <Field label="Para quién">
+          <Select value={draft.selected[0] ?? ''} onChange={(e) => setDraft({ ...draft, selected: e.target.value === '' ? [] : [e.target.value] })}>
+            <option value="">Elegí una persona</option>
+            {pool
+              .filter((p) => p.id !== draft.paidBy)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </Select>
+        </Field>
+      ) : (
+        <section className="space-y-3" aria-label="Reparto">
+          <h3 className="text-sm font-semibold">{type === 'income' ? 'Entre quiénes se reparte' : 'Cómo se reparte'}</h3>
+          <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Modo de reparto">
+            {MODES.map(({ mode, label }) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={draft.splitMode === mode}
+                onClick={() => setMode(mode)}
+                className={cn('min-h-11 rounded-md text-[13px] font-medium', draft.splitMode === mode ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <DinerPicker label="Entre quiénes" participants={pool} selected={draft.selected} onChange={select} />
+          {draft.splitMode === 'equal' ? null : (
+            <div className="space-y-2">
+              {draft.selected.map((id) => (
+                <div key={id} className="flex items-center gap-3">
+                  <span className="w-24 shrink-0 truncate text-sm font-medium">{pool.find((p) => p.id === id)?.name}</span>
+                  <Input
+                    aria-label={`${pool.find((p) => p.id === id)?.name}: ${VALUE_LABEL[draft.splitMode]}`}
+                    value={draft.values[id] ?? ''}
+                    onChange={(e) => setDraft({ ...draft, values: { ...draft.values, [id]: e.target.value } })}
+                    inputMode={draft.splitMode === 'exact' ? 'text' : 'decimal'}
+                    placeholder={draft.splitMode === 'shares' ? 'Partes' : draft.splitMode === 'percentage' ? '%' : '$'}
+                    autoComplete="off"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {remaining ? (
+            <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
+              {remaining.label}
+            </p>
+          ) : null}
+        </section>
+      )}
+    </FormDrawer>
+  )
+}

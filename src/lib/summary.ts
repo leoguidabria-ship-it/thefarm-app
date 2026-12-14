@@ -2,7 +2,7 @@
 // validación de edición de una compra (D12) y bandeja de sobrantes. Funciones puras; la plata se
 // opera acá con bigint y llega a las pantallas como MoneyString o ya formateada.
 import type { GeneralExpense, ItemUnit, LeftoverResolution, Menu, MilliQty, MoneyString, Purchase } from '../types/domain'
-import { computeAssignments, computeBalances, LedgerError, splitAmount, type LedgerInput } from './ledger'
+import { computeAssignments, computeBalances, LedgerError, splitAmount, type LedgerInput, type Share } from './ledger'
 import { formatQty } from './money'
 
 // ---------------------------------------------------------------------------------------------
@@ -269,3 +269,26 @@ export function resolvedLeftovers(input: LedgerInput): ResolvedLeftover[] {
   return out.sort((a, b) => b.resolution.createdAt - a.resolution.createdAt)
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Detalle de un menú ya guardado
+// ---------------------------------------------------------------------------------------------
+
+export interface MenuDetails {
+  total: MoneyString
+  /** Lo que le toca a cada comensal; el reparto es exacto y puede diferir en un centavo. */
+  perDiner: Share[]
+  items: { name: string; qty: string }[]
+}
+
+export function menuDetails(input: LedgerInput, menu: Menu): MenuDetails {
+  const costs = computeAssignments(input).consumptions.filter((c) => c.menuId === menu.id)
+  const total = costs.reduce((s, c) => s + BigInt(c.cost), 0n)
+  const diners = [...new Set(menu.dinerIds)]
+  const perDiner = diners.length > 0 ? splitAmount(total.toString(), 'equal', diners.map((participantId) => ({ participantId, value: 1 }))) : []
+  const items = menu.consumptions.map((c) => {
+    const item = input.purchases.find((p) => p.id === c.purchaseId)?.items.find((i) => i.id === c.purchaseItemId)
+    return { name: item?.name ?? 'Ítem que ya no existe', qty: item ? formatQty(c.qtyUsed, item.unit) : '' }
+  })
+  return { total: total.toString(), perDiner, items }
+}
