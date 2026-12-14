@@ -74,7 +74,7 @@ c12() { # Pasan las 14 pruebas unitarias nuevas (E3)
 }
 c13() { # Pasan los 24 flujos en pantalla de celular (E4)
   local out
-  out=$(npx playwright test --reporter=json > evals/playwright.json 2>/dev/null; node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const ids=Array.from({length:24},(_,i)=>'F'+String(i+1).padStart(2,'0'));const miss=ids.filter(id=>!all.some(x=>x.title.startsWith(id+' ')&&x.ok));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log('24/24')" 2>&1); local rc=$?
+  out=$(npx playwright test --reporter=json > evals/playwright.json 2>/dev/null; node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const ids=Array.from({length:24},(_,i)=>'F'+String(i+1).padStart(2,'0')).concat(['G01']);const miss=ids.filter(id=>!all.some(x=>x.title.startsWith(id+' ')&&x.ok));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log('24/24 + G01')" 2>&1); local rc=$?
   rm -f evals/playwright.json
   [ $rc -eq 0 ] && ok "C13 pasan los 24 flujos en pantalla de celular ($out)" || { ko "C13 pasan los 24 flujos en pantalla de celular"; ev "$out"; }
 }

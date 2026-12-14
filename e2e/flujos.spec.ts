@@ -371,7 +371,28 @@ test('F19 la fecha se lee día/mes/año con el navegador en inglés', async ({ b
   await ctx.close()
 })
 
+/** Ningún panel queda desplazado: el contenedor no scrollea, el pie pega abajo y el borde de arriba se ve. */
+async function expectPanelesQuietos(p: Page) {
+  const paneles = await p.evaluate(() =>
+    Array.from(document.querySelectorAll('[role="dialog"]')).map((d) => {
+      const r = d.getBoundingClientRect()
+      const pie = d.lastElementChild as HTMLElement
+      // El contenedor no se puede desplazar ni a la fuerza (lo que hacía el foco de un campo).
+      ;(d as HTMLElement).scrollTop = 100
+      const forzado = (d as HTMLElement).scrollTop
+      return { scrollTop: forzado, arriba: r.top, difPie: Math.abs(pie.getBoundingClientRect().bottom - r.bottom) }
+    }),
+  )
+  expect(paneles.length).toBeGreaterThan(0)
+  for (const x of paneles) {
+    expect(x.scrollTop).toBe(0)
+    expect(x.difPie).toBeLessThanOrEqual(1)
+    expect(x.arriba).toBeGreaterThanOrEqual(0)
+  }
+}
+
 async function expectSinCortes(p: Page) {
+  await expectPanelesQuietos(p)
   const r = await p.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement
     const w = window.innerWidth
@@ -511,5 +532,41 @@ test('F24 un ticket sin ítems no se guarda', async () => {
   await expect(page.getByRole('alert')).toContainText('Sumá al menos un ítem')
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByRole('button', { name: /Almacén/ })).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+})
+
+// ---- Panel que no se desplaza al escribir (G01, flujo extra) ---------------------------------------
+
+test('G01 el panel no se corre al escribir y el pie queda pegado abajo', async () => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  // Un ticket guardado con varios ítems, que se vuelve a abrir: el cuerpo del panel queda más alto que la pantalla.
+  await cargar('Compra de despensa')
+  await page.getByLabel('¿Dónde compraste?').fill('Base')
+  for (const n of ['Sal', 'Aceite', 'Harina', 'Azúcar']) await sumarItem(page, { producto: n, categoria: 'Súper', unidad: 'u', qty: '1', monto: '1000' })
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: /Base/ }).click()
+  await page.getByLabel('¿Dónde compraste?').fill('Verdulería')
+  await expectPanelesQuietos(page)
+
+  await page.getByRole('button', { name: 'Sumar ítem' }).click()
+  const panel = page.getByRole('dialog', { name: 'Sumar ítem' })
+  await panel.getByLabel('Producto').fill('Papa')
+  await panel.getByRole('button', { name: 'Comida' }).click()
+  await panel.getByLabel('Cantidad', { exact: true }).fill('3')
+  await panel.getByLabel('Precio por unidad').fill('1200')
+  await expectPanelesQuietos(page)
+  await panel.getByRole('button', { name: 'Listo y otro', exact: true }).click()
+
+  await panel.getByLabel('Producto').fill('Cebolla')
+  await panel.getByLabel('Cantidad', { exact: true }).fill('2')
+  await panel.getByLabel('Precio por unidad').fill('900')
+  await expectPanelesQuietos(page)
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
+
+  await expect(page.getByRole('list', { name: 'Ítems cargados' }).getByRole('listitem')).toHaveCount(6)
+  await expectPanelesQuietos(page)
+  await page.getByLabel('¿Dónde compraste?').fill('Verdulería del centro')
+  await expectPanelesQuietos(page)
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await page.setViewportSize({ width: 375, height: 812 })
 })

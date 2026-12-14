@@ -64,3 +64,9 @@
 **Qué se decide**: `PurchaseForm` dibuja dos `FormDrawer` en paralelo: el ticket, siempre montado, y el panel del ítem encima cuando hay uno abierto. El borrador del ticket vive en `PurchaseForm`; el panel solo devuelve el ítem.
 **Por qué**: así el ticket conserva todo lo cargado y la posición de su lista al volver de «Listo», sin depender de paneles anidados de la biblioteca.
 **La invalidaría**: que dos paneles modales apilados den problemas de foco o de pila en algún navegador de celular.
+
+## 2026-12-14 · [pantallas] El contenedor del panel usa overflow-clip, nunca overflow-hidden
+
+**Qué se decide**: `DrawerContent` lleva `overflow-clip`. Solo el cuerpo del panel se desplaza; el contenedor y el pie no.
+**Por qué**: `vaul` agrega un `::after` de 200 % del alto debajo del panel, que infla el `scrollHeight` del contenedor (2036 contra 679 de alto). Con `overflow-hidden` el contenedor sigue siendo desplazable por programa, y al enfocar un campo el navegador lo corre hacia arriba y deja un hueco bajo el pie. `overflow-clip` no admite desplazamiento. `G01` lo fuerza con `scrollTop = 100` y exige que siga en 0.
+**La invalidaría**: que el panel necesite mostrar contenido fuera de su caja, por ejemplo la extensión de `vaul` al arrastrarlo hacia arriba.

@@ -427,3 +427,35 @@ PASS C20 ningún campo usa texto de ejemplo adentro
 - `npx playwright test`: 24 flujos pasan (F01–F24). F03, F16, F17, F19, F20 y F21 se ajustaron a la carga por panel; sus números esperados no cambiaron.
 - Delegadas: el panel del ítem es un segundo panel hermano del ticket (el ticket sigue montado y conserva su borrador y su lista); cada línea mide 56 px (la lista de 5 ítems mide menos de 5 × 64 px). Decisión nueva en `decisions.md`.
 - Sin verificar: teclado real de celular con el panel del ítem; el foco entre dos paneles apilados solo se probó en Chromium de escritorio. R1–R6 las marca Leo.
+
+## Evidencia de la corrección del panel desplazado (2026-12-14)
+
+Defecto: con un ticket abierto o el panel de un ítem, al enfocar un campo el contenedor del panel (`[role=dialog]`) se corría hacia arriba (`scrollTop` 116) y quedaba un hueco vacío bajo el pie.
+
+Causa: `vaul` agrega al panel un `::after` de 200 % de su alto por debajo; eso infla el `scrollHeight` del contenedor (2036 contra 679 de `clientHeight`). Con `overflow-hidden` el contenedor sigue siendo desplazable por programa y el navegador lo desplaza al enfocar un campo. Corrección: `overflow-clip` en `DrawerContent`, que no admite desplazamiento.
+
+- `G01` (flujo extra, 360 × 740) y F20 verifican en cada panel abierto: el `scrollTop` sigue en 0 aun forzándolo con `scrollTop = 100`, el borde inferior del pie coincide con el del panel (≤ 1 px) y el borde superior queda dentro de la pantalla. Con `overflow-hidden` G01 falla (`scrollTop` 100); con `overflow-clip` pasa.
+- C13 exige ahora F01–F24 y G01 (`24/24 + G01`).
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 24 flujos en pantalla de celular (24/24 + G01)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+19 pasan · 0 fallan
+```
