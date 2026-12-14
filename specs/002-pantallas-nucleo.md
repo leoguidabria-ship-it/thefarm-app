@@ -1,5 +1,5 @@
 ---
-status: implementada
+status: en curso
 depends_on: [001]
 ---
 
@@ -348,3 +348,52 @@ PASS C20 ningún campo usa texto de ejemplo adentro
 - Causa del pie cortado (G5): el pie del panel se podía achicar (`overflow` sin `shrink-0`) y, con el panel lleno y la pantalla baja, totales y botones quedaban recortados o fuera de la pantalla. F20 mide, con el panel abierto a 360 × 740, que ningún elemento del panel pase el borde derecho ni los botones el borde inferior, además del ancho de la página y del cuerpo desplazable.
 - Delegadas: fecha con texto armado por la app sobre un `input type="date"` transparente; íconos de categoría de Lucide: Utensils (Comida), CupSoda (Bebida), ShoppingBasket (Súper). Decisiones nuevas en `decisions.md` (dos).
 - Sin verificar: el teclado real de un celular, y que el selector de fecha del sistema abra al tocar el campo en un celular (se probó en Chromium de escritorio). R1–R6 las marca Leo.
+
+## Ajuste de Gate 2, segunda vuelta (2026-12-14)
+
+Al probar los ajustes G1–G6, Leo encontró que cargar un ítem tras otro hace muy largo el desplazamiento del ticket: cada ítem es una tarjeta alta y el formulario crece con cada uno. La rama sigue sin pasar Gate 2.
+
+### Decisión cerrada
+
+**DECIDIDA por Leo (Gate 2, 2026-12-14), eligiendo entre dos opciones:**
+
+- **G7 · Lista de ítems + panel por ítem.**
+  - **El ticket** muestra arriba «¿Dónde compraste?», fecha y quién pagó. Debajo va la lista de ítems, **una línea por ítem**: ícono de la categoría, producto, cantidad con unidad y total de la línea (ej. «🍴 Vacío · 2,5 kg · $ 30.000»). Al final están el botón **«+ Sumar ítem»** y el pie con el total y «Guardar».
+  - **«+ Sumar ítem» abre un panel chico solo para ese ítem**, encima del ticket, con:
+    - producto;
+    - categoría (los tres botones de G1);
+    - cantidad y unidad en la misma fila;
+    - *Por unidad* / *Total pagado*;
+    - el monto con la calculadora de G4;
+    - el total de la línea y el precio por unidad.
+  - El panel tiene dos botones:
+    - **«Listo»** guarda el ítem en la lista y vuelve al ticket.
+    - **«Listo y otro»** guarda el ítem y deja el panel abierto, vacío, para el siguiente, con el cursor en *Producto*. Conserva la categoría, la unidad y la forma de precio del anterior.
+  - Los errores del ítem (sin categoría, cantidad o monto inválidos) se muestran en el panel y no lo dejan cerrar con «Listo».
+  - **Tocar una línea** abre el mismo panel con ese ítem para editarlo. En la edición aparece **«Quitar ítem»**, que respeta D12: no se puede quitar un ítem con consumos.
+  - **El ticket sin ítems no se guarda**, y el mensaje dice «Sumá al menos un ítem».
+  - Los ítems se siguen guardando dentro de la compra; esto cambia solo la pantalla.
+
+### Decisiones delegadas al agente
+
+- **Cómo apilar el panel del ítem sobre el del ticket** (panel anidado o reemplazo del contenido). Criterio: al volver de «Listo», el ticket conserva todo lo cargado y la posición de su lista.
+- **Ajustar F03, F16, F17, F20 y F21 a la carga nueva.** Criterio: los números esperados no cambian.
+
+### Criterio que cambia
+
+| # | Criterio | Eval |
+|---|---|---|
+| C13 (cambia) | Pasan los 24 flujos | E4 con `F01`–`F24` |
+
+### Flujos nuevos (grupo nuevo, pantalla de 360 × 740)
+
+| # | Flujo | Resultado esperado |
+|---|---|---|
+| F22 | Ticket «Coto del 30» de Ana. Con «Listo y otro»: Vacío, Comida, kg, `2,5`, *Total pagado* `30000` → Fernet, Bebida, u, `1`, *Por unidad* `14500` → Carbón, Súper, u, `2`, `4500` → Hielo, Súper, u, `3`, `1500`. Con «Listo»: Coca, Bebida, u, `2`, `2500` | Al pasar al ítem siguiente, el panel queda vacío en producto, cantidad y monto, y conserva la categoría, la unidad y la forma de precio del anterior. La lista muestra 5 líneas: `$ 30.000`, `$ 14.500`, `$ 9.000`, `$ 4.500` y `$ 5.000`. El total del ticket es `$ 63.000`. La lista entera mide 5 × 64 px o menos, y «Guardar» se ve sin desplazarse. Guardado, la compra figura con `$ 63.000` |
+| F23 | Abrir esa compra, tocar la línea de Hielo, cambiar la cantidad a `4` y tocar «Listo». Después tocar Coca y «Quitar ítem» | Al cambiar la cantidad, la línea de Hielo dice `4 u` y `$ 6.000`, y el total `$ 64.500`. Al quitar la Coca, quedan 4 líneas y el total es `$ 59.500` |
+| F24 | Ticket con «¿Dónde compraste?» lleno y sin ítems → «Guardar» | No se guarda y dice «Sumá al menos un ítem» |
+
+### Rúbrica
+
+C19 vuelve a evaluarse entera en Gate 2.
+
