@@ -1,5 +1,5 @@
 ---
-status: esperando Gate 1
+status: pendiente
 depends_on: [001]
 ---
 
@@ -82,7 +82,7 @@ Describe `main` en el commit `31acb49`. Quien implemente corre primero `git log 
   - sobrantes que se le asignaron,
   - lo sin asignar que absorbe provisoriamente como comprador.
 
-**Propuestas por Claude el 2026-12-12. Quedan cerradas cuando Leo apruebe la spec (Gate 1):**
+**DECIDIDAS por Leo (Gate 1, 2026-12-14):** aprobó tal como estaban estas once, propuestas por Claude el 2026-12-12. No se vuelven a discutir en la implementación.
 
 - **D5 · Pestañas:** Menús, Compras, Balances y Ajustes, en ese orden. Al entrar a un grupo se abre **Balances**, porque es el resumen de cómo vienen las cuentas.
 - **D6 · Moneda y formato.** En esta entrega la moneda es ARS sin centavos, fija.
