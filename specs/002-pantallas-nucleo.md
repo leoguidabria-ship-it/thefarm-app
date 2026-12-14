@@ -1,5 +1,5 @@
 ---
-status: implementada
+status: en curso
 depends_on: [001]
 ---
 
@@ -257,3 +257,63 @@ PASS C18 ARCHITECTURE.md describe lo nuevo
 - Los números de F03–F15 coinciden con el cálculo a mano con las reglas del motor; ninguna condición de parada se activó.
 - Revisión previa de C19: los 15 flujos corridos también a 360 px, sin desplazamiento horizontal en ninguna pantalla (se midió `scrollWidth` contra el ancho de la ventana) y con capturas a 360 y 375 px revisadas a ojo. R1–R6 las marca Leo en Gate 2.
 - Decisiones nuevas registradas en `decisions.md` (cinco).
+
+## Ajustes de Gate 2 (2026-12-14)
+
+En la revisión de Gate 2, Leo encontró que el formulario del ticket confunde (título, nombre del ítem y categoría se mezclan), que los textos de ejemplo dentro de los campos parecen datos cargados, que falta poder cargar el total pagado de un ítem y que la calculadora del estudio (sección 6 del plan) no se ve. La rama **no** pasó Gate 2. Estos ajustes se hacen en la misma rama; la evidencia de arriba queda como historia de la primera entrega.
+
+### Decisiones cerradas
+
+**DECIDIDAS por Leo (Gate 2, 2026-12-14):**
+
+- **G1 · Ticket más claro.**
+  - «Título» pasa a llamarse **«¿Dónde compraste?»**, con la ayuda «Para reconocer el ticket en la lista. Ej.: Coto del 30.» debajo del campo.
+  - El nombre del ítem pasa a llamarse **«Producto»**, con la ayuda «Un renglón del ticket. Ej.: Vacío.».
+  - Cada ítem es una tarjeta con su producto arriba.
+  - La **categoría** se elige con tres botones con ícono: *Comida*, *Bebida* y *Súper* (este último guarda `supermercado`). No tiene valor por defecto: sin categoría, el ítem no se guarda y el mensaje dice «Elegí la categoría de <producto>».
+  - La **unidad** se elige con tres botones, *u*, *kg* y *l*, con *u* por defecto.
+- **G2 · Precio por unidad o total pagado (reemplaza a D3).** Cada ítem tiene dos botones, *Por unidad* y *Total pagado*, con *Por unidad* por defecto.
+  - Con *Total pagado*, lo escrito es el `totalPrice` del ítem, exacto. El `unitPrice` se calcula como total × 1000 / cantidad, redondeado al centavo (el medio, hacia arriba), y se muestra debajo, ej. «$ 12.000 por kg».
+  - Con *Por unidad*, sigue como antes (D3 de la spec 001).
+  - El total del ticket es la suma de los `totalPrice`. El contrato no cambia.
+- **G3 · Sin textos de ejemplo dentro de los campos.** Ningún campo de la app usa `placeholder`. Donde haga falta orientar, va una ayuda en letra chica **debajo** del campo. Al sumar un ítem a un menú, la cantidad aparece vacía y el costo no se muestra hasta que haya una cantidad válida.
+- **G4 · Calculadora visible.** Junto a cada campo de monto hay botones **+**, **−** y **×** (al menos 44 px) que agregan el signo al final de lo escrito. Debajo se sigue viendo el resultado («= $ 4.000») o por qué no se entiende la cuenta.
+- **G5 · Nada se corta en los formularios.** Con un formulario abierto y con datos, a 360 px de ancho, el pie (totales y botones) entra completo y no hay desplazamiento de costado.
+- **G6 · Fecha siempre en día/mes/año.** Toda fecha que se muestra, incluida la del campo de fecha de los formularios, se ve como `30/12/2026`, sin importar el idioma del navegador. En el celular se sigue eligiendo con el selector del sistema.
+
+### Decisiones delegadas al agente
+
+- **Cómo mostrar la fecha en día/mes/año sin perder el selector del sistema** (por ejemplo, un botón con la fecha que abre un `input type="date"` oculto). Criterio: en el celular se elige con el selector nativo y en pantalla siempre se lee día/mes/año.
+- **Íconos de categoría.** Criterio: los de Lucide que mejor se entiendan sin leer el texto; el texto va igual al lado.
+- **Ajustar F01–F15** a los nombres nuevos de los campos. Criterio: los números esperados no cambian.
+
+### Criterios de aceptación nuevos
+
+| # | Criterio | Eval |
+|---|---|---|
+| C20 | Ningún campo usa texto de ejemplo adentro | `grep -rn "placeholder" src/screens src/components --exclude-dir=ui` no devuelve nada |
+| C12 (cambia) | Pasan las 14 pruebas unitarias | E3 con `U01`–`U14` |
+| C13 (cambia) | Pasan los 21 flujos | E4 con `F01`–`F21` |
+
+**Pruebas unitarias nuevas**
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| U13 | Precio por unidad desde el total: 2500 (2,5 kg) con total 3000000 · 3000 (3 u) con total 100000 · 1500 con total 1000 | unitario 1200000 y total 3000000 · unitario 33333 y total 100000 · unitario 667 y total 1000 |
+| U14 | Mostrar fecha: `2026-12-30` · `2027-01-02` | `30/12/2026` · `02/01/2027` |
+
+**Flujos nuevos** (sobre un grupo nuevo; F19 con el navegador en `en-US`)
+
+| # | Flujo | Resultado esperado |
+|---|---|---|
+| F16 | Ticket «Coto del 30» de Ana: Vacío, Comida, kg, `2,5`, *Total pagado* `30000` | La línea muestra `$ 30.000` y «$ 12.000 por kg»; el ticket, `$ 30.000`. Un menú que usa `1` kg de Vacío cuesta `$ 12.000` |
+| F17 | Ticket con un ítem «Hielo» sin categoría | No se guarda y dice «Elegí la categoría de Hielo». Al tocar *Súper*, se guarda |
+| F18 | En un gasto, escribir `1500`, tocar **+**, escribir `2500` | El campo dice `1500+2500` y debajo `= $ 4.000`. Guardado, el gasto figura con `$ 4.000` |
+| F19 | Con el navegador en inglés, abrir un ticket nuevo y guardar uno del 2026-12-30 | El campo de fecha muestra la fecha de hoy como día/mes/año; en la lista, el ticket figura con `30/12/2026` |
+| F20 | A 360 × 740: ticket abierto con 3 ítems, y menú abierto con 2 ítems y 3 comensales | En los dos, el ancho de la página no pasa los 360 px y el borde derecho del total queda dentro de la pantalla |
+| F21 | Abrir cada formulario (grupo nuevo, ticket, gasto, transferencia, ingreso, menú, ajustes) y sumar un ítem a un menú | Ningún campo tiene el atributo `placeholder`; la cantidad del ítem del menú está vacía y no se muestra costo |
+
+### Rúbrica
+
+C19 vuelve a evaluarse entera en Gate 2: Leo marca R1–R6 de nuevo, con estos ajustes hechos.
+
