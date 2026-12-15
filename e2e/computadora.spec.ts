@@ -1,7 +1,7 @@
-// Flujos K01–K08 de la spec 003 (versión de computadora), en 1280 × 800 salvo que digan otro tamaño.
+// Flujos K01–K10 de la spec 003 (versión de computadora), en 1280 × 800 salvo que digan otro tamaño.
 // Un solo escenario en serie sobre el grupo de muestra de `seed.ts`. Se verifica mirando la pantalla.
 import { expect, test, type Page } from '@playwright/test'
-import { seedGroup } from './seed'
+import { SEED_GROUP, seedGroup } from './seed'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -20,11 +20,11 @@ test.afterAll(async () => {
 const seccion = (name: 'Menús' | 'Compras' | 'Balances' | 'Ajustes') => page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name })
 const ticket = (titulo: string) => page.getByRole('button', { name: new RegExp(titulo) })
 
-/** Luminancia relativa (WCAG) de un color CSS cualquiera, pasándolo por un canvas. */
-async function luminancias(p: Page) {
-  return p.evaluate(() => {
+/** Luminancia relativa (WCAG) de colores CSS cualesquiera, pasándolos por un canvas. */
+async function luminanciasDe(p: Page, colores: string[]) {
+  return p.evaluate((lista) => {
     const ctx = document.createElement('canvas').getContext('2d')!
-    const lum = (css: string) => {
+    return lista.map((css) => {
       ctx.clearRect(0, 0, 1, 1)
       ctx.fillStyle = css
       ctx.fillRect(0, 0, 1, 1)
@@ -33,10 +33,14 @@ async function luminancias(p: Page) {
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const body = getComputedStyle(document.body)
-    return { fondo: lum(body.backgroundColor), texto: lum(body.color) }
-  })
+    })
+  }, colores)
+}
+
+async function luminancias(p: Page) {
+  const body = await p.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color])
+  const [fondo, texto] = await luminanciasDe(p, body)
+  return { fondo, texto }
 }
 
 test('K01 a 1280 hay barra lateral y no barra inferior; a 375, al revés', async () => {
@@ -161,24 +165,170 @@ test('K07 sin desplazamiento de costado en 1024, 1280 y 1920; a 1920 el contenid
 })
 
 test('K08 con el sistema en oscuro el fondo es oscuro y el texto claro; en claro, al revés', async () => {
-  for (const estilo of ['a', 'b', 'c']) {
-    for (const [width, height] of [
-      [375, 812],
-      [1280, 800],
-    ]) {
-      await page.setViewportSize({ width, height })
-      await page.emulateMedia({ colorScheme: 'dark' })
-      await page.goto(`${groupUrl}?estilo=${estilo}`)
-      await expect(page.getByTestId('who-pays')).toBeVisible()
-      const oscuro = await luminancias(page)
-      expect(oscuro.fondo, `oscuro ${estilo} ${width}`).toBeLessThan(0.2)
-      expect(oscuro.texto, `oscuro ${estilo} ${width}`).toBeGreaterThan(0.5)
-      await page.emulateMedia({ colorScheme: 'light' })
-      const claro = await luminancias(page)
-      expect(claro.fondo, `claro ${estilo} ${width}`).toBeGreaterThan(0.5)
-      expect(claro.texto, `claro ${estilo} ${width}`).toBeLessThan(0.2)
+  for (const [width, height] of [
+    [375, 812],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto(groupUrl)
+    await expect(page.getByTestId('who-pays')).toBeVisible()
+    const oscuro = await luminancias(page)
+    expect(oscuro.fondo, `oscuro ${width}`).toBeLessThan(0.2)
+    expect(oscuro.texto, `oscuro ${width}`).toBeGreaterThan(0.5)
+    await page.emulateMedia({ colorScheme: 'light' })
+    const claro = await luminancias(page)
+    expect(claro.fondo, `claro ${width}`).toBeGreaterThan(0.5)
+    expect(claro.texto, `claro ${width}`).toBeLessThan(0.2)
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
+test('K09 Inicio muestra el logo que corresponde a cada fondo', async () => {
+  for (const [width, height] of [
+    [375, 812],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const [esquema, archivo] of [
+      ['light', /\/logo-(?!fondo-oscuro)[^/]*\.webp$/],
+      ['dark', /\/logo-fondo-oscuro-[^/]*\.webp$/],
+    ] as const) {
+      await page.emulateMedia({ colorScheme: esquema })
+      await page.goto('/')
+      const logo = page.getByRole('img', { name: 'La Granja' })
+      await expect(logo).toBeVisible()
+      await expect.poll(() => logo.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0))).toBeGreaterThan(0)
+      expect(await logo.evaluate((el: HTMLImageElement) => el.currentSrc), `${esquema} ${width}`).toMatch(archivo)
     }
   }
+  await page.emulateMedia({ colorScheme: 'light' })
+})
+
+test('K10 la barra lateral muestra el logo blanco, el grupo en un renglón y las secciones, sin desplazar', async () => {
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.goto(groupUrl)
+    const lateral = page.getByTestId('sidebar')
+    const logo = lateral.getByRole('img', { name: 'La Granja' })
+    await expect(logo).toBeInViewport({ ratio: 1 })
+    expect(await logo.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(/\/logo-fondo-oscuro-[^/]*\.webp$/)
+    await expect.poll(() => logo.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0))).toBeGreaterThan(0)
+    await page.evaluate(() => document.fonts.ready)
+    const nombre = lateral.getByRole('heading', { name: SEED_GROUP })
+    const renglones = await nombre.evaluate((el) => {
+      const r = document.createRange()
+      r.selectNodeContents(el)
+      return new Set(Array.from(r.getClientRects()).map((c) => Math.round(c.top))).size
+    })
+    expect(renglones, `${width}`).toBe(1)
+    for (const n of ['Menús', 'Compras', 'Balances', 'Ajustes']) await expect(lateral.getByRole('link', { name: n })).toBeInViewport({ ratio: 1 })
+    expect(await lateral.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+})
+
+test('G04 el foco del teclado se ve en la barra lateral', async () => {
+  for (const esquema of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: esquema })
+    await page.goto(groupUrl)
+    const compras = seccion('Compras')
+    for (let i = 0; i < 5 && !(await compras.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+    await expect(compras).toBeFocused()
+    const r = await compras.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { estilo: s.outlineStyle, ancho: parseFloat(s.outlineWidth), foco: s.outlineColor, fondo: getComputedStyle(el.closest('aside')!).backgroundColor }
+    })
+    expect(r.estilo).toBe('solid')
+    expect(r.ancho).toBeGreaterThanOrEqual(2)
+    const [foco, fondo] = await luminanciasDe(page, [r.foco, r.fondo])
+    expect((Math.max(foco, fondo) + 0.05) / (Math.min(foco, fondo) + 0.05), esquema).toBeGreaterThanOrEqual(3)
+  }
+  await page.emulateMedia({ colorScheme: 'light' })
+})
+
+test('G05 un nombre de grupo muy largo no rompe la barra lateral', async () => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto(`${groupUrl}/ajustes`)
+  for (const largo of ['Vacaciones de invierno en la cabaña de los primos de Bariloche', 'Supercalifragilisticoespialidosoenlachacra']) {
+    await page.getByLabel('Nombre del grupo').fill(largo)
+    await page.getByRole('button', { name: 'Guardar nombre' }).click()
+    const lateral = page.getByTestId('sidebar')
+    const caja = await lateral.getByRole('heading', { name: largo }).boundingBox()
+    expect(caja!.x + caja!.width).toBeLessThanOrEqual(240)
+    expect(caja!.height).toBeLessThanOrEqual(52)
+    await expect(lateral.getByRole('link', { name: 'Volver al inicio' })).toBeInViewport({ ratio: 1 })
+    expect(await lateral.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  await page.getByLabel('Nombre del grupo').fill(SEED_GROUP)
+  await page.getByRole('button', { name: 'Guardar nombre' }).click()
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
+test('G08 ningún rótulo de opción se sale de su botón en los anchos más angostos', async () => {
+  for (const [width, height] of [
+    [360, 740],
+    [1024, 768],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const [ruta, abrir, grupo] of [
+      ['compras', /Nafta/, 'Modo de reparto'],
+      ['menus', /Cena · Asado/, 'Tipo de comida'],
+    ] as const) {
+      await page.goto(`${groupUrl}/${ruta}`)
+      await page.getByRole('button', { name: abrir }).click()
+      const opciones = page.getByRole('group', { name: grupo })
+      await expect(opciones).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const libres = await opciones.getByRole('button').evaluateAll((bs) =>
+        bs.map((b) => {
+          const r = document.createRange()
+          r.selectNodeContents(b)
+          return b.clientWidth - r.getBoundingClientRect().width
+        }),
+      )
+      for (const libre of libres) expect(libre, `${grupo} a ${width}`).toBeGreaterThanOrEqual(0)
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
+test('G09 los botones del detalle y los montos de la lista entran enteros a 1024', async () => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  for (const [ruta, abrir] of [
+    ['compras', /Coto del 30/],
+    ['menus', /Cena · Asado/],
+  ] as const) {
+    await page.goto(`${groupUrl}/${ruta}`)
+    const tarjeta = page.getByRole('button', { name: abrir })
+    await tarjeta.click()
+    expect(await tarjeta.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const panel = page.getByTestId('detail-panel')
+    const caja = (await panel.boundingBox())!
+    for (const n of ['Borrar', 'Cancelar', 'Guardar']) {
+      const b = (await panel.getByRole('button', { name: n, exact: true }).boundingBox())!
+      expect(b.x, `${n} en ${ruta}`).toBeGreaterThanOrEqual(caja.x)
+      expect(b.x + b.width, `${n} en ${ruta}`).toBeLessThanOrEqual(caja.x + caja.width)
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
+test('G10 en el celular, Esc apenas se abre el ítem no cierra el ticket', async () => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(`${groupUrl}/compras`)
+  await page.getByRole('button', { name: /Coto del 30/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Editar compra' })).toBeVisible()
+  // El toque y el Esc van en la misma tarea: es el caso más apretado posible.
+  await page.getByRole('button', { name: 'Sumar ítem' }).evaluate((el: HTMLButtonElement) => {
+    el.click()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  await page.waitForTimeout(700)
+  await expect(page.getByRole('dialog', { name: 'Editar compra' })).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
@@ -191,15 +341,13 @@ test('G02 toda petición del navegador va a localhost:4173', async ({ browser })
   })
   const url = await seedGroup(p)
   await p.setViewportSize({ width: 1280, height: 800 })
-  for (const estilo of ['a', 'b', 'c']) {
-    await p.goto(`${url}/compras?estilo=${estilo}`)
-    await p.getByRole('button', { name: /Coto del 30/ }).click()
-    await p.getByRole('button', { name: 'Sumar ítem' }).click()
-    await p.keyboard.press('Escape')
-    await p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Balances' }).click()
-    await expect(p.getByTestId('who-pays')).toBeVisible()
-    await p.evaluate(() => document.fonts.ready)
-  }
+  await p.goto(`${url}/compras`)
+  await p.getByRole('button', { name: /Coto del 30/ }).click()
+  await p.getByRole('button', { name: 'Sumar ítem' }).click()
+  await p.keyboard.press('Escape')
+  await p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Balances' }).click()
+  await expect(p.getByTestId('who-pays')).toBeVisible()
+  await p.evaluate(() => document.fonts.ready)
   expect(afuera).toEqual([])
   await ctx.close()
 })

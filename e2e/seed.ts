@@ -1,5 +1,5 @@
 // Un grupo con datos fijos, cargado siempre por la interfaz (spec 003): lo usan los flujos de
-// computadora, la revisión de accesibilidad y las capturas de las propuestas.
+// computadora y la revisión de accesibilidad.
 // Ana, Beto y Caro · dos tickets (uno de 4 ítems) · un gasto · un menú · deudas y «Sin asignar».
 import { expect, type Page } from '@playwright/test'
 

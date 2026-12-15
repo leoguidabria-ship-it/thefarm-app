@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { ChoiceButtons } from '@/components/ChoiceButtons'
 import { DateField } from '@/components/DateField'
 import { DinerPicker } from '@/components/DinerPicker'
 import { ErrorNote, Field } from '@/components/Field'
@@ -9,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
 import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, type MenuDraft } from '@/lib/forms'
 import { formatMoney, formatQty } from '@/lib/money'
-import { cn } from '@/lib/utils'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
 
@@ -21,9 +21,9 @@ interface Props {
 }
 
 const CATEGORY_LABEL: Record<PantryCategory, string> = { comida: 'Comida', bebida: 'Bebida', supermercado: 'Supermercado' }
-const MEALS: { meal: MealType; label: string }[] = [
-  { meal: 'almuerzo', label: 'Almuerzo' },
-  { meal: 'cena', label: 'Cena' },
+const MEALS: { value: MealType; label: string }[] = [
+  { value: 'almuerzo', label: 'Almuerzo' },
+  { value: 'cena', label: 'Cena' },
 ]
 
 export function MenuForm({ onClose, editing, initial }: Props) {
@@ -62,12 +62,12 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           <div className="space-y-0.5 text-sm">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="font-medium">Total del menú</span>
-              <strong className="font-num text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
+              <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
             </p>
             {preview.perDiner.length > 0 ? (
               <p className="flex items-baseline justify-between text-muted-foreground">
                 <span>Por persona</span>
-                <span className="font-num" data-testid="menu-per-diner">{preview.perDiner.map((s) => formatMoney(s.amount)).filter((v, i, a) => a.indexOf(v) === i).join(' a ')}</span>
+                <span data-testid="menu-per-diner">{preview.perDiner.map((s) => formatMoney(s.amount)).filter((v, i, a) => a.indexOf(v) === i).join(' a ')}</span>
               </p>
             ) : null}
           </div>
@@ -88,24 +88,9 @@ export function MenuForm({ onClose, editing, initial }: Props) {
         </div>
       }
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
         <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-        <div className="min-w-0 space-y-1.5">
-          <span className="text-sm font-medium">Tipo</span>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo de comida">
-            {MEALS.map(({ meal, label }) => (
-              <button
-                key={meal}
-                type="button"
-                aria-pressed={draft.mealType === meal}
-                onClick={() => setDraft({ ...draft, mealType: meal })}
-                className={cn('min-h-9 rounded-md text-[13px] font-medium', draft.mealType === meal ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />
       </div>
       <Field label="Título (opcional)" hint="Ej.: Asado.">
         <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />

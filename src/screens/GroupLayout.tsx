@@ -1,6 +1,7 @@
 import { ChevronLeft, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
+import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ErrorNote, Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -54,10 +55,13 @@ export function GroupLayout() {
   return (
     <GroupContext.Provider value={ctx}>
       {/* Computadora (desde 1024 px): barra lateral fija con el grupo y las secciones (D2). */}
-      <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar text-sidebar-foreground lg:flex" style={{ borderRight: 'var(--rail-border)' }}>
+      <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r-2 bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:flex">
         <div className="px-5 pb-6 pt-6">
-          <p className="font-display text-sm font-bold tracking-wide text-sidebar-muted">thefarm</p>
-          <h1 className="mt-1 font-display text-xl font-bold leading-tight">{data.group.name}</h1>
+          <img src={logoOnDark} alt="La Granja" width={996} height={654} className="h-auto w-28" />
+          {/* «Finde en la chacra» entra en un renglón (K10); uno más largo ocupa dos y se corta. */}
+          <h1 title={data.group.name} className="mt-4 line-clamp-2 text-[17px] font-bold leading-snug wrap-anywhere">
+            {data.group.name}
+          </h1>
         </div>
         <nav aria-label="Secciones" className="flex flex-col gap-1 px-3">
           {TABS.map(({ to, label, icon: Icon, end }) => (
@@ -99,7 +103,7 @@ export function GroupLayout() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary' : 'text-muted-foreground')
+                cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary-text' : 'text-muted-foreground')
               }
             >
               <Icon className="size-5" />
@@ -130,7 +134,7 @@ function WhoAreYou({ token }: { token: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-md space-y-5 px-4 py-10" aria-labelledby="who-title">
+    <main className="mx-auto max-w-md space-y-5 px-4 py-10 lg:max-w-lg lg:py-20" aria-labelledby="who-title">
       <div className="space-y-1">
         <h1 id="who-title" className="text-2xl font-bold">¿Quién sos?</h1>
         <p className="text-muted-foreground">Elegí tu nombre en «{data.group.name}». Lo recordamos en este celular.</p>

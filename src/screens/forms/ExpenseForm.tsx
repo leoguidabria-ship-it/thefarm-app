@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { AmountField } from '@/components/AmountField'
+import { ChoiceButtons } from '@/components/ChoiceButtons'
 import { DateField } from '@/components/DateField'
 import { DinerPicker } from '@/components/DinerPicker'
 import { ErrorNote, Field } from '@/components/Field'
@@ -25,11 +26,11 @@ const TITLES: Record<GeneralEntryType, [string, string]> = {
   income: ['Ingreso', 'Editar ingreso'],
 }
 
-const MODES: { mode: SplitMode; label: string }[] = [
-  { mode: 'equal', label: 'Igual' },
-  { mode: 'shares', label: 'Partes' },
-  { mode: 'percentage', label: 'Porcentaje' },
-  { mode: 'exact', label: 'Exacto' },
+const MODES: { value: SplitMode; label: string }[] = [
+  { value: 'equal', label: 'Igual' },
+  { value: 'shares', label: 'Partes' },
+  { value: 'percentage', label: 'Porcentaje' },
+  { value: 'exact', label: 'Exacto' },
 ]
 
 const VALUE_LABEL: Record<SplitMode, string> = { equal: '', shares: 'partes', percentage: '%', exact: '$' }
@@ -131,20 +132,14 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
         </Field>
       ) : (
         <section className="space-y-3" aria-label="Reparto">
-          <h3 className="text-sm font-semibold">{type === 'income' ? 'Entre quiénes se reparte' : 'Cómo se reparte'}</h3>
-          <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Modo de reparto">
-            {MODES.map(({ mode, label }) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={draft.splitMode === mode}
-                onClick={() => setMode(mode)}
-                className={cn('min-h-11 rounded-md text-[13px] font-medium', draft.splitMode === mode ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ChoiceButtons
+            compact
+            label={type === 'income' ? 'Entre quiénes se reparte' : 'Cómo se reparte'}
+            name="Modo de reparto"
+            value={draft.splitMode}
+            onChange={setMode}
+            options={MODES}
+          />
           <DinerPicker label="Entre quiénes" participants={pool} selected={draft.selected} onChange={select} />
           {draft.splitMode === 'equal' ? null : (
             <div className="space-y-2">

@@ -1,5 +1,5 @@
 // El contrato entre las pantallas y los datos. La implementación de hoy guarda en el navegador
-// (localGroupStore.ts); la spec 003 pone Firestore detrás de la misma interfaz.
+// (localGroupStore.ts); la spec 004 pone Firestore detrás de la misma interfaz.
 import type { GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import type { LedgerInput } from '../lib/ledger'
 

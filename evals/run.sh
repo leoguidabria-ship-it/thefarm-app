@@ -121,14 +121,14 @@ c11; c12; c13; c14; c15; c16; c17; c18; c20
 c21() { # Siguen en verde los chequeos de las specs 001 y 002
   [ "$failed" -eq 0 ] && ok "C21 siguen en verde los chequeos de las specs 001 y 002 (C1-C18 y C20 sin FAIL)" || ko "C21 siguen en verde los chequeos de las specs 001 y 002"
 }
-c22() { # Pasan los flujos de computadora K01-K08
-  local out; pw_json; out=$(pw_ids K01 K02 K03 K04 K05 K06 K07 K08); local rc=$?
+c22() { # Pasan los flujos de computadora K01-K10
+  local out; pw_json; out=$(pw_ids K01 K02 K03 K04 K05 K06 K07 K08 K09 K10); local rc=$?
   [ $rc -eq 0 ] && ok "C22 pasan los flujos de computadora ($out)" || { ko "C22 pasan los flujos de computadora"; ev "$out"; }
 }
-c23() { # Sin problemas de accesibilidad serios (axe, 6 pantallas x 2 tamaños x 2 esquemas por dirección)
+c23() { # Sin problemas de accesibilidad serios (axe, 6 pantallas x 2 tamaños x 2 esquemas)
   local out
   pw_json
-  out=$(node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const t=all.filter(x=>x.title.startsWith('G03 '));const bad=t.filter(x=>!x.ok);if(t.length<4||t.length%4!==0||bad.length){console.error('G03: '+t.length+' corridas, fallan: '+bad.map(x=>x.title).join(' | '));process.exit(1)}console.log(t.length+' corridas de 6 pantallas, '+(t.length*6)+' combinaciones')" 2>&1); local rc=$?
+  out=$(node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const t=all.filter(x=>x.title.startsWith('G03 '));const bad=t.filter(x=>!x.ok);if(t.length!==4||bad.length){console.error('G03: '+t.length+' corridas, fallan: '+bad.map(x=>x.title).join(' | '));process.exit(1)}console.log(t.length+' corridas de 6 pantallas, '+(t.length*6)+' combinaciones')" 2>&1); local rc=$?
   [ $rc -eq 0 ] && ok "C23 sin violaciones serias de accesibilidad ($out)" || { ko "C23 sin violaciones serias de accesibilidad"; ev "$out"; }
 }
 c24() { # Los colores salen de un solo lugar
@@ -154,11 +154,11 @@ c27() { # Quedó la evidencia de la elección
   { [ -n "$page" ] && [ "$pngs" = "36" ] && [ -n "$entry" ]; } && ok "C27 quedó la evidencia de la elección ($page, $pngs capturas)" || { ko "C27 quedó la evidencia de la elección"; ev "página=${page:-falta} capturas=$pngs entrada en decisions.md=${entry:-falta}"; }
 }
 c28() { # Solo queda la dirección elegida
-  local out; out=$(grep -rnE "estilo=|data-estilo|dataset\.estilo" src)
+  local out; out=$(grep -rnE "estilo=|data-estilo|dataset\.estilo|IBM Plex|Bricolage|Figtree" src package.json)
   [ -z "$out" ] && ok "C28 solo queda la dirección elegida" || { ko "C28 solo queda la dirección elegida"; ev "$(printf '%s' "$out" | head -5)"; }
 }
-c29() { # Hay ícono
-  { [ -f public/icon.svg ] && grep -qE '<link[^>]*rel="icon"[^>]*href="/icon\.svg"|<link[^>]*href="/icon\.svg"[^>]*rel="icon"' index.html; } && ok "C29 hay ícono (public/icon.svg enlazado en index.html)" || ko "C29 hay ícono (public/icon.svg enlazado en index.html)"
+c29() { # Hay ícono: el sol con la hoja, vectorial (D12)
+  { [ -f public/icon.svg ] && grep -q '<path' public/icon.svg && ! grep -qE '<image|data:image|<text' public/icon.svg && grep -qE '<link[^>]*rel="icon"[^>]*href="/icon\.svg"|<link[^>]*href="/icon\.svg"[^>]*rel="icon"' index.html; } && ok "C29 hay ícono (public/icon.svg enlazado en index.html)" || ko "C29 hay ícono (public/icon.svg enlazado en index.html)"
 }
 c30() { # Las pruebas ignoran las copias de trabajo
   grep -qF "'.worktrees/**'" vite.config.ts && ok "C30 Vitest ignora .worktrees/" || ko "C30 Vitest ignora .worktrees/"
@@ -166,11 +166,21 @@ c30() { # Las pruebas ignoran las copias de trabajo
 c31() { # ARCHITECTURE.md describe lo nuevo
   { grep -q "src/index.css" ARCHITECTURE.md && grep -qi "oscuro" ARCHITECTURE.md && grep -q "1024" ARCHITECTURE.md && grep -qi "barra lateral" ARCHITECTURE.md; } && ok "C31 ARCHITECTURE.md describe lo nuevo" || ko "C31 ARCHITECTURE.md describe lo nuevo (tema, claro y oscuro, 1024 px, barra lateral)"
 }
+c32() { # El nombre que se ve es «La Granja»
+  local out; out=$(grep -rni "thefarm" src index.html | grep -v "^src/data/")
+  { grep -q "<title>La Granja</title>" index.html && [ -z "$out" ]; } && ok "C32 el nombre que se ve es «La Granja»" || { ko "C32 el nombre que se ve es «La Granja»"; ev "$out"; }
+}
+c33() { # El logo está y es el que corresponde a cada fondo
+  local out; pw_json; out=$(pw_ids K09 K10); local rc=$?
+  [ $rc -eq 0 ] && ok "C33 el logo corresponde a cada fondo (K09 y K10)" || { ko "C33 el logo corresponde a cada fondo"; ev "$out"; }
+}
+c34() { # Lo que se toca se distingue del fondo
+  local out; out=$(node evals/theme-contrast.mjs 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C34 lo que se toca se distingue del fondo ($out)" || { ko "C34 lo que se toca se distingue del fondo"; ev "$out"; }
+}
 
-c21; c22; c23; c24; c25; c26; c27; c28; c29; c30; c31
+c21; c22; c23; c24; c25; c26; c27; c28; c29; c30; c31; c32; c33; c34
 rm -f evals/playwright.json
-
-
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]

@@ -113,7 +113,7 @@ export function Settings() {
                       {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
                       {m.title ? ` · ${m.title}` : ''}
                     </span>
-                    <span className="font-num">{formatMoney(menuDetails(data, m).total)}</span>
+                    <span>{formatMoney(menuDetails(data, m).total)}</span>
                   </p>
                   <p className="text-sm text-muted-foreground">Menú · {formatDate(m.date)}</p>
                 </div>

@@ -65,11 +65,11 @@ export function Balances() {
       </p>
       {payer ? (
         <>
-          <p className="font-display text-2xl font-bold lg:text-3xl" data-testid="who-pays">
+          <p className="text-2xl font-bold lg:text-3xl" data-testid="who-pays">
             {nameOf(payer)}
           </p>
           <p className="text-sm">
-            Es quien más debe: <span className="font-num font-semibold">{formatSigned(payerBalance ?? '0')}</span>
+            Es quien más debe: <span className="font-semibold">{formatSigned(payerBalance ?? '0')}</span>
           </p>
         </>
       ) : (
@@ -92,10 +92,10 @@ export function Balances() {
       </section>
     ) : null
   const sinAsignar = hasUnassigned ? (
-    <section aria-label="Sin asignar" className="space-y-3 rounded-xl border border-warn-border bg-warn p-4">
+    <section aria-label="Sin asignar" className="space-y-3 control rounded-xl border-warn-border bg-warn p-4">
       <div>
         <h3 className="text-lg font-bold text-warn-foreground">Sin asignar</h3>
-        <p className="font-num text-2xl font-bold text-warn-foreground" data-testid="unassigned-total">
+        <p className="text-2xl font-bold text-warn-foreground" data-testid="unassigned-total">
           {formatMoney(result.unassignedTotal)}
         </p>
         <p className="text-[13px] text-warn-foreground">Mientras no se asigne, lo absorbe quien lo compró.</p>
@@ -174,7 +174,7 @@ export function Balances() {
                   {p.active ? '' : ' · inactivo'}
                 </span>
                 <span className="flex items-center gap-2">
-                  <strong className={cn('font-num', toneClass(signOf(balance)))}>{formatSigned(balance)}</strong>
+                  <strong className={cn('whitespace-nowrap', toneClass(signOf(balance)))}>{formatSigned(balance)}</strong>
                   <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
                 </span>
               </button>
@@ -195,7 +195,7 @@ export function Balances() {
           {debts.map((d) => (
             <li key={`${d.from}-${d.to}`} aria-label={`${nameOf(d.from)} le paga a ${nameOf(d.to)}`} className="space-y-2 surface p-3">
               <p>
-                <strong>{nameOf(d.from)}</strong> le paga a <strong>{nameOf(d.to)}</strong> <strong className="ml-1 font-num">{formatMoney(d.amount)}</strong>
+                <strong>{nameOf(d.from)}</strong> le paga a <strong>{nameOf(d.to)}</strong> <strong className="ml-1">{formatMoney(d.amount)}</strong>
               </p>
               <Button variant="secondary" className="w-full" onClick={() => store.saveGeneralExpense(token, transferFromDebt(d, todayISO()))}>
                 Marcar como pagado
@@ -233,7 +233,7 @@ export function Balances() {
   // Computadora: «Quién paga ahora» y las deudas a la izquierda, sin desplazar; lo demás a la derecha.
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-2xl font-bold">Balances</h2>
+      <h2 className="text-2xl font-bold">Balances</h2>
       {resumen}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-8">
         <div className="space-y-6">
@@ -262,12 +262,12 @@ function Breakdown({ id }: { id: string }) {
       {rows.map((r) => (
         <div key={r.key} className="flex justify-between gap-2">
           <dt>{r.label}</dt>
-          <dd className="font-num font-medium">{formatSigned(b[r.key])}</dd>
+          <dd className="shrink-0 whitespace-nowrap font-medium">{formatSigned(b[r.key])}</dd>
         </div>
       ))}
       <div className="flex justify-between gap-2 border-t pt-1 font-semibold">
         <dt>Total</dt>
-        <dd className="font-num">{formatSigned(b.total)}</dd>
+        <dd>{formatSigned(b.total)}</dd>
       </div>
     </dl>
   )
@@ -277,7 +277,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'po
   return (
     <div className="surface p-2.5 lg:p-4">
       <p className="text-[11px] font-medium leading-tight text-muted-foreground lg:text-sm">{label}</p>
-      <p className={cn('mt-1 font-num text-[15px] font-bold leading-tight lg:text-2xl', tone && toneClass(tone))}>{value}</p>
+      <p className={cn('mt-1 text-[15px] font-bold leading-tight lg:text-2xl', tone && toneClass(tone))}>{value}</p>
     </div>
   )
 }

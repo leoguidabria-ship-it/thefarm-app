@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: implementada
 depends_on: [002]
 ---
 
@@ -239,3 +239,52 @@ Ninguno sobre datos ni personas: no hay red, cuentas ni envíos. Instalar las le
 | Atajos de teclado además de Tab, Enter y Esc | Si Leo carga seguido desde la computadora y los pide |
 | Firebase y compartir entre equipos | La spec 004 |
 | Actividad, CSV, instalación como app y publicación | La spec 005 |
+
+## Evidencia de implementación (2026-12-15)
+
+Salida de `bash evals/run.sh` sobre la rama `spec/003-diseno-visual`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 24 flujos en pantalla de celular (24/24 + G01)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+PASS C21 siguen en verde los chequeos de las specs 001 y 002 (C1-C18 y C20 sin FAIL)
+PASS C22 pasan los flujos de computadora (10/10)
+PASS C23 sin violaciones serias de accesibilidad (4 corridas de 6 pantallas, 24 combinaciones)
+PASS C24 los colores salen de un solo lugar (src/index.css)
+PASS C25 cada color tiene su versión oscura (1 bloques, 31 variables cada uno)
+PASS C26 la app no pide nada afuera (G02 y dist/ sin Google Fonts)
+PASS C27 quedó la evidencia de la elección (docs/design/2026-12-14-propuestas/index.html, 36 capturas)
+PASS C28 solo queda la dirección elegida
+PASS C29 hay ícono (public/icon.svg enlazado en index.html)
+PASS C30 Vitest ignora .worktrees/
+PASS C31 ARCHITECTURE.md describe lo nuevo
+PASS C32 el nombre que se ve es «La Granja»
+PASS C33 el logo corresponde a cada fondo (K09 y K10)
+PASS C34 lo que se toca se distingue del fondo (18 pares, el más bajo 5.5:1)
+33 pasan · 0 fallan
+```
+
+- **Capturas miradas** a 375 × 812 y 1280 × 800, en claro y en oscuro: Inicio, «¿Quién sos?», Menús, Compras, Balances, Ajustes, papelera con cosas, y los formularios y paneles (crear grupo, gasto, transferencia, ingreso, compra, ítem, menú, sobrante, renombrar). No quedan en el repositorio. Balances en claro y el ticket en oscuro se compararon con las `sol-*.png`.
+- **Cambios frente a las capturas aprobadas**: nombre del grupo en un renglón, borde de 2 px en «Sin asignar» y en los paneles del celular, y fondo suave en el ticket o menú elegido.
+- **Axe** también revisa, sin violaciones serias, los formularios, «¿Quién sos?» y la papelera (G06 y G07).
+- **Defecto de la fase A corregido**: a 1024 px la columna derecha de Compras y Menús quedaba en 288 px y «Guardar» salía cortado. Lo cubren G08 y G09. A 1024 × 768 se miraron las cuatro secciones, solo en claro.
+- **Defecto de los paneles apilados corregido**: en el celular, un Esc apenas abierto el ítem cerraba el ticket entero y se perdía lo cargado. Hizo fallar F21 en una corrida de los evals y se reprodujo 2 de 25 veces; con el arreglo, 0 de 80. Lo cubre G10, que falla sin el arreglo.
+- **`--grid`** queda en `src/index.css` porque está en la tabla de la paleta, pero nada lo usa.
+- **Sin verificar**: celular real, Safari, Firefox y lector de pantalla. Todo se probó en Chromium. R1–R7 las marca Leo.

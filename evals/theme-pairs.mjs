@@ -1,5 +1,5 @@
 // C25 (spec 003): cada bloque de colores claro de src/index.css tiene su gemelo oscuro, con las
-// mismas variables. Los bloques de color son los de selector `:root…`; los oscuros, los mismos
+// mismas variables. Los bloques de color son los de selector `:root`; los oscuros, los mismos
 // selectores dentro de `@media (prefers-color-scheme: dark)`. Sale con 1 si algo no coincide.
 import { readFileSync } from 'node:fs'
 

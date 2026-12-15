@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { DateField } from '@/components/DateField'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
@@ -27,6 +27,12 @@ export function PurchaseForm({ onClose, editing }: Props) {
   const [draft, setDraft] = useState(() => (editing ? purchaseToDraft(editing) : blankPurchase(todayISO(), meId)))
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel>(null)
+  // Se marca en el momento del toque, antes de que React redibuje: ver el `onClose` del ticket.
+  const panelOpen = useRef(false)
+  const showPanel = (next: Panel) => {
+    panelOpen.current = next !== null
+    setPanel(next)
+  }
   const preview = previewPurchase(draft.items)
   const payers = data.participants.filter((p) => p.active || p.id === draft.paidBy)
 
@@ -43,7 +49,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
       if (!check.ok) return check.message
     }
     setDraft((d) => ({ ...d, items: d.items.filter((_, j) => j !== index) }))
-    setPanel(null)
+    showPanel(null)
     return null
   }
 
@@ -68,14 +74,16 @@ export function PurchaseForm({ onClose, editing }: Props) {
     <>
       <FormDrawer
         open
-        onClose={onClose}
+        // Con un ítem abierto, Esc nunca cierra el ticket: recién abierto, el panel del ítem todavía no
+        // registró su propio Esc y el pedido le llega al ticket.
+        onClose={() => (panelOpen.current ? showPanel(null) : onClose())}
         main
         title={editing ? 'Editar compra' : 'Compra de despensa'}
         footer={
           <div className="w-full min-w-0 space-y-2">
             <p className="flex items-baseline justify-between text-base">
               <span className="font-medium">Total del ticket</span>
-              <strong className="font-num text-lg" data-testid="ticket-total">{formatMoney(preview.total)}</strong>
+              <strong className="text-lg" data-testid="ticket-total">{formatMoney(preview.total)}</strong>
             </p>
             <ErrorNote message={error} />
             <div className="flex gap-2">
@@ -122,8 +130,8 @@ export function PurchaseForm({ onClose, editing }: Props) {
                 const Icon = it.category === '' ? null : CATEGORY_ICONS[it.category]
                 return (
                   <li key={it.id ?? i}>
-                    <button type="button" onClick={() => setPanel({ index: i })} className="flex h-14 w-full items-center gap-3 px-3 text-left hover:bg-accent/60">
-                      {Icon ? <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" /> : null}
+                    <button type="button" onClick={() => showPanel({ index: i })} className="flex h-14 w-full items-center gap-3 px-3 text-left hover:bg-accent/60 focus-visible:-outline-offset-4">
+                      {Icon ? <Icon className="size-5 shrink-0 text-primary-text" aria-hidden="true" /> : null}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">
                           <span className="sr-only">Editar </span>
@@ -131,28 +139,28 @@ export function PurchaseForm({ onClose, editing }: Props) {
                         </span>
                         <span className="block text-[13px] text-muted-foreground">{qty.ok ? formatQty(qty.value, it.unit) : ''}</span>
                       </span>
-                      <strong className="shrink-0 font-num">{line === null ? '—' : formatMoney(line.total)}</strong>
+                      <strong className="shrink-0">{line === null ? '—' : formatMoney(line.total)}</strong>
                     </button>
                   </li>
                 )
               })}
             </ul>
           )}
-          <Button variant="outline" className="w-full" onClick={() => setPanel({ index: null })}>
+          <Button variant="outline" className="w-full" onClick={() => showPanel({ index: null })}>
             <Plus /> Sumar ítem
           </Button>
         </section>
       </FormDrawer>
 
-      {panel && panel.index === null ? <ItemPanel onClose={() => setPanel(null)} onDone={(it) => { addItem(it); setPanel(null) }} onDoneAndOther={addItem} /> : null}
+      {panel && panel.index === null ? <ItemPanel onClose={() => showPanel(null)} onDone={(it) => { addItem(it); showPanel(null) }} onDoneAndOther={addItem} /> : null}
       {panel && panel.index !== null ? (
         <ItemPanel
           key={panel.index}
           editing={draft.items[panel.index]}
-          onClose={() => setPanel(null)}
+          onClose={() => showPanel(null)}
           onDone={(it) => {
             replaceItem(panel.index as number, it)
-            setPanel(null)
+            showPanel(null)
           }}
           onRemove={() => removeItem(panel.index as number)}
         />

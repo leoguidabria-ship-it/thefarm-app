@@ -130,3 +130,53 @@
 **Qué se decide**: `playwright.config.ts` tiene el proyecto `celular` (F01–F24 y G01, con la misma configuración de la spec 002) y `computadora` (K01–K08, G02 y G03, a 1280 × 800). `evals/run.sh` corre Playwright una vez y C13, C22, C23 y C26 leen el mismo resultado. Las capturas usan otra configuración, `playwright.propuestas.config.ts`, con su propio servidor que se apaga al terminar.
 **Por qué**: cada corrida compila y levanta el servidor; repetirla por criterio triplicaba el tiempo de los evals.
 **La invalidaría**: que un criterio necesite una corrida con otra configuración.
+
+## 2026-12-15 · [diseño] Leo eligió Fogón, con la paleta Sol, el logo y el nombre «La Granja»
+
+**Qué se decide**: de las tres direcciones de `docs/design/2026-12-14-propuestas/`, Leo eligió Fogón el 2026-12-15. Quedan su letra y su forma; los colores pasan a la paleta Sol, que sale del logo. El nombre que se ve es «La Granja». Se borraron Talonario, Chacra, sus letras, `?estilo=` y `npm run propuestas`.
+**Por qué**: elección de Leo (D8–D12 de la spec 003). Se descartaron las otras dos direcciones y la paleta índigo y brasa de Fogón.
+**Reemplaza a**: «La dirección de la fase A se elige con un atributo de <html> que vive en memoria».
+**La invalidaría**: que Leo cambie el logo o la marca.
+
+## 2026-12-15 · [diseño] El logo va en WebP sin pérdida y el ícono es un SVG redibujado
+
+**Qué se decide**: los dos logos se exportan a WebP sin pérdida a su tamaño original (996 × 654, unos 15 KB cada uno). `public/icon.svg` son trazos vectoriales dibujados sobre `simbolo.png`, con un verde más claro cuando el sistema está en oscuro.
+**Por qué**: es idéntico al PNG en cada píxel visible y pesa bajo el tope de 60 KB, con más de cuatro veces la resolución del tamaño en que se muestra. Se descartó vectorizar el logo entero: las letras no saldrían fieles. El verde oscuro del símbolo se pierde en una pestaña oscura.
+**La invalidaría**: que Leo mande el logo en SVG.
+
+## 2026-12-15 · [tema] La barra lateral tiene su propio color de foco y el foco es una sola regla
+
+**Qué se decide**: se suma `--sidebar-ring` (blanco), que la barra lateral usa en lugar de `--ring`. El foco es un único `:focus-visible` con contorno de 2 px; botones y campos ya no dibujan el suyo. `G04` y `evals/theme-contrast.mjs` lo verifican.
+**Por qué**: en claro, `--ring` de la paleta Sol es el mismo azul que el fondo de la barra lateral y el foco no se veía. Se descartó cambiar `--ring`: es un color del logo y afuera de la barra funciona.
+**La invalidaría**: que la barra lateral deje de ser azul.
+
+## 2026-12-15 · [pantallas] El nombre del grupo ocupa hasta dos renglones en la barra lateral
+
+**Qué se decide**: 17 px; si no entra en un renglón usa dos y después corta con puntos suspensivos. El nombre entero queda en `title`.
+**Por qué**: «Finde en la chacra» entra en un renglón (K10) y un nombre largo no empuja las secciones fuera de la pantalla (G05). Se descartó cortar siempre en uno: dejaría ilegibles nombres apenas más largos.
+**La invalidaría**: que la barra lateral cambie de ancho.
+
+## 2026-12-15 · [pantallas] Tipo de comida y modo de reparto usan los mismos botones que las demás opciones
+
+**Qué se decide**: «Almuerzo/Cena» e «Igual/Partes/Porcentaje/Exacto» pasan de un control gris segmentado a `ChoiceButtons`, con la opción elegida en naranja con borde.
+**Por qué**: D9 pide ese aspecto para la opción elegida, y en oscuro el segmento elegido casi no se distinguía. Textos, nombres accesibles y pasos no cambian.
+**La invalidaría**: un modo de reparto más: cinco opciones no entran en 360 px.
+
+## 2026-12-15 · [pruebas] El proyecto computadora corre K01–K10 y G02–G10
+
+**Qué se decide**: se suman K09, K10 y los extras G04–G10. Ya no existe la configuración aparte para capturas.
+**Por qué**: C23 solo nombra seis pantallas; los formularios, «¿Quién sos?» y la papelera quedaban sin revisar con la paleta nueva.
+**Reemplaza a**: «Playwright corre en dos proyectos y los evals lo corren una vez», en la lista de flujos y en las capturas; lo demás sigue.
+**La invalidaría**: que la corrida completa se vuelva demasiado lenta.
+
+## 2026-12-15 · [pantallas] En dos columnas, la lista cede ancho al detalle en ventanas angostas
+
+**Qué se decide**: en Compras y Menús la lista mide 17 rem a 1024 px y crece con la ventana hasta 24 rem a 1280 px; el detalle usa el resto, hasta 44 rem.
+**Por qué**: con la lista siempre en 24 rem, a 1024 px el detalle quedaba en 288 px y «Guardar» salía cortado. A 1280 px y más no cambia nada. `G09` lo verifica.
+**La invalidaría**: que cambie el ancho de la barra lateral o los márgenes.
+
+## 2026-12-15 · [pantallas] Con un ítem abierto, un pedido de cierre al ticket cierra solo el ítem
+
+**Qué se decide**: en `PurchaseForm`, el `onClose` del panel del ticket cierra el panel del ítem si hay uno abierto. «Cancelar» sigue cerrando el ticket.
+**Por qué**: el panel del ítem registra su Esc unos milisegundos después de abrirse; un Esc en ese hueco le llegaba al ticket y se perdía todo lo cargado. Hacía fallar F21 de vez en cuando. Se descartó poner una espera en la prueba: tapaba el defecto. `G10` lo verifica.
+**La invalidaría**: que el ítem deje de ser un segundo panel hermano del ticket.

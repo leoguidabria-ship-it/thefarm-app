@@ -56,7 +56,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
           <div className="text-sm">
             <p className="flex items-baseline justify-between gap-2">
               <span>Total de la línea</span>
-              <strong className="font-num">{preview === null ? '—' : formatMoney(preview.total)}</strong>
+              <strong>{preview === null ? '—' : formatMoney(preview.total)}</strong>
             </p>
             {preview !== null ? (
               <p className="text-right text-[13px] text-muted-foreground">

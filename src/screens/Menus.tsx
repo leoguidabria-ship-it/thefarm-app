@@ -46,14 +46,14 @@ export function Menus() {
                   type="button"
                   onClick={() => setForm({ editing: m })}
                   aria-current={selected ? 'true' : undefined}
-                  className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60', selected && 'outline-2 outline-offset-2 outline-primary outline-solid')}
+                  className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')}
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-semibold">
                       {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
                       {m.title ? ` · ${m.title}` : ''}
                     </span>
-                    <span className="shrink-0 font-num font-semibold">{formatMoney(d.total)}</span>
+                    <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>
                   </span>
                   <span className="block text-sm text-muted-foreground">{d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
                   <span className="block text-sm text-muted-foreground">
@@ -80,7 +80,7 @@ export function Menus() {
 
   // Computadora (D2): la lista a la izquierda y el menú abierto a la derecha.
   return (
-    <div className="grid grid-cols-[minmax(17rem,24rem)_minmax(0,44rem)] items-start gap-8">
+    <div className="grid grid-cols-[clamp(17rem,calc(43.75vw-11rem),24rem)_minmax(0,44rem)] items-start gap-8">
       {list}
       <div className="sticky top-8 h-[calc(100dvh-4rem)] min-h-[28rem]">
         <DetailColumnContext.Provider value={true}>{menuForm ?? <EmptyDetail>Elegí un menú o armá uno nuevo</EmptyDetail>}</DetailColumnContext.Provider>

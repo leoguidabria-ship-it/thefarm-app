@@ -1,279 +1,99 @@
 @import 'tailwindcss';
 
-/* Letras empaquetadas con la app (D6): nada se pide afuera. */
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-sans/700.css';
-@import '@fontsource/ibm-plex-mono/500.css';
-@import '@fontsource/ibm-plex-mono/600.css';
-@import '@fontsource-variable/figtree/wght.css';
-@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+/* La letra viene empaquetada con la app (D6 de la spec 003): nada se pide afuera. */
 @import '@fontsource-variable/archivo/wdth.css';
 
 /*
- * El tema vive acá y en ningún otro lado (spec 003, C24).
+ * El tema vive acá y en ningún otro lado (C24): dirección Fogón con la paleta Sol, que sale de los
+ * colores del logo «La Granja».
+ * - `:root` lleva SOLO colores. El bloque oscuro repite las mismas variables (C25).
+ * - `html` lleva la forma: letra, radios, bordes y sombras. No cambia entre claro y oscuro.
  *
- * Dos clases de bloque por dirección:
- * - `:root…` lleva SOLO colores. Cada uno tiene su gemelo en el bloque oscuro de abajo, con las
- *   mismas variables (C25: `evals/theme-pairs.mjs` lo compara).
- * - `html…` lleva la forma: letras, radios, bordes y sombras. No cambia entre claro y oscuro; los
- *   colores que usa los toma de las variables del bloque `:root` correspondiente.
- *
- * Fase A: tres direcciones, elegidas con `?estilo=a|b|c` (atributo `data-estilo` en <html>).
- * Sin atributo vale la A.
+ * El naranja (`--primary`) es siempre fondo, con texto azul encima. Como texto o ícono va
+ * `--primary-text`; lo que se toca se recorta con `--primary-border` y lo elegido, con `--selected`
+ * (C34: evals/theme-contrast.mjs).
  */
 
-/* ---- A · Talonario: la cuenta clara, en papel cuadriculado y copia carbónica ---------------------- */
-
 :root {
-  --background: #edf1f7;
-  --foreground: #121d33;
+  --background: #f1f5fa;
+  --foreground: #0f3358;
   --card: #ffffff;
-  --primary: #2242c4;
-  --primary-foreground: #ffffff;
-  --secondary: #e2e8fb;
-  --secondary-foreground: #1a2f8f;
-  --muted: #e2e7ef;
-  --muted-foreground: #465470;
-  --accent: #e4e9f2;
-  --destructive: #b8232b;
+  --muted: #dfe8f2;
+  --muted-foreground: #48617c;
+  --accent: #e6eef7;
+  --destructive: #b01e2e;
   --destructive-foreground: #ffffff;
-  --positive: #2242c4;
-  --border: #c5cfdd;
-  --input: #8593aa;
-  --ring: #2242c4;
-  --warn: #fff1c7;
-  --warn-foreground: #5f3d00;
-  --warn-border: #d9a520;
-  --overlay: rgb(18 29 51 / 0.45);
-  --shadow-color: rgb(18 29 51 / 0.12);
-  --grid: #dde4ee;
-  --sidebar: #e3e9f2;
-  --sidebar-foreground: #121d33;
-  --sidebar-muted: #465470;
-  --sidebar-active: #121d33;
-  --sidebar-active-foreground: #ffffff;
+  --positive: #046939;
+  --border: #113e6b;
+  --input: #113e6b;
+  --warn-border: #113e6b;
+  --overlay: rgb(10 32 56 / 0.5);
+  --shadow-color: #113e6b;
+  --grid: #f1f5fa;
+  --sidebar: #113e6b;
+  --sidebar-foreground: #f1f5fa;
+  --sidebar-muted: #c3d5e8;
+  --primary: #f59a1d;
+  --primary-foreground: #0b2949;
+  --secondary: #ffe0b5;
+  --secondary-foreground: #5c2f00;
+  --ring: #113e6b;
+  --warn: #fff6d6;
+  --warn-foreground: #523a00;
+  --sidebar-active: #f59a1d;
+  --sidebar-active-foreground: #0b2949;
+  --primary-text: #a34808;
+  --selected: #113e6b;
+  --primary-border: #113e6b;
+  --sidebar-ring: #ffffff;
 }
 
 html {
-  --f-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --f-display: 'IBM Plex Sans', system-ui, sans-serif;
-  --f-num: 'IBM Plex Mono', ui-monospace, monospace;
-  --display-stretch: 100%;
-  --display-tracking: -0.01em;
-  --r-s: 2px;
-  --r-m: 3px;
-  --r-l: 4px;
-  --r-btn: 3px;
-  --r-chip: 3px;
-  --surface-bw: 1px;
-  --surface-bs: solid;
-  --surface-shadow: 0 1px 0 var(--shadow-color);
-  --control-bw: 1px;
-  --btn-shadow: none;
-  --rail-border: 1px dashed var(--input);
-  --page-pattern: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  --page-pattern-size: 22px 22px;
-}
-
-/* ---- B · Chacra: verde de pino y girasol, todo redondo y con aire ------------------------------- */
-
-:root[data-estilo='b'] {
-  --background: #edf1e4;
-  --foreground: #1c2719;
-  --card: #fbfcf6;
-  --primary: #2c5935;
-  --primary-foreground: #fbfcf6;
-  --secondary: #f5d453;
-  --secondary-foreground: #352a00;
-  --muted: #e0e6d3;
-  --muted-foreground: #4b5946;
-  --accent: #e4e9d9;
-  --destructive: #ac2a1f;
-  --destructive-foreground: #ffffff;
-  --positive: #2c6334;
-  --border: #d4dbc6;
-  --input: #8d9a80;
-  --ring: #2c5935;
-  --warn: #fde7bd;
-  --warn-foreground: #613800;
-  --warn-border: #e3a843;
-  --overlay: rgb(28 39 25 / 0.45);
-  --shadow-color: rgb(48 62 32 / 0.16);
-  --grid: #edf1e4;
-  --sidebar: #2c5935;
-  --sidebar-foreground: #f4f7ec;
-  --sidebar-muted: #d3dfcb;
-  --sidebar-active: #f5d453;
-  --sidebar-active-foreground: #2a2100;
-}
-
-html[data-estilo='b'] {
-  --f-sans: 'Figtree Variable', system-ui, sans-serif;
-  --f-display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
-  --f-num: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
-  --display-stretch: 100%;
-  --display-tracking: -0.02em;
-  --r-s: 10px;
-  --r-m: 14px;
-  --r-l: 22px;
-  --r-btn: 999px;
-  --r-chip: 999px;
-  --surface-bw: 0px;
-  --surface-bs: solid;
-  --surface-shadow: 0 1px 2px var(--shadow-color), 0 10px 28px -14px var(--shadow-color);
-  --control-bw: 1px;
-  --btn-shadow: none;
-  --rail-border: 0 solid transparent;
-  --page-pattern: none;
-  --page-pattern-size: auto;
-}
-
-/* ---- C · Fogón: el finde en grupo, de noche alrededor del fuego --------------------------------- */
-
-:root[data-estilo='c'] {
-  --background: #f0eef8;
-  --foreground: #1b1540;
-  --card: #ffffff;
-  --primary: #c23c0c;
-  --primary-foreground: #ffffff;
-  --secondary: #ffe1cf;
-  --secondary-foreground: #6e2200;
-  --muted: #e4e0f1;
-  --muted-foreground: #554e74;
-  --accent: #e9e5f5;
-  --destructive: #a1103b;
-  --destructive-foreground: #ffffff;
-  --positive: #136150;
-  --border: #1b1540;
-  --input: #1b1540;
-  --ring: #c23c0c;
-  --warn: #ffefb3;
-  --warn-foreground: #553700;
-  --warn-border: #1b1540;
-  --overlay: rgb(27 21 64 / 0.5);
-  --shadow-color: #1b1540;
-  --grid: #f0eef8;
-  --sidebar: #1b1540;
-  --sidebar-foreground: #f0eef8;
-  --sidebar-muted: #c9c3e3;
-  --sidebar-active: #ff7a45;
-  --sidebar-active-foreground: #1b1540;
-}
-
-html[data-estilo='c'] {
   --f-sans: 'Archivo Variable', system-ui, sans-serif;
-  --f-display: 'Archivo Variable', system-ui, sans-serif;
-  --f-num: 'Archivo Variable', system-ui, sans-serif;
   --display-stretch: 125%;
-  --display-tracking: 0;
   --r-s: 6px;
   --r-m: 10px;
   --r-l: 14px;
   --r-btn: 999px;
-  --r-chip: 999px;
-  --surface-bw: 2px;
-  --surface-bs: solid;
+  --border-w: 2px;
   --surface-shadow: 4px 4px 0 var(--shadow-color);
-  --control-bw: 2px;
   --btn-shadow: 3px 3px 0 var(--shadow-color);
-  --rail-border: 2px solid var(--border);
-  --page-pattern: none;
-  --page-pattern-size: auto;
 }
 
-/* ---- Oscuro: mismas variables que cada bloque claro (D3, C25) ----------------------------------- */
-
+/* Oscuro: lo decide el sistema (D3). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0e1524;
-    --foreground: #e4eaf4;
-    --card: #162034;
-    --primary: #8aa0ff;
-    --primary-foreground: #0b1020;
-    --secondary: #1d2a4a;
-    --secondary-foreground: #c3cfff;
-    --muted: #1b2538;
-    --muted-foreground: #9fafc8;
-    --accent: #1e293f;
-    --destructive: #ff8585;
-    --destructive-foreground: #1c0709;
-    --positive: #9db0ff;
-    --border: #2a3650;
-    --input: #5d6d8c;
-    --ring: #8aa0ff;
-    --warn: #392c0a;
-    --warn-foreground: #ffd772;
-    --warn-border: #8a6a1c;
-    --overlay: rgb(0 0 0 / 0.6);
-    --shadow-color: rgb(0 0 0 / 0.4);
-    --grid: #141d30;
-    --sidebar: #0a101c;
-    --sidebar-foreground: #e4eaf4;
-    --sidebar-muted: #9fafc8;
-    --sidebar-active: #8aa0ff;
-    --sidebar-active-foreground: #0b1020;
-  }
-
-  :root[data-estilo='b'] {
-    --background: #111912;
-    --foreground: #e7eddf;
-    --card: #19231a;
-    --primary: #9ccf87;
-    --primary-foreground: #10200f;
-    --secondary: #e8c744;
-    --secondary-foreground: #2a2100;
-    --muted: #213023;
-    --muted-foreground: #a8b8a1;
-    --accent: #233224;
-    --destructive: #ff8a7e;
-    --destructive-foreground: #2a0a07;
-    --positive: #9ccf87;
-    --border: #2b3a2c;
-    --input: #5b6e5b;
-    --ring: #9ccf87;
-    --warn: #3a2b0c;
-    --warn-foreground: #ffd58a;
-    --warn-border: #7a5a1a;
-    --overlay: rgb(0 0 0 / 0.6);
-    --shadow-color: rgb(0 0 0 / 0.5);
-    --grid: #111912;
-    --sidebar: #0c130d;
-    --sidebar-foreground: #e7eddf;
-    --sidebar-muted: #a8b8a1;
-    --sidebar-active: #e8c744;
-    --sidebar-active-foreground: #2a2100;
-  }
-
-  :root[data-estilo='c'] {
-    --background: #131027;
-    --foreground: #f1eef9;
-    --card: #1d1840;
-    --primary: #ff7a45;
-    --primary-foreground: #1a0d04;
-    --secondary: #3b1f12;
-    --secondary-foreground: #ffb995;
-    --muted: #251f4a;
-    --muted-foreground: #b6afd4;
-    --accent: #2a2352;
-    --destructive: #ff7896;
-    --destructive-foreground: #1a0510;
-    --positive: #63d6ab;
-    --border: #776fb0;
-    --input: #9a92cf;
-    --ring: #ff7a45;
-    --warn: #3a2a06;
-    --warn-foreground: #ffd166;
-    --warn-border: #ffd166;
-    --overlay: rgb(5 3 15 / 0.65);
-    --shadow-color: #ff7a45;
-    --grid: #131027;
-    --sidebar: #0d0a1e;
-    --sidebar-foreground: #f1eef9;
-    --sidebar-muted: #b6afd4;
-    --sidebar-active: #ff7a45;
-    --sidebar-active-foreground: #1a0d04;
+    --background: #0a1726;
+    --foreground: #eaf1f9;
+    --card: #10263f;
+    --muted: #18324f;
+    --muted-foreground: #a9bed5;
+    --accent: #1a3655;
+    --destructive: #ff8b8b;
+    --destructive-foreground: #240608;
+    --positive: #6fd685;
+    --border: #4f7aa6;
+    --input: #7c9fc4;
+    --warn-border: #a8963c;
+    --overlay: rgb(3 9 16 / 0.65);
+    --shadow-color: #f3951e;
+    --grid: #0a1726;
+    --sidebar: #071120;
+    --sidebar-foreground: #eaf1f9;
+    --sidebar-muted: #a9bed5;
+    --primary: #fbab18;
+    --primary-foreground: #0a1726;
+    --secondary: #45300c;
+    --secondary-foreground: #ffd48a;
+    --ring: #fbab18;
+    --warn: #2c2b12;
+    --warn-foreground: #f7e08a;
+    --sidebar-active: #fbab18;
+    --sidebar-active-foreground: #0a1726;
+    --primary-text: #fbab18;
+    --selected: #fbab18;
+    --primary-border: #fbab18;
+    --sidebar-ring: #ffffff;
   }
 }
 
@@ -303,31 +123,31 @@ html[data-estilo='c'] {
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-border: var(--primary-border);
+  --color-selected: var(--selected);
 
   --font-sans: var(--f-sans);
-  --font-display: var(--f-display);
-  --font-num: var(--f-num);
 
   --radius-md: var(--r-s);
   --radius-lg: var(--r-m);
   --radius-xl: var(--r-l);
   --radius-2xl: var(--r-l);
   --radius-btn: var(--r-btn);
-  --radius-chip: var(--r-chip);
   --shadow-btn: var(--btn-shadow);
 }
 
-/* Una tarjeta: fondo, borde, radio y sombra según la dirección. */
+/* Una tarjeta. */
 @utility surface {
   background-color: var(--card);
-  border: var(--surface-bw) var(--surface-bs) var(--border);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--r-l);
   box-shadow: var(--surface-shadow);
 }
 
-/* Un campo o un botón de opción: el grosor del borde según la dirección. */
+/* El borde de un campo o de un botón. */
 @utility control {
-  border-width: var(--control-bw);
+  border-width: var(--border-w);
   border-style: solid;
 }
 
@@ -341,8 +161,6 @@ html[data-estilo='c'] {
   body {
     margin: 0;
     background-color: var(--background);
-    background-image: var(--page-pattern);
-    background-size: var(--page-pattern-size);
     color: var(--foreground);
     font-family: var(--f-sans);
     font-variant-numeric: tabular-nums;
@@ -350,9 +168,7 @@ html[data-estilo='c'] {
   }
   h1,
   h2 {
-    font-family: var(--f-display);
     font-stretch: var(--display-stretch);
-    letter-spacing: var(--display-tracking);
   }
   :focus-visible {
     outline: 2px solid var(--ring);

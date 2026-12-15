@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -95 495 495">
+  <!-- El sol con la hoja del logo «La Granja» (D12 de la spec 003), redibujado sobre docs/design/2026-12-15-logo/simbolo.png. -->
+  <style>
+    .a { stop-color: #046939 } .b { stop-color: #38b44a }
+    @media (prefers-color-scheme: dark) { .a { stop-color: #5bac6b } .b { stop-color: #7dd577 } }
+  </style>
+  <defs>
+    <linearGradient id="sol"><stop stop-color="#ec7223"/><stop offset="1" stop-color="#fdb913"/></linearGradient>
+    <linearGradient id="hoja"><stop class="a"/><stop class="b" offset="1"/></linearGradient>
+  </defs>
+  <g fill="url(#sol)">
+    <circle cx="177.6" cy="169.4" r="62.6"/>
+    <path d="M186.2 81.4L172.2 20A20.6 20.6 0 0 0 132 29.2L146 90.6Z"/>
+    <path d="M244.9 100.8L270.8 43.1A20.7 20.7 0 0 0 233 26.2L207.2 83.9Z"/>
+    <path d="M103.6 128.8L53.8 89.1A20.6 20.6 0 0 1 79.4 56.9L129.2 96.6Z"/>
+    <path d="M90.8 189.4L28.4 183.2A20.7 20.7 0 0 1 32.5 142L94.9 148.2Z"/>
+  </g>
+  <path fill="url(#hoja)" fill-rule="evenodd" d="M43.5 251.4C87 264 132 270.5 175.6 269.5C208.5 268.7 241 262.6 272.9 253.5C281.5 251.2 289.8 244.7 293.6 236.5C305.9 203.1 326.4 170.5 358.2 149.9C374.6 138.9 392.5 132.3 412.1 128.2C434.5 124 458 125 481.4 129C493.7 170.6 474.5 218.7 444.6 247.8C429.5 262.5 412.6 272.4 394.1 278.2C368.1 287 348 282.9 320.6 282.8C295.3 282.7 272 287.4 248.6 292C225.2 296.7 200.9 299.6 175.9 300.2C126.6 301.8 79 295.1 34 280.6C38 271.2 41.4 261.6 43.5 251.4ZM329 236.9L402.4 183.4L412.4 197.1L339.8 251.8C355.5 254 371 252.6 385.5 247.9C397.6 243.5 408.7 237.1 418.8 228.4C440.1 209.3 451.6 184.9 452.8 157C399.8 151.5 343.6 185.2 329 236.9Z"/>
+</svg>
