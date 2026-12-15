@@ -9,7 +9,7 @@ export const DrawerDescription = DrawerPrimitive.Description
 export function DrawerContent({ className, children, ...props }: ComponentProps<typeof DrawerPrimitive.Content>) {
   return (
     <DrawerPrimitive.Portal>
-      <DrawerPrimitive.Overlay className="fixed inset-0 z-40 bg-black/50" />
+      <DrawerPrimitive.Overlay className="fixed inset-0 z-40 bg-overlay" />
       <DrawerPrimitive.Content
         className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col overflow-clip rounded-t-2xl border bg-background outline-none', className)}
         {...props}

@@ -41,8 +41,8 @@ export function DinerPicker({ label, participants, selected, onChange, single }:
               aria-pressed={on}
               onClick={() => toggle(p.id)}
               className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors',
-                on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background',
+                'control min-h-11 rounded-chip px-4 text-sm font-medium transition-colors',
+                on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card hover:bg-accent',
               )}
             >
               {p.name}

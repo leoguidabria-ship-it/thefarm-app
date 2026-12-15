@@ -1,23 +1,29 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { DetailColumnContext } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
+import { useIsDesktop } from '@/components/useIsDesktop'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { sortMenus } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
+import { cn } from '@/lib/utils'
 import type { Menu } from '@/types/domain'
 import { useGroup } from './GroupContext'
 import { MenuForm } from './forms/MenuForm'
+import { EmptyDetail } from './Purchases'
 
 export function Menus() {
   const { data, nameOf } = useGroup()
+  const desktop = useIsDesktop()
   const [form, setForm] = useState<{ editing?: Menu } | null>(null)
   const menus = sortMenus(data.menus)
   const dates = [...new Set(menus.map((m) => m.date))]
+  const selectedId = form?.editing?.id ?? null
 
-  return (
+  const list = (
     <div className="space-y-5">
-      <h2 className="text-xl font-bold">Menús</h2>
+      <h2 className="text-xl font-bold lg:text-2xl">Menús</h2>
       <Button className="w-full" onClick={() => setForm({})}>
         <Plus /> Armar un menú
       </Button>
@@ -33,20 +39,21 @@ export function Menus() {
             .filter((m) => m.date === date)
             .map((m) => {
               const d = menuDetails(data, m)
+              const selected = m.id === selectedId
               return (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setForm({ editing: m })}
-                  className="block w-full space-y-1 rounded-xl border bg-card p-3 text-left"
-                  aria-label={`${m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}${m.title ? ` ${m.title}` : ''}`}
+                  aria-current={selected ? 'true' : undefined}
+                  className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60', selected && 'outline-2 outline-offset-2 outline-primary outline-solid')}
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-semibold">
                       {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
                       {m.title ? ` · ${m.title}` : ''}
                     </span>
-                    <span className="font-semibold">{formatMoney(d.total)}</span>
+                    <span className="shrink-0 font-num font-semibold">{formatMoney(d.total)}</span>
                   </span>
                   <span className="block text-sm text-muted-foreground">{d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
                   <span className="block text-sm text-muted-foreground">
@@ -58,7 +65,26 @@ export function Menus() {
             })}
         </section>
       ))}
-      {form ? <MenuForm key={form.editing?.id ?? 'new'} editing={form.editing} onClose={() => setForm(null)} /> : null}
+    </div>
+  )
+  const menuForm = form ? <MenuForm key={form.editing?.id ?? 'new'} editing={form.editing} onClose={() => setForm(null)} /> : null
+
+  if (!desktop) {
+    return (
+      <div>
+        {list}
+        {menuForm}
+      </div>
+    )
+  }
+
+  // Computadora (D2): la lista a la izquierda y el menú abierto a la derecha.
+  return (
+    <div className="grid grid-cols-[minmax(17rem,24rem)_minmax(0,44rem)] items-start gap-8">
+      {list}
+      <div className="sticky top-8 h-[calc(100dvh-4rem)] min-h-[28rem]">
+        <DetailColumnContext.Provider value={true}>{menuForm ?? <EmptyDetail>Elegí un menú o armá uno nuevo</EmptyDetail>}</DetailColumnContext.Provider>
+      </div>
     </div>
   )
 }

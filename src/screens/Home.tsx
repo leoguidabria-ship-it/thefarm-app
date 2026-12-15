@@ -11,9 +11,9 @@ export function Home() {
   const recent = useRecent()
   const [open, setOpen] = useState(false)
   return (
-    <main className="mx-auto max-w-md space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-md space-y-6 px-4 py-8 lg:max-w-lg lg:py-20">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">thefarm</h1>
+        <h1 className="text-3xl font-bold lg:text-4xl">thefarm</h1>
         <p className="text-muted-foreground">Las cuentas del finde: compras, menús y quién le paga a quién.</p>
       </header>
       <Button className="w-full" onClick={() => setOpen(true)}>
@@ -27,8 +27,8 @@ export function Home() {
           <ul className="space-y-2">
             {recent.map((r) => (
               <li key={r.token}>
-                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 py-2">
-                  <Users className="size-5 text-primary" />
+                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 surface px-4 py-2">
+                  <Users className="size-5 text-primary" aria-hidden="true" />
                   <span className="font-medium">{r.name}</span>
                 </Link>
               </li>

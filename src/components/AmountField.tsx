@@ -45,7 +45,7 @@ export function AmountField({ label, value, onChange, help }: Props) {
             title={name}
             aria-label={`${name} (${sign})`}
             onClick={() => append(sign)}
-            className="grid size-11 shrink-0 place-items-center rounded-lg border border-input bg-background active:bg-accent"
+            className="grid size-11 shrink-0 place-items-center control rounded-lg border-input bg-card hover:bg-accent active:bg-accent"
           >
             <Icon className="size-4" />
           </button>

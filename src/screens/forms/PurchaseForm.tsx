@@ -69,12 +69,13 @@ export function PurchaseForm({ onClose, editing }: Props) {
       <FormDrawer
         open
         onClose={onClose}
+        main
         title={editing ? 'Editar compra' : 'Compra de despensa'}
         footer={
           <div className="w-full min-w-0 space-y-2">
             <p className="flex items-baseline justify-between text-base">
               <span className="font-medium">Total del ticket</span>
-              <strong data-testid="ticket-total">{formatMoney(preview.total)}</strong>
+              <strong className="font-num text-lg" data-testid="ticket-total">{formatMoney(preview.total)}</strong>
             </p>
             <ErrorNote message={error} />
             <div className="flex gap-2">
@@ -114,20 +115,23 @@ export function PurchaseForm({ onClose, editing }: Props) {
           {draft.items.length === 0 ? (
             <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Todavía no sumaste ítems. Tocá «Sumar ítem».</p>
           ) : (
-            <ul aria-label="Ítems cargados" className="divide-y overflow-hidden rounded-xl border bg-card">
+            <ul aria-label="Ítems cargados" className="divide-y overflow-hidden surface">
               {draft.items.map((it, i) => {
                 const line = preview.lines[i]
                 const qty = parseQuantity(it.qty)
                 const Icon = it.category === '' ? null : CATEGORY_ICONS[it.category]
                 return (
                   <li key={it.id ?? i}>
-                    <button type="button" onClick={() => setPanel({ index: i })} className="flex h-14 w-full items-center gap-3 px-3 text-left" aria-label={`Editar ${it.name}`}>
+                    <button type="button" onClick={() => setPanel({ index: i })} className="flex h-14 w-full items-center gap-3 px-3 text-left hover:bg-accent/60">
                       {Icon ? <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" /> : null}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{it.name}</span>
+                        <span className="block truncate font-medium">
+                          <span className="sr-only">Editar </span>
+                          {it.name}
+                        </span>
                         <span className="block text-[13px] text-muted-foreground">{qty.ok ? formatQty(qty.value, it.unit) : ''}</span>
                       </span>
-                      <strong className="shrink-0">{line === null ? '—' : formatMoney(line.total)}</strong>
+                      <strong className="shrink-0 font-num">{line === null ? '—' : formatMoney(line.total)}</strong>
                     </button>
                   </li>
                 )

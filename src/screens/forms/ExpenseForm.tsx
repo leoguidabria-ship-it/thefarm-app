@@ -139,7 +139,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
                 type="button"
                 aria-pressed={draft.splitMode === mode}
                 onClick={() => setMode(mode)}
-                className={cn('min-h-11 rounded-md text-[13px] font-medium', draft.splitMode === mode ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+                className={cn('min-h-11 rounded-md text-[13px] font-medium', draft.splitMode === mode ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
               >
                 {label}
               </button>

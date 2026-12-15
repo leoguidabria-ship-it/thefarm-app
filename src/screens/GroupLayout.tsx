@@ -53,24 +53,53 @@ export function GroupLayout() {
 
   return (
     <GroupContext.Provider value={ctx}>
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-1 border-b bg-background/95 px-2 backdrop-blur">
-          <Link to="/" aria-label="Volver al inicio" className="grid size-11 place-items-center rounded-lg hover:bg-accent">
-            <ChevronLeft />
-          </Link>
-          <h1 className="truncate text-lg font-semibold">{data.group.name}</h1>
-        </header>
-        <div className="flex-1 px-4 pb-28 pt-4">
-          <Outlet />
+      {/* Computadora (desde 1024 px): barra lateral fija con el grupo y las secciones (D2). */}
+      <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar text-sidebar-foreground lg:flex" style={{ borderRight: 'var(--rail-border)' }}>
+        <div className="px-5 pb-6 pt-6">
+          <p className="font-display text-sm font-bold tracking-wide text-sidebar-muted">thefarm</p>
+          <h1 className="mt-1 font-display text-xl font-bold leading-tight">{data.group.name}</h1>
         </div>
-        <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+        <nav aria-label="Secciones" className="flex flex-col gap-1 px-3">
           {TABS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium', isActive ? 'text-primary' : 'text-muted-foreground')
+                cn(
+                  'flex min-h-11 items-center gap-3 rounded-btn px-3 text-[15px] font-semibold',
+                  isActive ? 'bg-sidebar-active text-sidebar-active-foreground' : 'text-sidebar-foreground hover:bg-sidebar-foreground/10',
+                )
+              }
+            >
+              <Icon className="size-5" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <Link to="/" aria-label="Volver al inicio" className="mx-3 mb-5 mt-auto flex min-h-11 items-center gap-2 rounded-btn px-3 text-sm font-medium text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground">
+          <ChevronLeft className="size-4" /> Inicio
+        </Link>
+      </aside>
+
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none">
+        <header className="sticky top-0 z-30 flex items-center gap-1 border-b bg-background/95 px-2 backdrop-blur lg:hidden">
+          <Link to="/" aria-label="Volver al inicio" className="grid size-11 place-items-center rounded-lg hover:bg-accent">
+            <ChevronLeft />
+          </Link>
+          <h1 className="truncate text-lg font-semibold">{data.group.name}</h1>
+        </header>
+        <div data-testid="group-main" className="flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pb-10 lg:pt-8">
+          <Outlet />
+        </div>
+        <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {TABS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary' : 'text-muted-foreground')
               }
             >
               <Icon className="size-5" />

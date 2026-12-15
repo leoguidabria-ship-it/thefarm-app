@@ -1,22 +1,280 @@
 @import 'tailwindcss';
 
+/* Letras empaquetadas con la app (D6): nada se pide afuera. */
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * El tema vive acá y en ningún otro lado (spec 003, C24).
+ *
+ * Dos clases de bloque por dirección:
+ * - `:root…` lleva SOLO colores. Cada uno tiene su gemelo en el bloque oscuro de abajo, con las
+ *   mismas variables (C25: `evals/theme-pairs.mjs` lo compara).
+ * - `html…` lleva la forma: letras, radios, bordes y sombras. No cambia entre claro y oscuro; los
+ *   colores que usa los toma de las variables del bloque `:root` correspondiente.
+ *
+ * Fase A: tres direcciones, elegidas con `?estilo=a|b|c` (atributo `data-estilo` en <html>).
+ * Sin atributo vale la A.
+ */
+
+/* ---- A · Talonario: la cuenta clara, en papel cuadriculado y copia carbónica ---------------------- */
+
 :root {
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.22 0.02 150);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.42 0.11 150);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.94 0.03 150);
-  --secondary-foreground: oklch(0.3 0.08 150);
-  --muted: oklch(0.93 0.006 95);
-  --muted-foreground: oklch(0.45 0.02 150);
-  --accent: oklch(0.94 0.012 95);
-  --destructive: oklch(0.52 0.2 27);
-  --border: oklch(0.88 0.01 95);
-  --input: oklch(0.8 0.012 95);
-  --ring: oklch(0.55 0.12 150);
-  --warn: oklch(0.95 0.07 85);
-  --warn-foreground: oklch(0.4 0.09 70);
+  --background: #edf1f7;
+  --foreground: #121d33;
+  --card: #ffffff;
+  --primary: #2242c4;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8fb;
+  --secondary-foreground: #1a2f8f;
+  --muted: #e2e7ef;
+  --muted-foreground: #465470;
+  --accent: #e4e9f2;
+  --destructive: #b8232b;
+  --destructive-foreground: #ffffff;
+  --positive: #2242c4;
+  --border: #c5cfdd;
+  --input: #8593aa;
+  --ring: #2242c4;
+  --warn: #fff1c7;
+  --warn-foreground: #5f3d00;
+  --warn-border: #d9a520;
+  --overlay: rgb(18 29 51 / 0.45);
+  --shadow-color: rgb(18 29 51 / 0.12);
+  --grid: #dde4ee;
+  --sidebar: #e3e9f2;
+  --sidebar-foreground: #121d33;
+  --sidebar-muted: #465470;
+  --sidebar-active: #121d33;
+  --sidebar-active-foreground: #ffffff;
+}
+
+html {
+  --f-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --f-display: 'IBM Plex Sans', system-ui, sans-serif;
+  --f-num: 'IBM Plex Mono', ui-monospace, monospace;
+  --display-stretch: 100%;
+  --display-tracking: -0.01em;
+  --r-s: 2px;
+  --r-m: 3px;
+  --r-l: 4px;
+  --r-btn: 3px;
+  --r-chip: 3px;
+  --surface-bw: 1px;
+  --surface-bs: solid;
+  --surface-shadow: 0 1px 0 var(--shadow-color);
+  --control-bw: 1px;
+  --btn-shadow: none;
+  --rail-border: 1px dashed var(--input);
+  --page-pattern: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  --page-pattern-size: 22px 22px;
+}
+
+/* ---- B · Chacra: verde de pino y girasol, todo redondo y con aire ------------------------------- */
+
+:root[data-estilo='b'] {
+  --background: #edf1e4;
+  --foreground: #1c2719;
+  --card: #fbfcf6;
+  --primary: #2c5935;
+  --primary-foreground: #fbfcf6;
+  --secondary: #f5d453;
+  --secondary-foreground: #352a00;
+  --muted: #e0e6d3;
+  --muted-foreground: #4b5946;
+  --accent: #e4e9d9;
+  --destructive: #ac2a1f;
+  --destructive-foreground: #ffffff;
+  --positive: #2c6334;
+  --border: #d4dbc6;
+  --input: #8d9a80;
+  --ring: #2c5935;
+  --warn: #fde7bd;
+  --warn-foreground: #613800;
+  --warn-border: #e3a843;
+  --overlay: rgb(28 39 25 / 0.45);
+  --shadow-color: rgb(48 62 32 / 0.16);
+  --grid: #edf1e4;
+  --sidebar: #2c5935;
+  --sidebar-foreground: #f4f7ec;
+  --sidebar-muted: #d3dfcb;
+  --sidebar-active: #f5d453;
+  --sidebar-active-foreground: #2a2100;
+}
+
+html[data-estilo='b'] {
+  --f-sans: 'Figtree Variable', system-ui, sans-serif;
+  --f-display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+  --f-num: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+  --display-stretch: 100%;
+  --display-tracking: -0.02em;
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 22px;
+  --r-btn: 999px;
+  --r-chip: 999px;
+  --surface-bw: 0px;
+  --surface-bs: solid;
+  --surface-shadow: 0 1px 2px var(--shadow-color), 0 10px 28px -14px var(--shadow-color);
+  --control-bw: 1px;
+  --btn-shadow: none;
+  --rail-border: 0 solid transparent;
+  --page-pattern: none;
+  --page-pattern-size: auto;
+}
+
+/* ---- C · Fogón: el finde en grupo, de noche alrededor del fuego --------------------------------- */
+
+:root[data-estilo='c'] {
+  --background: #f0eef8;
+  --foreground: #1b1540;
+  --card: #ffffff;
+  --primary: #c23c0c;
+  --primary-foreground: #ffffff;
+  --secondary: #ffe1cf;
+  --secondary-foreground: #6e2200;
+  --muted: #e4e0f1;
+  --muted-foreground: #554e74;
+  --accent: #e9e5f5;
+  --destructive: #a1103b;
+  --destructive-foreground: #ffffff;
+  --positive: #136150;
+  --border: #1b1540;
+  --input: #1b1540;
+  --ring: #c23c0c;
+  --warn: #ffefb3;
+  --warn-foreground: #553700;
+  --warn-border: #1b1540;
+  --overlay: rgb(27 21 64 / 0.5);
+  --shadow-color: #1b1540;
+  --grid: #f0eef8;
+  --sidebar: #1b1540;
+  --sidebar-foreground: #f0eef8;
+  --sidebar-muted: #c9c3e3;
+  --sidebar-active: #ff7a45;
+  --sidebar-active-foreground: #1b1540;
+}
+
+html[data-estilo='c'] {
+  --f-sans: 'Archivo Variable', system-ui, sans-serif;
+  --f-display: 'Archivo Variable', system-ui, sans-serif;
+  --f-num: 'Archivo Variable', system-ui, sans-serif;
+  --display-stretch: 125%;
+  --display-tracking: 0;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-btn: 999px;
+  --r-chip: 999px;
+  --surface-bw: 2px;
+  --surface-bs: solid;
+  --surface-shadow: 4px 4px 0 var(--shadow-color);
+  --control-bw: 2px;
+  --btn-shadow: 3px 3px 0 var(--shadow-color);
+  --rail-border: 2px solid var(--border);
+  --page-pattern: none;
+  --page-pattern-size: auto;
+}
+
+/* ---- Oscuro: mismas variables que cada bloque claro (D3, C25) ----------------------------------- */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e1524;
+    --foreground: #e4eaf4;
+    --card: #162034;
+    --primary: #8aa0ff;
+    --primary-foreground: #0b1020;
+    --secondary: #1d2a4a;
+    --secondary-foreground: #c3cfff;
+    --muted: #1b2538;
+    --muted-foreground: #9fafc8;
+    --accent: #1e293f;
+    --destructive: #ff8585;
+    --destructive-foreground: #1c0709;
+    --positive: #9db0ff;
+    --border: #2a3650;
+    --input: #5d6d8c;
+    --ring: #8aa0ff;
+    --warn: #392c0a;
+    --warn-foreground: #ffd772;
+    --warn-border: #8a6a1c;
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow-color: rgb(0 0 0 / 0.4);
+    --grid: #141d30;
+    --sidebar: #0a101c;
+    --sidebar-foreground: #e4eaf4;
+    --sidebar-muted: #9fafc8;
+    --sidebar-active: #8aa0ff;
+    --sidebar-active-foreground: #0b1020;
+  }
+
+  :root[data-estilo='b'] {
+    --background: #111912;
+    --foreground: #e7eddf;
+    --card: #19231a;
+    --primary: #9ccf87;
+    --primary-foreground: #10200f;
+    --secondary: #e8c744;
+    --secondary-foreground: #2a2100;
+    --muted: #213023;
+    --muted-foreground: #a8b8a1;
+    --accent: #233224;
+    --destructive: #ff8a7e;
+    --destructive-foreground: #2a0a07;
+    --positive: #9ccf87;
+    --border: #2b3a2c;
+    --input: #5b6e5b;
+    --ring: #9ccf87;
+    --warn: #3a2b0c;
+    --warn-foreground: #ffd58a;
+    --warn-border: #7a5a1a;
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow-color: rgb(0 0 0 / 0.5);
+    --grid: #111912;
+    --sidebar: #0c130d;
+    --sidebar-foreground: #e7eddf;
+    --sidebar-muted: #a8b8a1;
+    --sidebar-active: #e8c744;
+    --sidebar-active-foreground: #2a2100;
+  }
+
+  :root[data-estilo='c'] {
+    --background: #131027;
+    --foreground: #f1eef9;
+    --card: #1d1840;
+    --primary: #ff7a45;
+    --primary-foreground: #1a0d04;
+    --secondary: #3b1f12;
+    --secondary-foreground: #ffb995;
+    --muted: #251f4a;
+    --muted-foreground: #b6afd4;
+    --accent: #2a2352;
+    --destructive: #ff7896;
+    --destructive-foreground: #1a0510;
+    --positive: #63d6ab;
+    --border: #776fb0;
+    --input: #9a92cf;
+    --ring: #ff7a45;
+    --warn: #3a2a06;
+    --warn-foreground: #ffd166;
+    --warn-border: #ffd166;
+    --overlay: rgb(5 3 15 / 0.65);
+    --shadow-color: #ff7a45;
+    --grid: #131027;
+    --sidebar: #0d0a1e;
+    --sidebar-foreground: #f1eef9;
+    --sidebar-muted: #b6afd4;
+    --sidebar-active: #ff7a45;
+    --sidebar-active-foreground: #1a0d04;
+  }
 }
 
 @theme inline {
@@ -31,11 +289,46 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-positive: var(--positive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-warn: var(--warn);
   --color-warn-foreground: var(--warn-foreground);
+  --color-warn-border: var(--warn-border);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+
+  --font-sans: var(--f-sans);
+  --font-display: var(--f-display);
+  --font-num: var(--f-num);
+
+  --radius-md: var(--r-s);
+  --radius-lg: var(--r-m);
+  --radius-xl: var(--r-l);
+  --radius-2xl: var(--r-l);
+  --radius-btn: var(--r-btn);
+  --radius-chip: var(--r-chip);
+  --shadow-btn: var(--btn-shadow);
+}
+
+/* Una tarjeta: fondo, borde, radio y sombra según la dirección. */
+@utility surface {
+  background-color: var(--card);
+  border: var(--surface-bw) var(--surface-bs) var(--border);
+  border-radius: var(--r-l);
+  box-shadow: var(--surface-shadow);
+}
+
+/* Un campo o un botón de opción: el grosor del borde según la dirección. */
+@utility control {
+  border-width: var(--control-bw);
+  border-style: solid;
 }
 
 @layer base {
@@ -43,16 +336,37 @@
     border-color: var(--border);
   }
   html {
-    color-scheme: light;
+    color-scheme: light dark;
   }
   body {
     margin: 0;
-    background: var(--background);
+    background-color: var(--background);
+    background-image: var(--page-pattern);
+    background-size: var(--page-pattern-size);
     color: var(--foreground);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--f-sans);
+    font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2 {
+    font-family: var(--f-display);
+    font-stretch: var(--display-stretch);
+    letter-spacing: var(--display-tracking);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   #root {
     min-height: 100dvh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
   }
 }

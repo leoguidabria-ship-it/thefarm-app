@@ -56,7 +56,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
           <div className="text-sm">
             <p className="flex items-baseline justify-between gap-2">
               <span>Total de la línea</span>
-              <strong>{preview === null ? '—' : formatMoney(preview.total)}</strong>
+              <strong className="font-num">{preview === null ? '—' : formatMoney(preview.total)}</strong>
             </p>
             {preview !== null ? (
               <p className="text-right text-[13px] text-muted-foreground">
@@ -82,7 +82,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
         <label htmlFor={productId} className="text-sm font-medium leading-none">
           Producto
         </label>
-        <Input id={productId} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" />
+        <Input id={productId} autoFocus data-autofocus value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" />
         <p className="text-[13px] text-muted-foreground">Un renglón del ticket. Ej.: Vacío.</p>
       </div>
       <ChoiceButtons
