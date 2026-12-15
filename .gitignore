@@ -5,3 +5,6 @@ node_modules
 dist
 *.tsbuildinfo
 evals/vitest.json
+evals/playwright.json
+test-results
+playwright-report

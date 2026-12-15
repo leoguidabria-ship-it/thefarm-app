@@ -1,0 +1,158 @@
+import { Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { DateField } from '@/components/DateField'
+import { ErrorNote, Field } from '@/components/Field'
+import { FormDrawer } from '@/components/FormDrawer'
+import { Button } from '@/components/ui/button'
+import { Input, Select } from '@/components/ui/input'
+import { todayISO } from '@/lib/dates'
+import { blankPurchase, buildPurchase, previewPurchase, purchaseToDraft, type ItemDraft } from '@/lib/forms'
+import { formatMoney, formatQty, parseQuantity } from '@/lib/money'
+import { validatePurchaseEdit } from '@/lib/summary'
+import type { Purchase } from '@/types/domain'
+import { useGroup } from '../GroupContext'
+import { CATEGORY_ICONS } from './categoryIcons'
+import { ItemPanel } from './ItemPanel'
+
+interface Props {
+  onClose: () => void
+  editing?: Purchase
+}
+
+/** `index` null = ítem nuevo. */
+type Panel = { index: number | null } | null
+
+export function PurchaseForm({ onClose, editing }: Props) {
+  const { data, store, token, meId, nameOf } = useGroup()
+  const [draft, setDraft] = useState(() => (editing ? purchaseToDraft(editing) : blankPurchase(todayISO(), meId)))
+  const [error, setError] = useState<string | null>(null)
+  const [panel, setPanel] = useState<Panel>(null)
+  const preview = previewPurchase(draft.items)
+  const payers = data.participants.filter((p) => p.active || p.id === draft.paidBy)
+
+  const addItem = (item: ItemDraft) => {
+    setDraft((d) => ({ ...d, items: [...d.items, item] }))
+    setError(null)
+  }
+  const replaceItem = (index: number, item: ItemDraft) => setDraft((d) => ({ ...d, items: d.items.map((it, j) => (j === index ? item : it)) }))
+
+  const removeItem = (index: number): string | null => {
+    const item = draft.items[index]
+    if (editing && item.id) {
+      const check = validatePurchaseEdit(data, { ...editing, items: editing.items.filter((i) => i.id !== item.id) })
+      if (!check.ok) return check.message
+    }
+    setDraft((d) => ({ ...d, items: d.items.filter((_, j) => j !== index) }))
+    setPanel(null)
+    return null
+  }
+
+  const save = async () => {
+    const built = buildPurchase(draft, editing)
+    if (!built.ok) return setError(built.message)
+    if (editing) {
+      const check = validatePurchaseEdit(data, built.value)
+      if (!check.ok) return setError(check.message)
+    }
+    await store.savePurchase(token, built.value)
+    onClose()
+  }
+
+  const trash = async () => {
+    if (!editing) return
+    await store.remove(token, 'purchase', editing.id)
+    onClose()
+  }
+
+  return (
+    <>
+      <FormDrawer
+        open
+        onClose={onClose}
+        title={editing ? 'Editar compra' : 'Compra de despensa'}
+        footer={
+          <div className="w-full min-w-0 space-y-2">
+            <p className="flex items-baseline justify-between text-base">
+              <span className="font-medium">Total del ticket</span>
+              <strong data-testid="ticket-total">{formatMoney(preview.total)}</strong>
+            </p>
+            <ErrorNote message={error} />
+            <div className="flex gap-2">
+              {editing ? (
+                <Button variant="outline" className="text-destructive" onClick={trash}>
+                  <Trash2 /> Borrar
+                </Button>
+              ) : null}
+              <Button variant="outline" className="flex-1" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button className="flex-1" onClick={save}>
+                Guardar
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <Field label="¿Dónde compraste?" hint="Para reconocer el ticket en la lista. Ej.: Coto del 30.">
+          <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
+        </Field>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+          <Field label="Quién pagó">
+            <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
+              {payers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id === meId ? `${nameOf(p.id)} (vos)` : p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+
+        <section className="space-y-2" aria-label="Ítems del ticket">
+          <h3 className="text-sm font-semibold">Ítems del ticket</h3>
+          {draft.items.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Todavía no sumaste ítems. Tocá «Sumar ítem».</p>
+          ) : (
+            <ul aria-label="Ítems cargados" className="divide-y overflow-hidden rounded-xl border bg-card">
+              {draft.items.map((it, i) => {
+                const line = preview.lines[i]
+                const qty = parseQuantity(it.qty)
+                const Icon = it.category === '' ? null : CATEGORY_ICONS[it.category]
+                return (
+                  <li key={it.id ?? i}>
+                    <button type="button" onClick={() => setPanel({ index: i })} className="flex h-14 w-full items-center gap-3 px-3 text-left" aria-label={`Editar ${it.name}`}>
+                      {Icon ? <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" /> : null}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{it.name}</span>
+                        <span className="block text-[13px] text-muted-foreground">{qty.ok ? formatQty(qty.value, it.unit) : ''}</span>
+                      </span>
+                      <strong className="shrink-0">{line === null ? '—' : formatMoney(line.total)}</strong>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <Button variant="outline" className="w-full" onClick={() => setPanel({ index: null })}>
+            <Plus /> Sumar ítem
+          </Button>
+        </section>
+      </FormDrawer>
+
+      {panel && panel.index === null ? <ItemPanel onClose={() => setPanel(null)} onDone={(it) => { addItem(it); setPanel(null) }} onDoneAndOther={addItem} /> : null}
+      {panel && panel.index !== null ? (
+        <ItemPanel
+          key={panel.index}
+          editing={draft.items[panel.index]}
+          onClose={() => setPanel(null)}
+          onDone={(it) => {
+            replaceItem(panel.index as number, it)
+            setPanel(null)
+          }}
+          onRemove={() => removeItem(panel.index as number)}
+        />
+      ) : null}
+    </>
+  )
+}
