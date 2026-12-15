@@ -70,3 +70,63 @@
 **Qué se decide**: `DrawerContent` lleva `overflow-clip`. Solo el cuerpo del panel se desplaza; el contenedor y el pie no.
 **Por qué**: `vaul` agrega un `::after` de 200 % del alto debajo del panel, que infla el `scrollHeight` del contenedor (2036 contra 679 de alto). Con `overflow-hidden` el contenedor sigue siendo desplazable por programa, y al enfocar un campo el navegador lo corre hacia arriba y deja un hueco bajo el pie. `overflow-clip` no admite desplazamiento. `G01` lo fuerza con `scrollTop = 100` y exige que siga en 0.
 **La invalidaría**: que el panel necesite mostrar contenido fuera de su caja, por ejemplo la extensión de `vaul` al arrastrarlo hacia arriba.
+
+## 2026-12-14 · [pantallas] Un solo componente de formulario cambia de forma según el ancho
+
+**Qué se decide**: `FormDrawer` decide solo cómo dibujarse. Debajo de 1024 px, el panel de `vaul` de siempre. Desde 1024 px, la columna derecha si el formulario es `main` y está dentro de `DetailColumnContext` (Compras, Menús); si no, una ventana centrada. Ninguna pantalla elige la forma.
+**Por qué**: es lo más simple que deja intacto el panel del celular (G01 y el pie fijo de la spec 002 siguen en verde sin tocar sus pruebas) y suma la computadora sin duplicar los once formularios. Se descartó tener dos componentes: obligaba a cada formulario a elegir según el ancho.
+**La invalidaría**: que un formulario necesite una forma distinta a estas tres, o que la tablet pida un diseño propio.
+
+## 2026-12-14 · [pantallas] La ventana centrada es un <dialog> nativo con showModal
+
+**Qué se decide**: en la computadora, los paneles secundarios son un `<dialog>` abierto con `showModal()`. Esc dispara `cancel` y cierra solo esa ventana; un clic en el fondo también. El campo con `data-autofocus` recibe el foco al abrir.
+**Por qué**: el navegador ya da la capa de arriba, el foco atrapado, el fondo inerte y Esc, sin sumar una dependencia. Se descartó `vaul` centrado (pensado para subir desde abajo) y Radix Dialog (una dependencia más para lo mismo).
+**La invalidaría**: un navegador de computadora sin `<dialog>` o un problema de foco con dos ventanas apiladas.
+
+## 2026-12-14 · [pantallas] En Compras de la computadora «Cargar» muestra la elección en la columna derecha
+
+**Qué se decide**: «Cargar» pone «¿Qué querés cargar?» en la columna derecha. La compra de despensa se abre en esa columna; gasto, transferencia e ingreso, en ventana centrada.
+**Por qué**: D2 pide que «Cargar» abra el formulario nuevo en la columna y que gasto y transferencia sean ventanas; la elección del tipo tiene que pasar antes, en el mismo lugar donde aparece el ticket.
+**La invalidaría**: que Leo prefiera los cuatro tipos en la columna derecha.
+
+## 2026-12-14 · [pantallas] El «Cargar» de Menús es el botón «Armar un menú»
+
+**Qué se decide**: K05 se cumple con el botón «Armar un menú», que en la computadora reemplaza la columna derecha por un menú nuevo vacío. El texto del botón no cambia.
+**Por qué**: D4 fija los textos de la spec 002 y F04, F05, F15, F16 y F20 buscan «Armar un menú»; K05 nombra la acción, no el rótulo.
+**La invalidaría**: que Leo quiera el mismo rótulo «Cargar» en Compras y en Menús.
+
+## 2026-12-14 · [tema] Los bloques :root llevan solo colores y los html llevan la forma
+
+**Qué se decide**: en `src/index.css`, cada dirección tiene un bloque `:root…` con colores, repetido con las mismas variables dentro de `@media (prefers-color-scheme: dark)`, y un bloque `html…` con letras, radios, bordes y sombras, que no cambia con el esquema. `evals/theme-pairs.mjs` compara los bloques `:root` claros con los oscuros (C25).
+**Por qué**: la forma no tiene versión oscura; mezclarla con los colores obligaba a repetir cada radio en el bloque oscuro solo para que el chequeo pase.
+**La invalidaría**: que la forma cambie entre claro y oscuro (por ejemplo, sombras distintas que no se puedan expresar con `--shadow-color`).
+
+## 2026-12-14 · [tema] La dirección de la fase A se elige con un atributo de <html> que vive en memoria
+
+**Qué se decide**: `src/main.tsx` lee `?estilo=` una vez al cargar y, si es `b` o `c`, pone `data-estilo` en `<html>`. Nada se guarda; al recargar sin el parámetro vuelve la A. Se borra en la fase B.
+**Por qué**: es lo único que pide el criterio (sin almacenamiento, C14) y deja las tres direcciones en CSS puro.
+**La invalidaría**: nada en la fase B: el parámetro desaparece con las direcciones descartadas.
+
+## 2026-12-14 · [tema] Los saldos positivos usan --positive, no --primary
+
+**Qué se decide**: el color de un saldo a favor sale de `--positive`. `--primary` queda para botones y lo que se toca.
+**Por qué**: en la dirección C el naranja de brasa no llega a 4,5:1 como texto sobre blanco; separar el color del saldo deja a cada dirección elegir un tono que cumpla AA sin perder su color principal.
+**La invalidaría**: que todas las direcciones vigentes tengan un `--primary` que cumpla AA como texto.
+
+## 2026-12-14 · [pantallas] Las filas de ítems y de menús se nombran con su texto visible
+
+**Qué se decide**: el botón de cada ítem del ticket ya no tiene `aria-label`: su nombre es «Editar» (solo para lectores de pantalla) más el texto visible. El botón de cada menú se nombra con su texto visible.
+**Por qué**: axe marca `label-content-name-mismatch` como serio (C23). Las pruebas siguen encontrando «Editar Hielo» porque el nombre nuevo lo contiene.
+**La invalidaría**: que una prueba necesite el nombre exacto del botón.
+
+## 2026-12-14 · [pruebas] Los datos de las capturas y de los flujos K se cargan por la interfaz
+
+**Qué se decide**: `e2e/seed.ts` crea el grupo de muestra (Ana, Beto y Caro; «Coto del 30» con 4 ítems, «Verdulería», «Nafta» y la cena «Asado») tocando la app. Lo usan los flujos K, G02, G03 y `npm run propuestas`.
+**Por qué**: los datos son siempre los mismos y ninguna prueba escribe en el almacenamiento (C14). Se descartó un estado precargado en `src/data/`: sumaba un camino de carga que la app no tiene.
+**La invalidaría**: que la carga por la interfaz se vuelva tan lenta que las pruebas pasen el minuto por escenario.
+
+## 2026-12-14 · [pruebas] Playwright corre en dos proyectos y los evals lo corren una vez
+
+**Qué se decide**: `playwright.config.ts` tiene el proyecto `celular` (F01–F24 y G01, con la misma configuración de la spec 002) y `computadora` (K01–K08, G02 y G03, a 1280 × 800). `evals/run.sh` corre Playwright una vez y C13, C22, C23 y C26 leen el mismo resultado. Las capturas usan otra configuración, `playwright.propuestas.config.ts`, con su propio servidor que se apaga al terminar.
+**Por qué**: cada corrida compila y levanta el servidor; repetirla por criterio triplicaba el tiempo de los evals.
+**La invalidaría**: que un criterio necesite una corrida con otra configuración.
