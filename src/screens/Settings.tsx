@@ -75,7 +75,7 @@ export function Settings() {
           <section aria-label="Quién sos" className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
             <p>
-              En este celular sos <strong>{nameOf(meId)}</strong>.
+              En este equipo sos <strong>{nameOf(meId)}</strong>.
             </p>
             <Button variant="outline" className="w-full" onClick={() => setChanging(true)}>
               Cambiar quién sos

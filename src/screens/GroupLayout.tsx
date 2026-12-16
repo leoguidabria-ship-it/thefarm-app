@@ -43,7 +43,7 @@ export function GroupLayout() {
     return (
       <main className="mx-auto max-w-md space-y-4 px-4 py-10">
         <h1 className="text-xl font-bold">No encontramos este grupo en este equipo</h1>
-        <p className="text-muted-foreground">Por ahora los datos quedan guardados solo en el celular donde se cargaron. Abrí el enlace desde ese celular.</p>
+        <p className="text-muted-foreground">Por ahora los datos quedan guardados solo en el equipo donde se cargaron. Abrí el enlace desde ese equipo.</p>
         <Button onClick={() => (window.location.href = '/')}>
           Ir al inicio
         </Button>
@@ -137,7 +137,7 @@ function WhoAreYou({ token }: { token: string }) {
     <main className="mx-auto max-w-md space-y-5 px-4 py-10 lg:max-w-lg lg:py-20" aria-labelledby="who-title">
       <div className="space-y-1">
         <h1 id="who-title" className="text-2xl font-bold">¿Quién sos?</h1>
-        <p className="text-muted-foreground">Elegí tu nombre en «{data.group.name}». Lo recordamos en este celular.</p>
+        <p className="text-muted-foreground">Elegí tu nombre en «{data.group.name}». Lo recordamos en este equipo.</p>
       </div>
       <ul className="space-y-2">
         {active.map((p) => (

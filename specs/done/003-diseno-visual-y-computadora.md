@@ -288,3 +288,8 @@ PASS C34 lo que se toca se distingue del fondo (18 pares, el más bajo 5.5:1)
 - **Defecto de los paneles apilados corregido**: en el celular, un Esc apenas abierto el ítem cerraba el ticket entero y se perdía lo cargado. Hizo fallar F21 en una corrida de los evals y se reprodujo 2 de 25 veces; con el arreglo, 0 de 80. Lo cubre G10, que falla sin el arreglo.
 - **`--grid`** queda en `src/index.css` porque está en la tabla de la paleta, pero nada lo usa.
 - **Sin verificar**: celular real, Safari, Firefox y lector de pantalla. Todo se probó en Chromium. R1–R7 las marca Leo.
+
+## Gate 2 (2026-12-16)
+
+- **R1–R7:** Leo marcó siete «sí» y pidió sumar la rama.
+- **Texto cambiado:** con su aprobación, los tres textos que decían «celular» («¿Quién sos?», Ajustes y el aviso de grupo no encontrado) pasan a «equipo», porque la app también se usa en la computadora. Es otra excepción a D4.
