@@ -144,7 +144,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
 - `e2e/computadora.spec.ts`: flujos `K01`–`K10` de la spec 003 y extras `G02` (nada se pide afuera), `G04` (foco
-  visible en la barra lateral), `G05` (nombre de grupo largo), `G08` (los rótulos de opción entran en su botón), `G09` (a 1024, los botones del detalle entran enteros) y `G10` (Esc con un ítem abierto no cierra el ticket).
+  visible en la barra lateral), `G05` (nombre de grupo largo), `G08` (los rótulos de opción entran en su botón), `G09` (a 1024, los botones del detalle entran enteros), `G10` (Esc con un ítem abierto no cierra el ticket) y `G11` (tras un signo de la calculadora, el cursor queda al final).
 - `e2e/accesibilidad.spec.ts`: axe en claro y oscuro, a 375 y 1280: `G03` (las seis pantallas de C23), `G06`
   (formularios y paneles) y `G07` («¿Quién sos?» y papelera con cosas).
 - `e2e/seed.ts` carga por la interfaz el grupo de muestra que usan esos dos archivos.
