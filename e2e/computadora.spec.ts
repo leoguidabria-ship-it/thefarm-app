@@ -332,6 +332,26 @@ test('G10 en el celular, Esc apenas se abre el ítem no cierra el ticket', async
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
+test('G11 lo que se escribe apenas se toca un signo de la calculadora cae al final', async () => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(`${groupUrl}/compras`)
+  await page.getByRole('button', { name: 'Cargar' }).click()
+  await page.getByRole('button', { name: 'Gasto' }).click()
+  const monto = page.getByLabel('Monto', { exact: true })
+  await monto.fill('1500')
+  // Se mira en la misma tarea del toque: el cursor ya tiene que estar al final, sin esperar otro cuadro.
+  const cursor = await page.getByRole('button', { name: 'Sumar (+)' }).evaluate((el: HTMLButtonElement) => {
+    el.focus()
+    el.click()
+    const a = document.activeElement as HTMLInputElement
+    return { campo: a.tagName, valor: a.value, desde: a.selectionStart, hasta: a.selectionEnd }
+  })
+  expect(cursor).toEqual({ campo: 'INPUT', valor: '1500+', desde: 5, hasta: 5 })
+  await page.keyboard.type('2500')
+  await expect(monto).toHaveValue('1500+2500')
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
 test('G02 toda petición del navegador va a localhost:4173', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } })
   const p = await ctx.newPage()

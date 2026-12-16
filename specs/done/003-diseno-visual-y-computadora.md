@@ -293,3 +293,4 @@ PASS C34 lo que se toca se distingue del fondo (18 pares, el más bajo 5.5:1)
 
 - **R1–R7:** Leo marcó siete «sí» y pidió sumar la rama.
 - **Texto cambiado:** con su aprobación, los tres textos que decían «celular» («¿Quién sos?», Ajustes y el aviso de grupo no encontrado) pasan a «equipo», porque la app también se usa en la computadora. Es otra excepción a D4.
+- **Defecto de la calculadora corregido:** al sumar la rama falló F18 una vez y la unión se deshizo. Tocar un signo devolvía el cursor un cuadro más tarde, y lo escrito en ese hueco caía en otra posición. Lo cubre G11, que falla sin el arreglo.

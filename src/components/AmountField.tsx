@@ -1,5 +1,6 @@
 import { Minus, Plus, X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { evalAmount, formatMoney } from '@/lib/money'
@@ -24,12 +25,11 @@ export function AmountField({ label, value, onChange, help }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const append = (sign: string) => {
     const next = value + sign
-    onChange(next)
-    // El cursor vuelve al final del campo para seguir escribiendo.
-    requestAnimationFrame(() => {
-      input.current?.focus()
-      input.current?.setSelectionRange(next.length, next.length)
-    })
+    // El valor se dibuja y el cursor vuelve al final en el mismo toque: si esperara al cuadro
+    // siguiente, una tecla en ese hueco caería en otra posición y cambiaría el monto (G11).
+    flushSync(() => onChange(next))
+    input.current?.focus()
+    input.current?.setSelectionRange(next.length, next.length)
   }
   const result = value.trim() === '' ? null : evalAmount(value)
   const isCalc = /[+\-×*x]/i.test(value.trim())

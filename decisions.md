@@ -180,3 +180,9 @@
 **Qué se decide**: en `PurchaseForm`, el `onClose` del panel del ticket cierra el panel del ítem si hay uno abierto. «Cancelar» sigue cerrando el ticket.
 **Por qué**: el panel del ítem registra su Esc unos milisegundos después de abrirse; un Esc en ese hueco le llegaba al ticket y se perdía todo lo cargado. Hacía fallar F21 de vez en cuando. Se descartó poner una espera en la prueba: tapaba el defecto. `G10` lo verifica.
 **La invalidaría**: que el ítem deje de ser un segundo panel hermano del ticket.
+
+## 2026-12-16 · [pantallas] Los signos de la calculadora devuelven el cursor en el mismo toque
+
+**Qué se decide**: en `AmountField`, tocar `+`, `−` o `×` escribe el signo con `flushSync` y deja el cursor al final antes de terminar el toque.
+**Por qué**: el cursor volvía en el cuadro siguiente; una tecla en ese hueco caía en otra posición y cambiaba el monto. Hizo fallar F18 al sumar la spec 003 (`21500500+` en vez de `1500+2500`). Venía de la spec 002. `G11` lo verifica.
+**La invalidaría**: que el campo de monto deje de ser un `input` de texto.
