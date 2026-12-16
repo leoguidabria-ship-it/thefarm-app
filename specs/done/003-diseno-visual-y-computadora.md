@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 depends_on: [002]
 ---
 
@@ -135,6 +135,96 @@ Corren en Chromium a 1280 × 800 salvo que digan otro tamaño, sobre un grupo co
 | R5 | ¿Los montos, «Quién paga ahora» y los avisos siguen siendo lo primero que se ve? |
 | R6 | En el celular, ¿todo sigue en el mismo lugar y se carga igual que antes? |
 
+## Elección de Leo y ajuste de la fase B (2026-12-15)
+
+Leo eligió **Fogón** (C), trajo el logo «La Granja» y aprobó aplicar la paleta **Sol**, el logo y el nombre «La Granja». Esta sección manda sobre el resto de la spec donde digan cosas distintas.
+
+### Decisiones cerradas
+
+- **D8 · Dirección: Fogón.** DECIDIDO por Leo (2026-12-15). Se mantienen su letra (Archivo) y su forma (bordes de 2 px, sombras duras, botones en píldora). Talonario y Chacra se borran, con sus letras.
+- **D9 · Paleta Sol.** DECIDIDO por Leo (2026-12-15). Sale de los colores del logo y reemplaza el índigo y la brasa. Los valores son los de la tabla.
+  - Naranja con texto azul en el botón principal. Nunca texto blanco sobre ese naranja (2,2:1).
+  - El naranja no se usa como texto ni como ícono sobre fondo claro: para eso está `--primary-text`.
+  - En claro, el botón principal y la opción elegida llevan borde azul (`--primary-border`), y el ticket o menú elegido se marca con `--selected`: el naranja solo da 2:1 contra el fondo.
+  - El verde queda para la plata a favor (`--positive`) y el logo. No es color de acción.
+- **D10 · El nombre que se ve es «La Granja».** DECIDIDO por Leo (2026-12-15). Reemplaza a D5 en el nombre y en «sin logo», y es la única excepción a D4. Cambia el título de la pestaña, Inicio y la barra lateral. No cambian el nombre del repositorio ni el de `package.json`, y tampoco las claves `thefarm/…` de `src/data/`: cambiarlas haría perder los datos ya cargados.
+- **D11 · El logo entra en la app.** DECIDIDO por Leo (2026-12-15). Los archivos están en `docs/design/2026-12-15-logo/`.
+  - **Sobre fondo claro**, el original (`logo.png`): Inicio en tema claro.
+  - **Sobre azul o en oscuro**, la versión de letras blancas (`logo-fondo-oscuro.png`): la barra lateral siempre, e Inicio en tema oscuro.
+  - No se deforma ni se le agregan sombras o bordes. Su texto alternativo es «La Granja».
+  - En el celular, la cabecera del grupo sigue mostrando solo el nombre del grupo.
+- **D12 · El ícono es el sol con la hoja**, sin las letras (`simbolo.png` es la referencia). Reemplaza al ícono con el nombre del punto 8.
+
+### Paleta Sol
+
+| Variable | Claro | Oscuro |
+|---|---|---|
+| `--background` | `#f1f5fa` | `#0a1726` |
+| `--foreground` | `#0f3358` | `#eaf1f9` |
+| `--card` | `#ffffff` | `#10263f` |
+| `--muted` | `#dfe8f2` | `#18324f` |
+| `--muted-foreground` | `#48617c` | `#a9bed5` |
+| `--accent` | `#e6eef7` | `#1a3655` |
+| `--destructive` | `#b01e2e` | `#ff8b8b` |
+| `--destructive-foreground` | `#ffffff` | `#240608` |
+| `--positive` | `#046939` | `#6fd685` |
+| `--border` | `#113e6b` | `#4f7aa6` |
+| `--input` | `#113e6b` | `#7c9fc4` |
+| `--warn-border` | `#113e6b` | `#a8963c` |
+| `--overlay` | `rgb(10 32 56 / .5)` | `rgb(3 9 16 / .65)` |
+| `--shadow-color` | `#113e6b` | `#f3951e` |
+| `--grid` | `#f1f5fa` | `#0a1726` |
+| `--sidebar` | `#113e6b` | `#071120` |
+| `--sidebar-foreground` | `#f1f5fa` | `#eaf1f9` |
+| `--sidebar-muted` | `#c3d5e8` | `#a9bed5` |
+| `--primary` | `#f59a1d` | `#fbab18` |
+| `--primary-foreground` | `#0b2949` | `#0a1726` |
+| `--secondary` | `#ffe0b5` | `#45300c` |
+| `--secondary-foreground` | `#5c2f00` | `#ffd48a` |
+| `--ring` | `#113e6b` | `#fbab18` |
+| `--warn` | `#fff6d6` | `#2c2b12` |
+| `--warn-foreground` | `#523a00` | `#f7e08a` |
+| `--sidebar-active` | `#f59a1d` | `#fbab18` |
+| `--sidebar-active-foreground` | `#0b2949` | `#0a1726` |
+| `--primary-text` (nueva) | `#a34808` | `#fbab18` |
+| `--selected` (nueva) | `#113e6b` | `#fbab18` |
+| `--primary-border` (nueva) | `#113e6b` | `#fbab18` |
+
+Las capturas `sol-*.png` de la misma carpeta muestran la prueba aprobada (Balances y ticket abierto, 375 y 1280, claro y oscuro).
+
+### Decisiones delegadas al agente
+
+- **En qué formato va el logo.** Leo tiene solo el PNG de 996 × 654. Criterio: nítido en una pantalla de densidad 2 al tamaño en que se muestra, y liviano (menos de 60 KB por archivo). Si Leo manda un SVG, se reemplaza el archivo sin tocar las pantallas.
+- **Cómo se dibuja `public/icon.svg`.** Criterio: vectorial de verdad (sin un PNG adentro), fiel a la forma y los colores del símbolo, y reconocible a 16 px en una pestaña clara y en una oscura.
+- **Tamaño del logo en Inicio y en la barra lateral.** Criterio: el nombre del grupo sigue siendo lo más visible de la barra lateral después de las secciones, y a 1024 × 768 entra todo sin desplazar.
+
+### Condición de parada que se agrega
+
+- Un valor de la paleta no llega al contraste de C23 o C34 en una pantalla que la prueba no cubrió. Se puede ajustar el tono dentro del mismo color si no es uno de los colores del logo (`#113e6b`, `#f59a1d`, `#046939`); si es uno de esos, el agente se detiene.
+
+### Criterios nuevos
+
+| # | Criterio | Eval |
+|---|---|---|
+| C32 | El nombre que se ve es «La Granja» | `<title>` dice «La Granja». Un `grep` de `thefarm` en `src/` e `index.html` solo encuentra `src/data/` |
+| C33 | El logo está y es el que corresponde a cada fondo | Pasan K09 y K10 |
+| C34 | Lo que se toca se distingue del fondo | Un script calcula, en claro y en oscuro, al menos 3:1 de `--primary-border` y `--selected` contra `--background` y `--card`, y al menos 4,5:1 de `--primary-text` contra los mismos dos fondos |
+
+| # | Flujo | Resultado esperado |
+|---|---|---|
+| K09 | Abrir Inicio a 375 y a 1280, en claro y en oscuro | Se ve una imagen llamada «La Granja», ya cargada (`naturalWidth` > 0): la original en claro y la de letras blancas en oscuro |
+| K10 | Abrir el grupo «Finde en la chacra» a 1024 × 768 y 1280 × 800 | La barra lateral muestra el logo de letras blancas, el nombre del grupo en un solo renglón y las cuatro secciones, sin desplazar |
+
+C22 pasa a cubrir K01–K10. C29 pide el ícono de D12. C13 y C23 se mantienen sobre la app con la paleta Sol.
+
+### Rúbrica que se agrega a Gate 2
+
+| # | Pregunta |
+|---|---|
+| R7 | ¿El logo se ve nítido y bien ubicado, en claro y en oscuro, y la app se siente de la misma familia? |
+
+Gate 2 pasa con siete «sí».
+
 ## Efectos que escapan del sistema
 
 Ninguno sobre datos ni personas: no hay red, cuentas ni envíos. Instalar las letras y `@axe-core/playwright` baja paquetes de npm, que quedan en la máquina. El agente trabaja en una rama sin push.
@@ -145,7 +235,62 @@ Ninguno sobre datos ni personas: no hay red, cuentas ni envíos. Instalar las le
 |---|---|
 | Interruptor de claro/oscuro dentro de la app | Si Leo quiere un tema distinto al del sistema |
 | Diseño propio para tablet (de 768 a 1023 px se usa el del celular) | Si Leo la usa en una tablet y le resulta incómodo |
-| Logo y nombre nuevos | Si Leo decide cambiar la marca |
+| Cambiar el nombre del repositorio y de las claves guardadas en el equipo | La spec 004, si al pasar los datos a Firebase conviene |
 | Atajos de teclado además de Tab, Enter y Esc | Si Leo carga seguido desde la computadora y los pide |
 | Firebase y compartir entre equipos | La spec 004 |
 | Actividad, CSV, instalación como app y publicación | La spec 005 |
+
+## Evidencia de implementación (2026-12-15)
+
+Salida de `bash evals/run.sh` sobre la rama `spec/003-diseno-visual`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 24 flujos en pantalla de celular (24/24 + G01)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+PASS C21 siguen en verde los chequeos de las specs 001 y 002 (C1-C18 y C20 sin FAIL)
+PASS C22 pasan los flujos de computadora (10/10)
+PASS C23 sin violaciones serias de accesibilidad (4 corridas de 6 pantallas, 24 combinaciones)
+PASS C24 los colores salen de un solo lugar (src/index.css)
+PASS C25 cada color tiene su versión oscura (1 bloques, 31 variables cada uno)
+PASS C26 la app no pide nada afuera (G02 y dist/ sin Google Fonts)
+PASS C27 quedó la evidencia de la elección (docs/design/2026-12-14-propuestas/index.html, 36 capturas)
+PASS C28 solo queda la dirección elegida
+PASS C29 hay ícono (public/icon.svg enlazado en index.html)
+PASS C30 Vitest ignora .worktrees/
+PASS C31 ARCHITECTURE.md describe lo nuevo
+PASS C32 el nombre que se ve es «La Granja»
+PASS C33 el logo corresponde a cada fondo (K09 y K10)
+PASS C34 lo que se toca se distingue del fondo (18 pares, el más bajo 5.5:1)
+33 pasan · 0 fallan
+```
+
+- **Capturas miradas** a 375 × 812 y 1280 × 800, en claro y en oscuro: Inicio, «¿Quién sos?», Menús, Compras, Balances, Ajustes, papelera con cosas, y los formularios y paneles (crear grupo, gasto, transferencia, ingreso, compra, ítem, menú, sobrante, renombrar). No quedan en el repositorio. Balances en claro y el ticket en oscuro se compararon con las `sol-*.png`.
+- **Cambios frente a las capturas aprobadas**: nombre del grupo en un renglón, borde de 2 px en «Sin asignar» y en los paneles del celular, y fondo suave en el ticket o menú elegido.
+- **Axe** también revisa, sin violaciones serias, los formularios, «¿Quién sos?» y la papelera (G06 y G07).
+- **Defecto de la fase A corregido**: a 1024 px la columna derecha de Compras y Menús quedaba en 288 px y «Guardar» salía cortado. Lo cubren G08 y G09. A 1024 × 768 se miraron las cuatro secciones, solo en claro.
+- **Defecto de los paneles apilados corregido**: en el celular, un Esc apenas abierto el ítem cerraba el ticket entero y se perdía lo cargado. Hizo fallar F21 en una corrida de los evals y se reprodujo 2 de 25 veces; con el arreglo, 0 de 80. Lo cubre G10, que falla sin el arreglo.
+- **`--grid`** queda en `src/index.css` porque está en la tabla de la paleta, pero nada lo usa.
+- **Sin verificar**: celular real, Safari, Firefox y lector de pantalla. Todo se probó en Chromium. R1–R7 las marca Leo.
+
+## Gate 2 (2026-12-16)
+
+- **R1–R7:** Leo marcó siete «sí» y pidió sumar la rama.
+- **Texto cambiado:** con su aprobación, los tres textos que decían «celular» («¿Quién sos?», Ajustes y el aviso de grupo no encontrado) pasan a «equipo», porque la app también se usa en la computadora. Es otra excepción a D4.
+- **Defecto de la calculadora corregido:** al sumar la rama falló F18 una vez y la unión se deshizo. Tocar un signo devolvía el cursor un cuadro más tarde, y lo escrito en ese hueco caía en otra posición. Lo cubre G11, que falla sin el arreglo.

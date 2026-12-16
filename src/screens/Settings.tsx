@@ -39,89 +39,94 @@ export function Settings() {
 
   return (
     <div className="space-y-8">
-      <h2 className="text-xl font-bold">Ajustes</h2>
+      <h2 className="text-xl font-bold lg:text-2xl">Ajustes</h2>
       <ErrorNote message={error} />
 
-      <section aria-label="Grupo" className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grupo</h3>
-        <Field label="Nombre del grupo">
-          <Input value={groupName} onChange={(e) => setGroupName(e.target.value)} autoComplete="off" />
-        </Field>
-        <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
-          Guardar nombre
-        </Button>
-      </section>
+      {/* En la computadora: el grupo y la gente a la izquierda, la papelera a la derecha. */}
+      <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,32rem)] lg:items-start lg:gap-10 lg:space-y-0">
+        <div className="space-y-8">
+          <section aria-label="Grupo" className="space-y-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grupo</h3>
+            <Field label="Nombre del grupo">
+              <Input value={groupName} onChange={(e) => setGroupName(e.target.value)} autoComplete="off" />
+            </Field>
+            <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
+              Guardar nombre
+            </Button>
+          </section>
 
-      <section aria-label="Participantes" className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Participantes</h3>
-        <ul className="space-y-2">
-          {data.participants.map((p) => (
-            <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
-          ))}
-        </ul>
-        <div className="space-y-2 rounded-xl border border-dashed p-3">
-          <Field label="Sumar un participante">
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
-          </Field>
-          <Button variant="secondary" className="w-full" onClick={addParticipant}>
-            Sumar participante
-          </Button>
+          <section aria-label="Participantes" className="space-y-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Participantes</h3>
+            <ul className="space-y-2">
+              {data.participants.map((p) => (
+                <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
+              ))}
+            </ul>
+            <div className="space-y-2 rounded-xl border border-dashed p-3">
+              <Field label="Sumar un participante">
+                <Input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
+              </Field>
+              <Button variant="secondary" className="w-full" onClick={addParticipant}>
+                Sumar participante
+              </Button>
+            </div>
+          </section>
+
+          <section aria-label="Quién sos" className="space-y-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
+            <p>
+              En este equipo sos <strong>{nameOf(meId)}</strong>.
+            </p>
+            <Button variant="outline" className="w-full" onClick={() => setChanging(true)}>
+              Cambiar quién sos
+            </Button>
+          </section>
         </div>
-      </section>
 
-      <section aria-label="Quién sos" className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
-        <p>
-          En este celular sos <strong>{nameOf(meId)}</strong>.
-        </p>
-        <Button variant="outline" className="w-full" onClick={() => setChanging(true)}>
-          Cambiar quién sos
-        </Button>
-      </section>
-
-      <section aria-label="Papelera" className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Papelera</h3>
-        {trash.length === 0 && trashMenus.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">La papelera está vacía. Lo que borres de Compras o Menús aparece acá y se puede restaurar.</p>
-        ) : null}
-        <ul className="space-y-2">
-          {trash.map((f) => {
-            const id = f.kind === 'purchase' ? f.purchase.id : f.entry.id
-            return (
-              <li key={id}>
-                <FeedRow
-                  f={f}
-                  nameOf={nameOf}
-                  action={
-                    <Button variant="outline" className="w-full" onClick={() => store.restore(token, f.kind === 'purchase' ? 'purchase' : 'expense', id)}>
-                      <RotateCcw /> Restaurar
-                    </Button>
-                  }
-                />
+        <section aria-label="Papelera" className="space-y-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Papelera</h3>
+          {trash.length === 0 && trashMenus.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">La papelera está vacía. Lo que borres de Compras o Menús aparece acá y se puede restaurar.</p>
+          ) : null}
+          <ul className="space-y-2">
+            {trash.map((f) => {
+              const id = f.kind === 'purchase' ? f.purchase.id : f.entry.id
+              return (
+                <li key={id}>
+                  <FeedRow
+                    f={f}
+                    nameOf={nameOf}
+                    action={
+                      <Button variant="outline" className="w-full" onClick={() => store.restore(token, f.kind === 'purchase' ? 'purchase' : 'expense', id)}>
+                        <RotateCcw /> Restaurar
+                      </Button>
+                    }
+                  />
+                </li>
+              )
+            })}
+            {trashMenus.map((m) => (
+              <li key={m.id} className="surface">
+                <div className="space-y-0.5 p-3">
+                  <p className="flex items-baseline justify-between font-semibold">
+                    <span>
+                      {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
+                      {m.title ? ` · ${m.title}` : ''}
+                    </span>
+                    <span>{formatMoney(menuDetails(data, m).total)}</span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">Menú · {formatDate(m.date)}</p>
+                </div>
+                <div className="border-t p-2">
+                  <Button variant="outline" className="w-full" onClick={() => store.restore(token, 'menu', m.id)}>
+                    <RotateCcw /> Restaurar
+                  </Button>
+                </div>
               </li>
-            )
-          })}
-          {trashMenus.map((m) => (
-            <li key={m.id} className="rounded-xl border bg-card">
-              <div className="space-y-0.5 p-3">
-                <p className="flex items-baseline justify-between font-semibold">
-                  <span>
-                    {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
-                    {m.title ? ` · ${m.title}` : ''}
-                  </span>
-                  <span>{formatMoney(menuDetails(data, m).total)}</span>
-                </p>
-                <p className="text-sm text-muted-foreground">Menú · {formatDate(m.date)}</p>
-              </div>
-              <div className="border-t p-2">
-                <Button variant="outline" className="w-full" onClick={() => store.restore(token, 'menu', m.id)}>
-                  <RotateCcw /> Restaurar
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       {changing ? (
         <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
@@ -164,7 +169,7 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
   }
 
   return (
-    <li aria-label={p.name} className="rounded-xl border bg-card p-3">
+    <li aria-label={p.name} className="surface p-3">
       {editing ? (
         <div className="space-y-2">
           <Input aria-label={`Nuevo nombre de ${p.name}`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />

@@ -82,7 +82,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
         <label htmlFor={productId} className="text-sm font-medium leading-none">
           Producto
         </label>
-        <Input id={productId} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" />
+        <Input id={productId} autoFocus data-autofocus value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" />
         <p className="text-[13px] text-muted-foreground">Un renglón del ticket. Ej.: Vacío.</p>
       </div>
       <ChoiceButtons

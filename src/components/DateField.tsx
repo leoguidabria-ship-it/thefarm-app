@@ -13,7 +13,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
-        <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-base" aria-hidden="true" data-testid="date-display">
+        <div className="flex h-11 items-center justify-between gap-2 control rounded-lg border-input bg-card px-3 text-base" aria-hidden="true" data-testid="date-display">
           <span>{value === '' ? 'Elegí la fecha' : formatDate(value)}</span>
           <CalendarDays className="size-4 text-muted-foreground" />
         </div>

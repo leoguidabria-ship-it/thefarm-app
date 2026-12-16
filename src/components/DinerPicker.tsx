@@ -22,10 +22,10 @@ export function DinerPicker({ label, participants, selected, onChange, single }:
         <span className="text-sm font-medium">{label}</span>
         {single ? null : (
           <span className="flex gap-1">
-            <button type="button" className="min-h-11 px-2 text-sm font-medium text-primary" onClick={() => onChange(participants.map((p) => p.id))}>
+            <button type="button" className="min-h-11 px-2 text-sm font-medium text-primary-text" onClick={() => onChange(participants.map((p) => p.id))}>
               Todos
             </button>
-            <button type="button" className="min-h-11 px-2 text-sm font-medium text-primary" onClick={() => onChange([])}>
+            <button type="button" className="min-h-11 px-2 text-sm font-medium text-primary-text" onClick={() => onChange([])}>
               Ninguno
             </button>
           </span>
@@ -41,8 +41,8 @@ export function DinerPicker({ label, participants, selected, onChange, single }:
               aria-pressed={on}
               onClick={() => toggle(p.id)}
               className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors',
-                on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background',
+                'control min-h-11 rounded-btn px-4 text-sm font-medium transition-colors',
+                on ? 'border-primary-border bg-primary text-primary-foreground' : 'border-input bg-card hover:bg-accent',
               )}
             >
               {p.name}

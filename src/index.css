@@ -1,22 +1,100 @@
 @import 'tailwindcss';
 
+/* La letra viene empaquetada con la app (D6 de la spec 003): nada se pide afuera. */
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * El tema vive acá y en ningún otro lado (C24): dirección Fogón con la paleta Sol, que sale de los
+ * colores del logo «La Granja».
+ * - `:root` lleva SOLO colores. El bloque oscuro repite las mismas variables (C25).
+ * - `html` lleva la forma: letra, radios, bordes y sombras. No cambia entre claro y oscuro.
+ *
+ * El naranja (`--primary`) es siempre fondo, con texto azul encima. Como texto o ícono va
+ * `--primary-text`; lo que se toca se recorta con `--primary-border` y lo elegido, con `--selected`
+ * (C34: evals/theme-contrast.mjs).
+ */
+
 :root {
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.22 0.02 150);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.42 0.11 150);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.94 0.03 150);
-  --secondary-foreground: oklch(0.3 0.08 150);
-  --muted: oklch(0.93 0.006 95);
-  --muted-foreground: oklch(0.45 0.02 150);
-  --accent: oklch(0.94 0.012 95);
-  --destructive: oklch(0.52 0.2 27);
-  --border: oklch(0.88 0.01 95);
-  --input: oklch(0.8 0.012 95);
-  --ring: oklch(0.55 0.12 150);
-  --warn: oklch(0.95 0.07 85);
-  --warn-foreground: oklch(0.4 0.09 70);
+  --background: #f1f5fa;
+  --foreground: #0f3358;
+  --card: #ffffff;
+  --muted: #dfe8f2;
+  --muted-foreground: #48617c;
+  --accent: #e6eef7;
+  --destructive: #b01e2e;
+  --destructive-foreground: #ffffff;
+  --positive: #046939;
+  --border: #113e6b;
+  --input: #113e6b;
+  --warn-border: #113e6b;
+  --overlay: rgb(10 32 56 / 0.5);
+  --shadow-color: #113e6b;
+  --grid: #f1f5fa;
+  --sidebar: #113e6b;
+  --sidebar-foreground: #f1f5fa;
+  --sidebar-muted: #c3d5e8;
+  --primary: #f59a1d;
+  --primary-foreground: #0b2949;
+  --secondary: #ffe0b5;
+  --secondary-foreground: #5c2f00;
+  --ring: #113e6b;
+  --warn: #fff6d6;
+  --warn-foreground: #523a00;
+  --sidebar-active: #f59a1d;
+  --sidebar-active-foreground: #0b2949;
+  --primary-text: #a34808;
+  --selected: #113e6b;
+  --primary-border: #113e6b;
+  --sidebar-ring: #ffffff;
+}
+
+html {
+  --f-sans: 'Archivo Variable', system-ui, sans-serif;
+  --display-stretch: 125%;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-btn: 999px;
+  --border-w: 2px;
+  --surface-shadow: 4px 4px 0 var(--shadow-color);
+  --btn-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+/* Oscuro: lo decide el sistema (D3). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a1726;
+    --foreground: #eaf1f9;
+    --card: #10263f;
+    --muted: #18324f;
+    --muted-foreground: #a9bed5;
+    --accent: #1a3655;
+    --destructive: #ff8b8b;
+    --destructive-foreground: #240608;
+    --positive: #6fd685;
+    --border: #4f7aa6;
+    --input: #7c9fc4;
+    --warn-border: #a8963c;
+    --overlay: rgb(3 9 16 / 0.65);
+    --shadow-color: #f3951e;
+    --grid: #0a1726;
+    --sidebar: #071120;
+    --sidebar-foreground: #eaf1f9;
+    --sidebar-muted: #a9bed5;
+    --primary: #fbab18;
+    --primary-foreground: #0a1726;
+    --secondary: #45300c;
+    --secondary-foreground: #ffd48a;
+    --ring: #fbab18;
+    --warn: #2c2b12;
+    --warn-foreground: #f7e08a;
+    --sidebar-active: #fbab18;
+    --sidebar-active-foreground: #0a1726;
+    --primary-text: #fbab18;
+    --selected: #fbab18;
+    --primary-border: #fbab18;
+    --sidebar-ring: #ffffff;
+  }
 }
 
 @theme inline {
@@ -31,11 +109,46 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-positive: var(--positive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-warn: var(--warn);
   --color-warn-foreground: var(--warn-foreground);
+  --color-warn-border: var(--warn-border);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-border: var(--primary-border);
+  --color-selected: var(--selected);
+
+  --font-sans: var(--f-sans);
+
+  --radius-md: var(--r-s);
+  --radius-lg: var(--r-m);
+  --radius-xl: var(--r-l);
+  --radius-2xl: var(--r-l);
+  --radius-btn: var(--r-btn);
+  --shadow-btn: var(--btn-shadow);
+}
+
+/* Una tarjeta. */
+@utility surface {
+  background-color: var(--card);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--r-l);
+  box-shadow: var(--surface-shadow);
+}
+
+/* El borde de un campo o de un botón. */
+@utility control {
+  border-width: var(--border-w);
+  border-style: solid;
 }
 
 @layer base {
@@ -43,16 +156,33 @@
     border-color: var(--border);
   }
   html {
-    color-scheme: light;
+    color-scheme: light dark;
   }
   body {
     margin: 0;
-    background: var(--background);
+    background-color: var(--background);
     color: var(--foreground);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--f-sans);
+    font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2 {
+    font-stretch: var(--display-stretch);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   #root {
     min-height: 100dvh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
   }
 }

@@ -1,6 +1,8 @@
 import { Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
+import logo from '@/assets/logo.webp'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
@@ -11,24 +13,29 @@ export function Home() {
   const recent = useRecent()
   const [open, setOpen] = useState(false)
   return (
-    <main className="mx-auto max-w-md space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">thefarm</h1>
+    <main className="mx-auto max-w-md space-y-6 px-4 py-8 lg:max-w-lg lg:py-20">
+      <header className="space-y-4">
+        <h1>
+          <picture>
+            <source srcSet={logoOnDark} media="(prefers-color-scheme: dark)" />
+            <img src={logo} alt="La Granja" width={996} height={654} className="h-auto w-44 lg:w-56" />
+          </picture>
+        </h1>
         <p className="text-muted-foreground">Las cuentas del finde: compras, menús y quién le paga a quién.</p>
       </header>
       <Button className="w-full" onClick={() => setOpen(true)}>
         <Plus /> Crear un grupo
       </Button>
       <section aria-label="Grupos recientes" className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recientes en este equipo</h2>
+        <h2 className="font-stretch-normal text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recientes en este equipo</h2>
         {recent.length === 0 ? (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no abriste ningún grupo. Creá uno para empezar.</p>
         ) : (
           <ul className="space-y-2">
             {recent.map((r) => (
               <li key={r.token}>
-                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 py-2">
-                  <Users className="size-5 text-primary" />
+                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 surface px-4 py-2">
+                  <Users className="size-5 text-primary-text" aria-hidden="true" />
                   <span className="font-medium">{r.name}</span>
                 </Link>
               </li>

@@ -70,3 +70,119 @@
 **Qué se decide**: `DrawerContent` lleva `overflow-clip`. Solo el cuerpo del panel se desplaza; el contenedor y el pie no.
 **Por qué**: `vaul` agrega un `::after` de 200 % del alto debajo del panel, que infla el `scrollHeight` del contenedor (2036 contra 679 de alto). Con `overflow-hidden` el contenedor sigue siendo desplazable por programa, y al enfocar un campo el navegador lo corre hacia arriba y deja un hueco bajo el pie. `overflow-clip` no admite desplazamiento. `G01` lo fuerza con `scrollTop = 100` y exige que siga en 0.
 **La invalidaría**: que el panel necesite mostrar contenido fuera de su caja, por ejemplo la extensión de `vaul` al arrastrarlo hacia arriba.
+
+## 2026-12-14 · [pantallas] Un solo componente de formulario cambia de forma según el ancho
+
+**Qué se decide**: `FormDrawer` decide solo cómo dibujarse. Debajo de 1024 px, el panel de `vaul` de siempre. Desde 1024 px, la columna derecha si el formulario es `main` y está dentro de `DetailColumnContext` (Compras, Menús); si no, una ventana centrada. Ninguna pantalla elige la forma.
+**Por qué**: es lo más simple que deja intacto el panel del celular (G01 y el pie fijo de la spec 002 siguen en verde sin tocar sus pruebas) y suma la computadora sin duplicar los once formularios. Se descartó tener dos componentes: obligaba a cada formulario a elegir según el ancho.
+**La invalidaría**: que un formulario necesite una forma distinta a estas tres, o que la tablet pida un diseño propio.
+
+## 2026-12-14 · [pantallas] La ventana centrada es un <dialog> nativo con showModal
+
+**Qué se decide**: en la computadora, los paneles secundarios son un `<dialog>` abierto con `showModal()`. Esc dispara `cancel` y cierra solo esa ventana; un clic en el fondo también. El campo con `data-autofocus` recibe el foco al abrir.
+**Por qué**: el navegador ya da la capa de arriba, el foco atrapado, el fondo inerte y Esc, sin sumar una dependencia. Se descartó `vaul` centrado (pensado para subir desde abajo) y Radix Dialog (una dependencia más para lo mismo).
+**La invalidaría**: un navegador de computadora sin `<dialog>` o un problema de foco con dos ventanas apiladas.
+
+## 2026-12-14 · [pantallas] En Compras de la computadora «Cargar» muestra la elección en la columna derecha
+
+**Qué se decide**: «Cargar» pone «¿Qué querés cargar?» en la columna derecha. La compra de despensa se abre en esa columna; gasto, transferencia e ingreso, en ventana centrada.
+**Por qué**: D2 pide que «Cargar» abra el formulario nuevo en la columna y que gasto y transferencia sean ventanas; la elección del tipo tiene que pasar antes, en el mismo lugar donde aparece el ticket.
+**La invalidaría**: que Leo prefiera los cuatro tipos en la columna derecha.
+
+## 2026-12-14 · [pantallas] El «Cargar» de Menús es el botón «Armar un menú»
+
+**Qué se decide**: K05 se cumple con el botón «Armar un menú», que en la computadora reemplaza la columna derecha por un menú nuevo vacío. El texto del botón no cambia.
+**Por qué**: D4 fija los textos de la spec 002 y F04, F05, F15, F16 y F20 buscan «Armar un menú»; K05 nombra la acción, no el rótulo.
+**La invalidaría**: que Leo quiera el mismo rótulo «Cargar» en Compras y en Menús.
+
+## 2026-12-14 · [tema] Los bloques :root llevan solo colores y los html llevan la forma
+
+**Qué se decide**: en `src/index.css`, cada dirección tiene un bloque `:root…` con colores, repetido con las mismas variables dentro de `@media (prefers-color-scheme: dark)`, y un bloque `html…` con letras, radios, bordes y sombras, que no cambia con el esquema. `evals/theme-pairs.mjs` compara los bloques `:root` claros con los oscuros (C25).
+**Por qué**: la forma no tiene versión oscura; mezclarla con los colores obligaba a repetir cada radio en el bloque oscuro solo para que el chequeo pase.
+**La invalidaría**: que la forma cambie entre claro y oscuro (por ejemplo, sombras distintas que no se puedan expresar con `--shadow-color`).
+
+## 2026-12-14 · [tema] La dirección de la fase A se elige con un atributo de <html> que vive en memoria
+
+**Qué se decide**: `src/main.tsx` lee `?estilo=` una vez al cargar y, si es `b` o `c`, pone `data-estilo` en `<html>`. Nada se guarda; al recargar sin el parámetro vuelve la A. Se borra en la fase B.
+**Por qué**: es lo único que pide el criterio (sin almacenamiento, C14) y deja las tres direcciones en CSS puro.
+**La invalidaría**: nada en la fase B: el parámetro desaparece con las direcciones descartadas.
+
+## 2026-12-14 · [tema] Los saldos positivos usan --positive, no --primary
+
+**Qué se decide**: el color de un saldo a favor sale de `--positive`. `--primary` queda para botones y lo que se toca.
+**Por qué**: en la dirección C el naranja de brasa no llega a 4,5:1 como texto sobre blanco; separar el color del saldo deja a cada dirección elegir un tono que cumpla AA sin perder su color principal.
+**La invalidaría**: que todas las direcciones vigentes tengan un `--primary` que cumpla AA como texto.
+
+## 2026-12-14 · [pantallas] Las filas de ítems y de menús se nombran con su texto visible
+
+**Qué se decide**: el botón de cada ítem del ticket ya no tiene `aria-label`: su nombre es «Editar» (solo para lectores de pantalla) más el texto visible. El botón de cada menú se nombra con su texto visible.
+**Por qué**: axe marca `label-content-name-mismatch` como serio (C23). Las pruebas siguen encontrando «Editar Hielo» porque el nombre nuevo lo contiene.
+**La invalidaría**: que una prueba necesite el nombre exacto del botón.
+
+## 2026-12-14 · [pruebas] Los datos de las capturas y de los flujos K se cargan por la interfaz
+
+**Qué se decide**: `e2e/seed.ts` crea el grupo de muestra (Ana, Beto y Caro; «Coto del 30» con 4 ítems, «Verdulería», «Nafta» y la cena «Asado») tocando la app. Lo usan los flujos K, G02, G03 y `npm run propuestas`.
+**Por qué**: los datos son siempre los mismos y ninguna prueba escribe en el almacenamiento (C14). Se descartó un estado precargado en `src/data/`: sumaba un camino de carga que la app no tiene.
+**La invalidaría**: que la carga por la interfaz se vuelva tan lenta que las pruebas pasen el minuto por escenario.
+
+## 2026-12-14 · [pruebas] Playwright corre en dos proyectos y los evals lo corren una vez
+
+**Qué se decide**: `playwright.config.ts` tiene el proyecto `celular` (F01–F24 y G01, con la misma configuración de la spec 002) y `computadora` (K01–K08, G02 y G03, a 1280 × 800). `evals/run.sh` corre Playwright una vez y C13, C22, C23 y C26 leen el mismo resultado. Las capturas usan otra configuración, `playwright.propuestas.config.ts`, con su propio servidor que se apaga al terminar.
+**Por qué**: cada corrida compila y levanta el servidor; repetirla por criterio triplicaba el tiempo de los evals.
+**La invalidaría**: que un criterio necesite una corrida con otra configuración.
+
+## 2026-12-15 · [diseño] Leo eligió Fogón, con la paleta Sol, el logo y el nombre «La Granja»
+
+**Qué se decide**: de las tres direcciones de `docs/design/2026-12-14-propuestas/`, Leo eligió Fogón el 2026-12-15. Quedan su letra y su forma; los colores pasan a la paleta Sol, que sale del logo. El nombre que se ve es «La Granja». Se borraron Talonario, Chacra, sus letras, `?estilo=` y `npm run propuestas`.
+**Por qué**: elección de Leo (D8–D12 de la spec 003). Se descartaron las otras dos direcciones y la paleta índigo y brasa de Fogón.
+**Reemplaza a**: «La dirección de la fase A se elige con un atributo de <html> que vive en memoria».
+**La invalidaría**: que Leo cambie el logo o la marca.
+
+## 2026-12-15 · [diseño] El logo va en WebP sin pérdida y el ícono es un SVG redibujado
+
+**Qué se decide**: los dos logos se exportan a WebP sin pérdida a su tamaño original (996 × 654, unos 15 KB cada uno). `public/icon.svg` son trazos vectoriales dibujados sobre `simbolo.png`, con un verde más claro cuando el sistema está en oscuro.
+**Por qué**: es idéntico al PNG en cada píxel visible y pesa bajo el tope de 60 KB, con más de cuatro veces la resolución del tamaño en que se muestra. Se descartó vectorizar el logo entero: las letras no saldrían fieles. El verde oscuro del símbolo se pierde en una pestaña oscura.
+**La invalidaría**: que Leo mande el logo en SVG.
+
+## 2026-12-15 · [tema] La barra lateral tiene su propio color de foco y el foco es una sola regla
+
+**Qué se decide**: se suma `--sidebar-ring` (blanco), que la barra lateral usa en lugar de `--ring`. El foco es un único `:focus-visible` con contorno de 2 px; botones y campos ya no dibujan el suyo. `G04` y `evals/theme-contrast.mjs` lo verifican.
+**Por qué**: en claro, `--ring` de la paleta Sol es el mismo azul que el fondo de la barra lateral y el foco no se veía. Se descartó cambiar `--ring`: es un color del logo y afuera de la barra funciona.
+**La invalidaría**: que la barra lateral deje de ser azul.
+
+## 2026-12-15 · [pantallas] El nombre del grupo ocupa hasta dos renglones en la barra lateral
+
+**Qué se decide**: 17 px; si no entra en un renglón usa dos y después corta con puntos suspensivos. El nombre entero queda en `title`.
+**Por qué**: «Finde en la chacra» entra en un renglón (K10) y un nombre largo no empuja las secciones fuera de la pantalla (G05). Se descartó cortar siempre en uno: dejaría ilegibles nombres apenas más largos.
+**La invalidaría**: que la barra lateral cambie de ancho.
+
+## 2026-12-15 · [pantallas] Tipo de comida y modo de reparto usan los mismos botones que las demás opciones
+
+**Qué se decide**: «Almuerzo/Cena» e «Igual/Partes/Porcentaje/Exacto» pasan de un control gris segmentado a `ChoiceButtons`, con la opción elegida en naranja con borde.
+**Por qué**: D9 pide ese aspecto para la opción elegida, y en oscuro el segmento elegido casi no se distinguía. Textos, nombres accesibles y pasos no cambian.
+**La invalidaría**: un modo de reparto más: cinco opciones no entran en 360 px.
+
+## 2026-12-15 · [pruebas] El proyecto computadora corre K01–K10 y G02–G10
+
+**Qué se decide**: se suman K09, K10 y los extras G04–G10. Ya no existe la configuración aparte para capturas.
+**Por qué**: C23 solo nombra seis pantallas; los formularios, «¿Quién sos?» y la papelera quedaban sin revisar con la paleta nueva.
+**Reemplaza a**: «Playwright corre en dos proyectos y los evals lo corren una vez», en la lista de flujos y en las capturas; lo demás sigue.
+**La invalidaría**: que la corrida completa se vuelva demasiado lenta.
+
+## 2026-12-15 · [pantallas] En dos columnas, la lista cede ancho al detalle en ventanas angostas
+
+**Qué se decide**: en Compras y Menús la lista mide 17 rem a 1024 px y crece con la ventana hasta 24 rem a 1280 px; el detalle usa el resto, hasta 44 rem.
+**Por qué**: con la lista siempre en 24 rem, a 1024 px el detalle quedaba en 288 px y «Guardar» salía cortado. A 1280 px y más no cambia nada. `G09` lo verifica.
+**La invalidaría**: que cambie el ancho de la barra lateral o los márgenes.
+
+## 2026-12-15 · [pantallas] Con un ítem abierto, un pedido de cierre al ticket cierra solo el ítem
+
+**Qué se decide**: en `PurchaseForm`, el `onClose` del panel del ticket cierra el panel del ítem si hay uno abierto. «Cancelar» sigue cerrando el ticket.
+**Por qué**: el panel del ítem registra su Esc unos milisegundos después de abrirse; un Esc en ese hueco le llegaba al ticket y se perdía todo lo cargado. Hacía fallar F21 de vez en cuando. Se descartó poner una espera en la prueba: tapaba el defecto. `G10` lo verifica.
+**La invalidaría**: que el ítem deje de ser un segundo panel hermano del ticket.
+
+## 2026-12-16 · [pantallas] Los signos de la calculadora devuelven el cursor en el mismo toque
+
+**Qué se decide**: en `AmountField`, tocar `+`, `−` o `×` escribe el signo con `flushSync` y deja el cursor al final antes de terminar el toque.
+**Por qué**: el cursor volvía en el cuadro siguiente; una tecla en ese hueco caía en otra posición y cambiaba el monto. Hizo fallar F18 al sumar la spec 003 (`21500500+` en vez de `1500+2500`). Venía de la spec 002. `G11` lo verifica.
+**La invalidaría**: que el campo de monto deje de ser un `input` de texto.

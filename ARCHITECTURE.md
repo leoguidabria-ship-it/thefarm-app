@@ -19,7 +19,7 @@ Playwright. Scripts de `package.json`:
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
 `playwright.config.ts` y `e2e/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: Firebase ni PWA (entran con las specs 003 y 004).
+No hay todavía: Firebase y compartir entre equipos (spec 004), ni instalación como app y publicación (spec 005).
 
 ## Capas
 
@@ -81,7 +81,7 @@ Reglas de implementación que no se deducen de la firma:
   (subcolecciones, un objeto `{ id: documento }`), más `thefarm/me/{token}` y `thefarm/recent`. Escucha el
   evento `storage` para otras pestañas.
 - `StoreContext.tsx`: `StoreProvider`, `useStore`, `useSnapshot(token)` y `useRecent` (ambos con
-  `useSyncExternalStore`). La spec 003 cambia solo la implementación de `GroupStore`.
+  `useSyncExternalStore`). La spec 004 cambia solo la implementación de `GroupStore`.
 
 ## Lógica de apoyo — `src/lib/` (además del motor)
 
@@ -97,19 +97,43 @@ Reglas de implementación que no se deducen de la firma:
 El motor respeta `deletedAt` en `LeftoverResolution` (D8): un sobrante marcado no entra en `computeAssignments` ni en
 los saldos.
 
+## Tema y marca — `src/index.css`
+
+Único lugar con colores, letra, radios, bordes y sombras; ninguna pantalla escribe un color literal (C24).
+
+- **Colores** (paleta Sol): un bloque `:root` claro y el mismo bloque, con las mismas variables, dentro de
+  `@media (prefers-color-scheme: dark)`. La app sigue al sistema, sin interruptor.
+- **Forma**: un bloque `html` (letra Archivo empaquetada con `@fontsource-variable/archivo`, radios, borde
+  de 2 px, sombras duras). No cambia entre claro y oscuro. `surface` es la tarjeta; `control`, el borde de
+  lo que se toca.
+- **Variables con un uso que no se deduce del nombre**: `--primary-text` es el naranja legible como texto o
+  ícono (`--primary` nunca va como texto sobre fondo claro); `--primary-border`, el borde del botón
+  principal y de la opción elegida; `--selected`, el contorno del ticket o menú abierto; `--positive`, la
+  plata a favor; `--sidebar-ring`, el foco dentro de la barra lateral.
+- **Foco del teclado**: una sola regla `:focus-visible` que usa `--ring`. La barra lateral redefine `--ring`.
+- **Marca**: el nombre que se ve es «La Granja». `src/assets/logo.webp` (fondo claro) y
+  `logo-fondo-oscuro.webp` (letras blancas) salen de los PNG de `docs/design/2026-12-15-logo/`. Inicio elige
+  según el tema con `<picture>`; la barra lateral usa siempre el de letras blancas. `public/icon.svg` es el
+  sol con la hoja. El repositorio, `package.json` y las claves `thefarm/…` conservan el nombre viejo.
+
 ## Pantallas — `src/screens/`
 
 Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras` y
 `ajustes`. `GroupLayout` carga el grupo, muestra «¿Quién sos?» si este equipo no sabe quién sos y dibuja la
-barra inferior. Los formularios (`src/screens/forms/`) se abren como panel desde abajo
-(`components/FormDrawer.tsx`: el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
+navegación. El corte es 1024 px (`lg:` y `useIsDesktop`): debajo, columna y barra inferior; desde ahí, barra
+lateral fija (logo, nombre del grupo en hasta dos renglones, secciones, Inicio), Compras y Menús con la lista
+a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y Ajustes en dos columnas.
+
+Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
+abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
+centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
 Papelera: sección de Ajustes. Texto en español rioplatense.
 
 El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
 
 Piezas de formulario en `src/components/`: `AmountField` (monto con botones + − × y resultado en vivo), `DateField`
 (la fecha se dibuja día/mes/año y encima va un `input type="date"` transparente: en el celular abre el selector
-del sistema), `ChoiceButtons` (categoría, unidad, modo de precio), `DinerPicker`. Ningún campo usa
+del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comida y modo de reparto), `DinerPicker`. Ningún campo usa
 `placeholder`: la orientación va como ayuda en letra chica debajo del campo (C20).
 
 ## Pruebas
@@ -119,4 +143,11 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio), `DinerPicker
 - `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740) y el flujo extra `G01` (el panel no se corre al escribir), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
-- `evals/run.sh` corre los chequeos C1–C10 (spec 001) y C11–C18 y C20 (spec 002).
+- `e2e/computadora.spec.ts`: flujos `K01`–`K10` de la spec 003 y extras `G02` (nada se pide afuera), `G04` (foco
+  visible en la barra lateral), `G05` (nombre de grupo largo), `G08` (los rótulos de opción entran en su botón), `G09` (a 1024, los botones del detalle entran enteros) y `G10` (Esc con un ítem abierto no cierra el ticket).
+- `e2e/accesibilidad.spec.ts`: axe en claro y oscuro, a 375 y 1280: `G03` (las seis pantallas de C23), `G06`
+  (formularios y paneles) y `G07` («¿Quién sos?» y papelera con cosas).
+- `e2e/seed.ts` carga por la interfaz el grupo de muestra que usan esos dos archivos.
+- Playwright tiene dos proyectos: `celular` (`flujos.spec.ts`) y `computadora` (los otros dos).
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003). `theme-pairs.mjs`
+  compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca.
