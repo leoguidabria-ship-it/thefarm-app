@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: en curso
 depends_on: [002, 003]
 ---
 
