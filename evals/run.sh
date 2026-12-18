@@ -13,6 +13,17 @@ ev() { printf '     | %s\n' "$1"; }
 # --- Spec 001 · base del proyecto y motor de cuentas ---------------------------------------------
 cd "$(dirname "$0")/.." || exit 1
 
+# Las pruebas de datos corren contra el emulador de Firebase (spec 004). Si no está prendido, este mismo
+# script se relanza adentro: `emulators:exec` lo levanta, corre todo, lo apaga y devuelve el resultado.
+if [ -z "${FIRESTORE_EMULATOR_HOST:-}" ]; then
+  if ! command -v java > /dev/null && [ -n "${JAVA_HOME:-}" ]; then
+    export PATH="$(cygpath -u "$JAVA_HOME" 2>/dev/null || printf '%s' "$JAVA_HOME")/bin:$PATH"
+  fi
+  command -v java > /dev/null || { echo "FAIL falta Java 21 o más nuevo: lo necesita el emulador de Firebase"; exit 1; }
+  npx firebase emulators:exec --project demo-lagranja "bash evals/run.sh"
+  exit $?
+fi
+
 c1() { # El proyecto compila
   local out; out=$(npm run build 2>&1); local rc=$?
   [ $rc -eq 0 ] && ok "C1 el proyecto compila" || { ko "C1 el proyecto compila"; ev "$(printf '%s' "$out" | tail -5)"; }
@@ -72,7 +83,7 @@ c12() { # Pasan las 14 pruebas unitarias nuevas (E3)
   rm -f evals/vitest.json
   [ $rc -eq 0 ] && ok "C12 pasan las 14 pruebas unitarias nuevas ($out)" || { ko "C12 pasan las 14 pruebas unitarias nuevas"; ev "$out"; }
 }
-# Playwright corre una sola vez (todos los proyectos) y su resultado lo leen C13, C22, C23 y C26.
+# Playwright corre una sola vez (todos los proyectos) y su resultado lo leen todos los chequeos de flujos.
 pw_ran=0
 pw_json() {
   if [ $pw_ran -eq 0 ]; then npx playwright test --reporter=json > evals/playwright.json 2>/dev/null; pw_ran=1; fi
@@ -139,12 +150,12 @@ c25() { # Cada color tiene su versión oscura
   local out; out=$(node evals/theme-pairs.mjs 2>&1); local rc=$?
   [ $rc -eq 0 ] && ok "C25 cada color tiene su versión oscura ($out)" || { ko "C25 cada color tiene su versión oscura"; ev "$out"; }
 }
-c26() { # La app no pide nada afuera
+c26() { # La app no pide nada fuera de ella y de Firebase (cambia en la spec 004)
   local out dist
   pw_json
   out=$(pw_ids G02); local rc=$?
-  dist=$(grep -rlE "fonts\.googleapis|fonts\.gstatic" dist 2>/dev/null)
-  { [ $rc -eq 0 ] && [ -z "$dist" ] && [ -d dist ]; } && ok "C26 la app no pide nada afuera (G02 y dist/ sin Google Fonts)" || { ko "C26 la app no pide nada afuera"; ev "$out $dist"; }
+  dist=$(grep -rlE "fonts\.googleapis|fonts\.gstatic|apis\.google\.com" dist 2>/dev/null)
+  { [ $rc -eq 0 ] && [ -z "$dist" ] && [ -d dist ]; } && ok "C26 la app no pide nada fuera de ella y de Firebase (G02 y dist/ sin Google Fonts ni apis.google.com)" || { ko "C26 la app no pide nada fuera de ella y de Firebase"; ev "$out $dist"; }
 }
 c27() { # Quedó la evidencia de la elección
   local page pngs entry
@@ -180,6 +191,51 @@ c34() { # Lo que se toca se distingue del fondo
 }
 
 c21; c22; c23; c24; c25; c26; c27; c28; c29; c30; c31; c32; c33; c34
+
+# --- Spec 004 · datos compartidos con Firebase, parte A -----------------------------------------
+
+c35() { # Siguen en verde los chequeos anteriores, contra el emulador
+  [ "$failed" -eq 0 ] && ok "C35 siguen en verde los chequeos de las specs 001, 002 y 003 (C1-C18 y C20-C34 sin FAIL, contra el emulador)" || ko "C35 siguen en verde los chequeos de las specs 001, 002 y 003"
+}
+c36() { # Los datos se comparten
+  local out; pw_json; out=$(pw_ids $(printf 'S%02d ' $(seq 1 9)) G13 G14 G15); local rc=$?
+  [ $rc -eq 0 ] && ok "C36 pasan los flujos entre dos equipos (9/9 + G13-G15)" || { ko "C36 pasan los flujos entre dos equipos"; ev "$out"; }
+}
+c37() { # Las reglas protegen los datos
+  local out
+  out=$(npx vitest run rules-test --reporter=json --outputFile=evals/vitest.json 2>&1 >/dev/null; node -e "const r=require('./evals/vitest.json');const t=r.testResults.flatMap(f=>f.assertionResults);const ids=Array.from({length:8},(_,i)=>'X'+String(i+1).padStart(2,'0'));const miss=ids.filter(id=>!t.some(x=>x.title.startsWith(id+' ')&&x.status==='passed'));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log('8/8')" 2>&1); local rc=$?
+  rm -f evals/vitest.json
+  [ $rc -eq 0 ] && ok "C37 las reglas protegen los datos ($out)" || { ko "C37 las reglas protegen los datos"; ev "$out"; }
+}
+c38() { # Firebase vive en un solo lugar
+  local out; out=$(grep -rl "firebase" src | grep -v "^src/data/")
+  [ -z "$out" ] && ok "C38 Firebase se usa solo en src/data/" || { ko "C38 Firebase se usa solo en src/data/"; ev "$out"; }
+}
+c39() { # Las pruebas no tocan el proyecto real, y lo publicable no nombra al emulador
+  local fijo proyectos dist falso
+  pw_json
+  fijo=$(grep -c "projectId: 'demo-" src/data/firebase.ts)
+  proyectos=$(grep -rhoE -- "--project[= ][A-Za-z0-9-]+|projectId: '[A-Za-z0-9-]+'" package.json evals/run.sh playwright.config.ts e2e rules-test | grep -vE "(--project[= ]|projectId: ')demo-")
+  dist=$(grep -rlF -e "127.0.0.1" -e "localhost:8080" dist 2>/dev/null)
+  # playwright.config.ts compila con un proyecto real de mentira en el entorno: no puede haber entrado.
+  falso=$(grep -rl "real-de-mentira" dist-emulator 2>/dev/null)
+  { [ "$fijo" = "1" ] && [ -z "$proyectos" ] && [ -d dist ] && [ -z "$dist" ] && [ -d dist-emulator ] && [ -z "$falso" ]; } && ok "C39 las pruebas usan un proyecto demo- y dist/ no nombra al emulador" || { ko "C39 las pruebas no tocan el proyecto real"; ev "fijo=$fijo proyectos=$proyectos dist=$dist dist-emulator=$falso"; }
+}
+c40() { # No se sube configuración
+  local out; out=$(git grep -nE "AIza[0-9A-Za-z_-]{30,}")
+  { [ -z "$out" ] && git check-ignore -q .env.local; } && ok "C40 no se sube configuración" || { ko "C40 no se sube configuración"; ev "$(printf '%s' "$out" | cut -d: -f1,2)"; }
+}
+c41() { # Nada de lo viejo se toca
+  local out; pw_json; out=$(pw_ids G12); local rc=$?
+  [ $rc -eq 0 ] && ok "C41 lo guardado con las claves viejas no se toca (G12)" || { ko "C41 lo guardado con las claves viejas no se toca"; ev "$out"; }
+}
+c42() { # ARCHITECTURE.md describe lo nuevo
+  local w missing=""
+  for w in "Firestore" "emulador" "Estados del grupo" "Sin subir" "choque"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  [ -z "$missing" ] && ok "C42 ARCHITECTURE.md describe lo nuevo" || { ko "C42 ARCHITECTURE.md describe lo nuevo"; ev "falta:$missing"; }
+}
+
+c35; c36; c37; c38; c39; c40; c41; c42
 rm -f evals/playwright.json
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"

@@ -1,0 +1,121 @@
+// Pruebas X01–X08 de firestore.rules (spec 004) contra el emulador. Sin emulador se saltean: las corre
+// `npm run test:rules`, y evals/run.sh exige que pasen.
+import { readFileSync } from 'node:fs'
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+
+const TOKEN = 'AbCdEfGhIjKlMnOpQrSt_-'
+const OTRO = 'ZbCdEfGhIjKlMnOpQrSt_-'
+const grupo = (id: string) => ({ id, name: 'Finde', currency: 'ARS', centlessMode: true, createdAt: 1 })
+
+const VALIDOS: Record<string, { id: string } & Record<string, unknown>> = {
+  participants: { id: 'p1', name: 'Ana', defaultWeight: 1, active: true },
+  purchases: {
+    id: 'c1', title: 'Coto', paidBy: 'p1', date: '2026-12-30', totalAmount: '2000000', deletedAt: null, createdAt: 1,
+    items: [{ id: 'i1', name: 'Vacío', category: 'comida', unit: 'kg', qtyPurchased: 2000, unitPrice: '1000000', totalPrice: '2000000' }],
+  },
+  menus: { id: 'm1', date: '2026-12-30', mealType: 'cena', dinerIds: ['p1'], consumptions: [], deletedAt: null, createdAt: 1 },
+  general_expenses: {
+    id: 'g1', type: 'expense', category: 'generales', title: 'Nafta', amount: '900000', paidBy: 'p1', splitMode: 'equal',
+    splits: [{ participantId: 'p1', value: 1 }], date: '2026-12-30', deletedAt: null, createdAt: 1,
+  },
+  leftover_resolutions: {
+    id: 'r1', purchaseId: 'c1', purchaseItemId: 'i1', qtyResolved: 2000, allocatedCost: '2000000', mode: 'kept_by_buyer', participantIds: [], deletedAt: null, createdAt: 1,
+  },
+}
+const SUBS = Object.entries(VALIDOS)
+
+describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () => {
+  let env: RulesTestEnvironment
+  let con: Firestore
+  let sin: Firestore
+
+  beforeAll(async () => {
+    // Un proyecto aparte del de los flujos: `clearFirestore` no les borra nada.
+    env = await initializeTestEnvironment({ projectId: 'demo-reglas', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
+    con = env.authenticatedContext('ana').firestore() as unknown as Firestore
+    sin = env.unauthenticatedContext().firestore() as unknown as Firestore
+  })
+  beforeEach(async () => {
+    await env.clearFirestore()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(db, 'groups', TOKEN), grupo(TOKEN))
+      for (const [sub, d] of SUBS) await setDoc(doc(db, 'groups', TOKEN, sub, d.id), d)
+    })
+  })
+  afterAll(() => env.cleanup())
+
+  test('X01 sin sesión no se lee, crea ni edita nada', async () => {
+    await assertFails(getDoc(doc(sin, 'groups', TOKEN)))
+    await assertFails(setDoc(doc(sin, 'groups', OTRO), grupo(OTRO)))
+    await assertFails(updateDoc(doc(sin, 'groups', TOKEN), { name: 'Otro' }))
+    for (const [sub, d] of SUBS) {
+      await assertFails(getDoc(doc(sin, 'groups', TOKEN, sub, d.id)))
+      await assertFails(getDocs(collection(sin, 'groups', TOKEN, sub)))
+      await assertFails(setDoc(doc(sin, 'groups', TOKEN, sub, 'nuevo'), { ...d, id: 'nuevo' }))
+      await assertFails(setDoc(doc(sin, 'groups', TOKEN, sub, d.id), d))
+    }
+  })
+
+  test('X02 con sesión no se pueden listar los grupos', async () => {
+    await assertFails(getDocs(collection(con, 'groups')))
+  })
+
+  test('X03 con sesión se lee un grupo por su token y sus subcolecciones', async () => {
+    await assertSucceeds(getDoc(doc(con, 'groups', TOKEN)))
+    for (const [sub] of SUBS) await assertSucceeds(getDocs(collection(con, 'groups', TOKEN, sub)))
+  })
+
+  test('X04 el token del grupo tiene 22 caracteres base64url y es igual a su id', async () => {
+    for (const malo of ['corto', `${OTRO}x`, 'ZbCdEfGhIjKlMnOpQrSt.+']) await assertFails(setDoc(doc(con, 'groups', malo), grupo(malo)))
+    await assertFails(setDoc(doc(con, 'groups', OTRO), grupo(TOKEN)))
+    await assertFails(updateDoc(doc(con, 'groups', TOKEN), { id: OTRO }))
+    await assertSucceeds(setDoc(doc(con, 'groups', OTRO), grupo(OTRO)))
+  })
+
+  test('X05 se crean y editan documentos válidos en las cinco subcolecciones', async () => {
+    await assertSucceeds(updateDoc(doc(con, 'groups', TOKEN), { name: 'Finde largo' }))
+    for (const [sub, d] of SUBS) {
+      await assertSucceeds(setDoc(doc(con, 'groups', TOKEN, sub, 'nuevo'), { ...d, id: 'nuevo' }))
+      await assertSucceeds(setDoc(doc(con, 'groups', TOKEN, sub, d.id), d))
+      if (sub === 'participants') await assertSucceeds(updateDoc(doc(con, 'groups', TOKEN, sub, d.id), { active: false }))
+      else {
+        await assertSucceeds(updateDoc(doc(con, 'groups', TOKEN, sub, d.id), { deletedAt: 5 }))
+        await assertSucceeds(updateDoc(doc(con, 'groups', TOKEN, sub, d.id), { deletedAt: null }))
+      }
+    }
+    await assertSucceeds(setDoc(doc(con, 'groups', TOKEN, 'menus', 'm1'), { ...VALIDOS.menus, title: 'Asado' }))
+  })
+
+  test('X06 no se borra un grupo ni un documento', async () => {
+    await assertFails(deleteDoc(doc(con, 'groups', TOKEN)))
+    for (const [sub, d] of SUBS) await assertFails(deleteDoc(doc(con, 'groups', TOKEN, sub, d.id)))
+  })
+
+  test('X07 no se escribe en una subcolección que no está en la lista', async () => {
+    for (const sub of ['otra', 'activity_log']) {
+      await assertFails(setDoc(doc(con, 'groups', TOKEN, sub, 'x'), { id: 'x', createdAt: 1 }))
+      await assertFails(getDocs(collection(con, 'groups', TOKEN, sub)))
+    }
+  })
+
+  test('X08 no se guarda un documento sin un campo obligatorio ni con un monto que no es de dígitos', async () => {
+    for (const campo of Object.keys(grupo(OTRO))) await assertFails(setDoc(doc(con, 'groups', OTRO), sinCampo(grupo(OTRO), campo)))
+    for (const [sub, d] of SUBS) {
+      for (const campo of Object.keys(d).filter((c) => c !== 'deletedAt')) {
+        await assertFails(setDoc(doc(con, 'groups', TOKEN, sub, d.id), sinCampo(d, campo)))
+      }
+    }
+    for (const monto of ['12,5', '12.50', '-100', '', 'mil', 100]) {
+      await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'purchases', 'c1'), { totalAmount: monto }))
+      await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'general_expenses', 'g1'), { amount: monto }))
+      await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'leftover_resolutions', 'r1'), { allocatedCost: monto }))
+    }
+  })
+})
+
+function sinCampo(d: Record<string, unknown>, campo: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(d).filter(([k]) => k !== campo))
+}
