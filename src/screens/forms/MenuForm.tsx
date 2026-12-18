@@ -12,6 +12,8 @@ import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, type 
 import { formatMoney, formatQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
+import { menuTitle } from '../titles'
+import { useGuardedSave } from './useGuardedSave'
 
 interface Props {
   onClose: () => void
@@ -28,148 +30,164 @@ const MEALS: { value: MealType; label: string }[] = [
 
 export function MenuForm({ onClose, editing, initial }: Props) {
   const { data, store, token, active } = useGroup()
+  // Lo que se está editando, tal como se abrió.
+  const [opened, setOpened] = useState(editing)
   const [draft, setDraft] = useState<MenuDraft>(() => initial ?? (editing ? menuToDraft(editing) : blankMenu(todayISO(), active.map((p) => p.id))))
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const options = useMemo(() => menuStockOptions(data, editing), [data, editing])
-  const preview = useMemo(() => previewMenu(data, draft, editing), [data, draft, editing])
+  const guarded = useGuardedSave<Menu>({
+    write: (next, base) => store.saveMenu(token, next, base),
+    titleOf: menuTitle,
+    onClose,
+    onReload: (current) => {
+      setOpened(current)
+      setDraft(menuToDraft(current))
+      setPicking(false)
+      setError(null)
+    },
+  })
+
+  const options = useMemo(() => menuStockOptions(data, opened), [data, opened])
+  const preview = useMemo(() => previewMenu(data, draft, opened), [data, draft, opened])
   const pool = data.participants.filter((p) => p.active || draft.dinerIds.includes(p.id))
   const pickable = options.filter((o) => o.available > 0 && !draft.lines.some((l) => l.purchaseId === o.purchaseId && l.purchaseItemId === o.purchaseItemId))
 
   const setQty = (i: number, qty: string) => setDraft({ ...draft, lines: draft.lines.map((l, j) => (j === i ? { ...l, qty } : l)) })
 
   const save = async () => {
-    const built = buildMenu(data, draft, editing)
+    const built = buildMenu(data, draft, opened)
     if (!built.ok) return setError(built.message)
-    await store.saveMenu(token, built.value)
-    onClose()
+    await guarded.save(built.value, opened)
   }
   const trash = async () => {
-    if (!editing) return
-    await store.remove(token, 'menu', editing.id)
+    if (!opened) return
+    await store.remove(token, 'menu', opened.id)
     onClose()
   }
 
   return (
-    <FormDrawer
-      open
-      onClose={onClose}
-      main
-      title={editing ? 'Editar menú' : 'Menú nuevo'}
-      footer={
-        <div className="w-full min-w-0 space-y-2">
-          <div className="space-y-0.5 text-sm">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-              <span className="font-medium">Total del menú</span>
-              <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
-            </p>
-            {preview.perDiner.length > 0 ? (
-              <p className="flex items-baseline justify-between text-muted-foreground">
-                <span>Por persona</span>
-                <span data-testid="menu-per-diner">{preview.perDiner.map((s) => formatMoney(s.amount)).filter((v, i, a) => a.indexOf(v) === i).join(' a ')}</span>
+    <>
+      <FormDrawer
+        open
+        onClose={() => (guarded.isClashing() ? guarded.dismiss() : onClose())}
+        main
+        title={editing ? 'Editar menú' : 'Menú nuevo'}
+        footer={
+          <div className="w-full min-w-0 space-y-2">
+            <div className="space-y-0.5 text-sm">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <span className="font-medium">Total del menú</span>
+                <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
               </p>
-            ) : null}
-          </div>
-          <ErrorNote message={error} />
-          <div className="flex gap-2">
-            {editing ? (
-              <Button variant="outline" className="text-destructive" onClick={trash}>
-                <Trash2 /> Borrar
-              </Button>
-            ) : null}
-            <Button variant="outline" className="flex-1" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button className="flex-1" onClick={save}>
-              Guardar
-            </Button>
-          </div>
-        </div>
-      }
-    >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
-        <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-        <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />
-      </div>
-      <Field label="Título (opcional)" hint="Ej.: Asado.">
-        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
-      </Field>
-      <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
-
-      <section className="space-y-3" aria-label="Ítems del menú">
-        <h3 className="text-sm font-semibold">Ítems que se usaron</h3>
-        {draft.lines.map((l, i) => {
-          const row = preview.lines[i]
-          return (
-            <div key={`${l.purchaseId}-${l.purchaseItemId}`} role="group" aria-label={row.name} className="space-y-2 surface p-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium">{row.name}</p>
-                  {row.available !== null ? <p className="text-[13px] text-muted-foreground">Disponible: {formatQty(row.available, row.unit)}</p> : null}
-                </div>
-                <Button variant="ghost" size="icon" aria-label={`Sacar ${row.name}`} onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })}>
-                  <Trash2 />
-                </Button>
-              </div>
-              <div className="flex items-end gap-3">
-                <div className="flex-1">
-                  <Field label={`Cantidad usada (${row.unit})`} hint="Ej.: 1,5">
-                    <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" autoComplete="off" />
-                  </Field>
-                </div>
-                {row.cost === null ? null : (
-                  <p className="pb-7 text-sm">
-                    Costo: <strong>{formatMoney(row.cost)}</strong>
-                  </p>
-                )}
-              </div>
-              {row.error ? <p className="text-sm text-destructive">{row.error}</p> : null}
+              {preview.perDiner.length > 0 ? (
+                <p className="flex items-baseline justify-between text-muted-foreground">
+                  <span>Por persona</span>
+                  <span data-testid="menu-per-diner">{preview.perDiner.map((s) => formatMoney(s.amount)).filter((v, i, a) => a.indexOf(v) === i).join(' a ')}</span>
+                </p>
+              ) : null}
             </div>
-          )
-        })}
-
-        {picking ? (
-          <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label="Elegir ítem">
-            {pickable.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No hay ítems con stock disponible. Cargá una compra primero.</p>
-            ) : (
-              (['comida', 'bebida', 'supermercado'] as const).map((cat) => {
-                const rows = pickable.filter((o) => o.category === cat)
-                if (rows.length === 0) return null
-                return (
-                  <div key={cat} className="space-y-1">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[cat]}</h4>
-                    {rows.map((o) => (
-                      <button
-                        key={`${o.purchaseId}-${o.purchaseItemId}`}
-                        type="button"
-                        className="flex min-h-11 w-full items-center justify-between gap-2 control rounded-lg border-input bg-card px-3 text-left hover:bg-accent"
-                        onClick={() => {
-                          setDraft({ ...draft, lines: [...draft.lines, { purchaseId: o.purchaseId, purchaseItemId: o.purchaseItemId, qty: '' }] })
-                          setPicking(false)
-                        }}
-                      >
-                        <span className="font-medium">
-                          {o.name} <span className="text-xs font-normal text-muted-foreground">· {o.purchaseTitle}</span>
-                        </span>
-                        <span className="shrink-0 text-sm text-muted-foreground">{formatQty(o.available, o.unit)} disponible</span>
-                      </button>
-                    ))}
-                  </div>
-                )
-              })
-            )}
-            <Button variant="ghost" className="w-full" onClick={() => setPicking(false)}>
-              Cerrar lista
-            </Button>
+            <ErrorNote message={error} />
+            <div className="flex gap-2">
+              {editing ? (
+                <Button variant="outline" className="text-destructive" onClick={trash}>
+                  <Trash2 /> Borrar
+                </Button>
+              ) : null}
+              <Button variant="outline" className="flex-1" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button className="flex-1" onClick={save}>
+                Guardar
+              </Button>
+            </div>
           </div>
-        ) : (
-          <Button variant="outline" className="w-full" onClick={() => setPicking(true)}>
-            <Plus /> Agregar ítem
-          </Button>
-        )}
-      </section>
-    </FormDrawer>
+        }
+      >
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
+          <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+          <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />
+        </div>
+        <Field label="Título (opcional)" hint="Ej.: Asado.">
+          <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
+        </Field>
+        <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
+
+        <section className="space-y-3" aria-label="Ítems del menú">
+          <h3 className="text-sm font-semibold">Ítems que se usaron</h3>
+          {draft.lines.map((l, i) => {
+            const row = preview.lines[i]
+            return (
+              <div key={`${l.purchaseId}-${l.purchaseItemId}`} role="group" aria-label={row.name} className="space-y-2 surface p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-medium">{row.name}</p>
+                    {row.available !== null ? <p className="text-[13px] text-muted-foreground">Disponible: {formatQty(row.available, row.unit)}</p> : null}
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label={`Sacar ${row.name}`} onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })}>
+                    <Trash2 />
+                  </Button>
+                </div>
+                <div className="flex items-end gap-3">
+                  <div className="flex-1">
+                    <Field label={`Cantidad usada (${row.unit})`} hint="Ej.: 1,5">
+                      <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" autoComplete="off" />
+                    </Field>
+                  </div>
+                  {row.cost === null ? null : (
+                    <p className="pb-7 text-sm">
+                      Costo: <strong>{formatMoney(row.cost)}</strong>
+                    </p>
+                  )}
+                </div>
+                {row.error ? <p className="text-sm text-destructive">{row.error}</p> : null}
+              </div>
+            )
+          })}
+
+          {picking ? (
+            <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label="Elegir ítem">
+              {pickable.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No hay ítems con stock disponible. Cargá una compra primero.</p>
+              ) : (
+                (['comida', 'bebida', 'supermercado'] as const).map((cat) => {
+                  const rows = pickable.filter((o) => o.category === cat)
+                  if (rows.length === 0) return null
+                  return (
+                    <div key={cat} className="space-y-1">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[cat]}</h4>
+                      {rows.map((o) => (
+                        <button
+                          key={`${o.purchaseId}-${o.purchaseItemId}`}
+                          type="button"
+                          className="flex min-h-11 w-full items-center justify-between gap-2 control rounded-lg border-input bg-card px-3 text-left hover:bg-accent"
+                          onClick={() => {
+                            setDraft({ ...draft, lines: [...draft.lines, { purchaseId: o.purchaseId, purchaseItemId: o.purchaseItemId, qty: '' }] })
+                            setPicking(false)
+                          }}
+                        >
+                          <span className="font-medium">
+                            {o.name} <span className="text-xs font-normal text-muted-foreground">· {o.purchaseTitle}</span>
+                          </span>
+                          <span className="shrink-0 text-sm text-muted-foreground">{formatQty(o.available, o.unit)} disponible</span>
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })
+              )}
+              <Button variant="ghost" className="w-full" onClick={() => setPicking(false)}>
+                Cerrar lista
+              </Button>
+            </div>
+          ) : (
+            <Button variant="outline" className="w-full" onClick={() => setPicking(true)}>
+              <Plus /> Agregar ítem
+            </Button>
+          )}
+        </section>
+      </FormDrawer>
+      {guarded.notice}
+    </>
   )
 }

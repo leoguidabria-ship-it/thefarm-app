@@ -1,8 +1,12 @@
 .DS_Store
 .env
 .env.*
+!.env.example
 node_modules
 dist
+dist-emulator
+.emulator-data
+*-debug.log
 *.tsbuildinfo
 evals/vitest.json
 evals/playwright.json

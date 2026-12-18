@@ -9,6 +9,8 @@ import { formatMoney } from '@/lib/money'
 import { purchasesFeed, type FeedEntry } from '@/lib/sorting'
 import type { GeneralEntryType, GeneralExpense, Purchase } from '@/types/domain'
 import { useGroup } from './GroupContext'
+import { NotUploaded } from './NotUploaded'
+import { entryTitle } from './titles'
 import { ExpenseForm } from './forms/ExpenseForm'
 import { PurchaseForm } from './forms/PurchaseForm'
 
@@ -17,7 +19,7 @@ type FormState = { kind: 'purchase'; editing?: Purchase } | { kind: GeneralEntry
 export const ENTRY_LABEL: Record<GeneralEntryType, string> = { expense: 'Gasto', transfer: 'Transferencia', income: 'Ingreso' }
 
 export function Purchases() {
-  const { data, nameOf } = useGroup()
+  const { data, pending, nameOf } = useGroup()
   const desktop = useIsDesktop()
   const [choosing, setChoosing] = useState(false)
   const [form, setForm] = useState<FormState>(null)
@@ -49,7 +51,7 @@ export function Purchases() {
           const id = f.kind === 'purchase' ? f.purchase.id : f.entry.id
           return (
             <li key={id}>
-              <FeedRow f={f} nameOf={nameOf} selected={id === selectedId} onOpen={() => open(f.kind === 'purchase' ? { kind: 'purchase', editing: f.purchase } : { kind: f.entry.type, editing: f.entry })} />
+              <FeedRow f={f} nameOf={nameOf} pending={pending.has(id)} selected={id === selectedId} onOpen={() => open(f.kind === 'purchase' ? { kind: 'purchase', editing: f.purchase } : { kind: f.entry.type, editing: f.entry })} />
             </li>
           )
         })}
@@ -110,7 +112,7 @@ export function EmptyDetail({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function FeedRow({ f, nameOf, onOpen, action, selected }: { f: FeedEntry; nameOf: (id: string) => string; onOpen?: () => void; action?: React.ReactNode; selected?: boolean }) {
+export function FeedRow({ f, nameOf, onOpen, action, selected, pending }: { f: FeedEntry; nameOf: (id: string) => string; onOpen?: () => void; action?: React.ReactNode; selected?: boolean; pending?: boolean }) {
   let title: string
   let kind: string
   let who: string
@@ -124,7 +126,7 @@ export function FeedRow({ f, nameOf, onOpen, action, selected }: { f: FeedEntry;
     date = f.purchase.date
   } else {
     const e = f.entry
-    title = e.type === 'transfer' ? `${nameOf(e.paidBy)} → ${nameOf(e.splits[0]?.participantId ?? '')}` : e.title
+    title = entryTitle(e, nameOf)
     kind = ENTRY_LABEL[e.type]
     who = e.type === 'transfer' ? '' : e.type === 'income' ? `Recibió ${nameOf(e.paidBy)}` : `Pagó ${nameOf(e.paidBy)}`
     amount = e.amount
@@ -139,6 +141,7 @@ export function FeedRow({ f, nameOf, onOpen, action, selected }: { f: FeedEntry;
       <span className="block text-sm text-muted-foreground">
         {[kind, who, formatDate(date)].filter((x) => x !== '').join(' · ')}
       </span>
+      {pending ? <NotUploaded /> : null}
     </>
   )
   return (

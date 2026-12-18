@@ -5,6 +5,9 @@ import type { Participant } from '@/types/domain'
 export interface GroupCtx {
   token: string
   data: GroupSnapshot
+  /** Ids con cambios que todavía no llegaron al servidor. */
+  pending: ReadonlySet<string>
+  online: boolean
   store: GroupStore
   /** Quién sos en este grupo. */
   meId: string

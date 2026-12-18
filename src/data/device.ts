@@ -1,0 +1,53 @@
+// Lo que es de este equipo y no se comparte: quién sos en cada grupo y los grupos recientes.
+//   lagranja/me/{token}     quién sos en ese grupo
+//   lagranja/recent         grupos recientes del equipo
+// Las claves `thefarm/…` son de antes de compartir los datos: no se leen ni se tocan (spec 004, D2).
+import type { RecentGroup } from './GroupStore'
+
+const RECENT_KEY = 'lagranja/recent'
+const ME_PREFIX = 'lagranja/me/'
+const MAX_RECENT = 20
+
+export function createDevice(onMeChanged: (token: string) => void) {
+  const listeners = new Set<() => void>()
+  let cache: RecentGroup[] | null = null
+
+  const notify = () => {
+    cache = null
+    listeners.forEach((l) => l())
+  }
+
+  // Otra pestaña del mismo navegador escribió.
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === RECENT_KEY) notify()
+    if (e.key?.startsWith(ME_PREFIX)) onMeChanged(e.key.slice(ME_PREFIX.length))
+  })
+
+  const read = (): RecentGroup[] => {
+    try {
+      return JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]') as RecentGroup[]
+    } catch {
+      return []
+    }
+  }
+
+  return {
+    getMe: (token: string) => window.localStorage.getItem(ME_PREFIX + token),
+    setMe(token: string, participantId: string) {
+      window.localStorage.setItem(ME_PREFIX + token, participantId)
+      onMeChanged(token)
+    },
+    listRecent: () => (cache ??= read()),
+    touchRecent(token: string, name: string) {
+      const rest = read().filter((r) => r.token !== token)
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify([{ token, name, openedAt: Date.now() }, ...rest].slice(0, MAX_RECENT)))
+      notify()
+    },
+    subscribeRecent(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}

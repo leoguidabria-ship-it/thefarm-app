@@ -2,10 +2,12 @@ import { ChevronLeft, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCro
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
+import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useSnapshot, useStore } from '@/data/StoreContext'
+import { useGroupState, useStore } from '@/data/StoreContext'
+import type { GroupSnapshot, GroupStatus } from '@/data/GroupStore'
 import { cn } from '@/lib/utils'
 import { GroupContext, type GroupCtx } from './GroupContext'
 
@@ -19,7 +21,8 @@ const TABS = [
 export function GroupLayout() {
   const { token = '' } = useParams()
   const store = useStore()
-  const data = useSnapshot(token)
+  const state = useGroupState(token)
+  const { data, pending, online, rejected } = state
   const groupName = data?.group.name
 
   useEffect(() => {
@@ -32,25 +35,24 @@ export function GroupLayout() {
     return {
       token,
       data,
+      pending,
+      online,
       store,
       meId,
       active: data.participants.filter((p) => p.active),
       nameOf: (id) => data.participants.find((p) => p.id === id)?.name ?? 'Alguien',
     }
-  }, [data, meId, store, token])
+  }, [data, pending, online, meId, store, token])
 
-  if (!data) {
+  if (!data) return <NotReady status={state.status} />
+  if (!ctx) {
     return (
-      <main className="mx-auto max-w-md space-y-4 px-4 py-10">
-        <h1 className="text-xl font-bold">No encontramos este grupo en este equipo</h1>
-        <p className="text-muted-foreground">Por ahora los datos quedan guardados solo en el equipo donde se cargaron. Abrí el enlace desde ese equipo.</p>
-        <Button onClick={() => (window.location.href = '/')}>
-          Ir al inicio
-        </Button>
-      </main>
+      <>
+        <ConnectionNotice online={online} rejected={rejected} />
+        <WhoAreYou token={token} data={data} />
+      </>
     )
   }
-  if (!ctx) return <WhoAreYou token={token} />
 
   return (
     <GroupContext.Provider value={ctx}>
@@ -87,12 +89,15 @@ export function GroupLayout() {
       </aside>
 
       <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none">
-        <header className="sticky top-0 z-30 flex items-center gap-1 border-b bg-background/95 px-2 backdrop-blur lg:hidden">
-          <Link to="/" aria-label="Volver al inicio" className="grid size-11 place-items-center rounded-lg hover:bg-accent">
-            <ChevronLeft />
-          </Link>
-          <h1 className="truncate text-lg font-semibold">{data.group.name}</h1>
-        </header>
+        <div className="sticky top-0 z-30">
+          <header className="flex items-center gap-1 border-b bg-background/95 px-2 backdrop-blur lg:hidden">
+            <Link to="/" aria-label="Volver al inicio" className="grid size-11 place-items-center rounded-lg hover:bg-accent">
+              <ChevronLeft />
+            </Link>
+            <h1 className="truncate text-lg font-semibold">{data.group.name}</h1>
+          </header>
+          <ConnectionNotice online={online} rejected={rejected} className="lg:px-10" />
+        </div>
         <div data-testid="group-main" className="flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pb-10 lg:pt-8">
           <Outlet />
         </div>
@@ -116,13 +121,36 @@ export function GroupLayout() {
   )
 }
 
+const NOT_READY: Record<Exclude<GroupStatus, 'ready' | 'loading'>, { title: string; body: string }> = {
+  missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a alguien del grupo que te lo comparta de nuevo desde Ajustes.' },
+  offline: { title: 'Falta conexión para abrir este grupo', body: 'Es la primera vez que lo abrís en este equipo y hay que traerlo de internet. Dejá esta pantalla abierta: entra solo cuando vuelva la señal.' },
+}
+
+/** Todavía no hay grupo para mostrar: se está abriendo, no existe o falta conexión. */
+function NotReady({ status }: { status: GroupStatus }) {
+  const text = status === 'missing' || status === 'offline' ? NOT_READY[status] : null
+  return (
+    <main aria-live="polite" className="mx-auto max-w-md space-y-4 px-4 py-10">
+      {text ? (
+        <>
+          <h1 className="text-xl font-bold">{text.title}</h1>
+          <p className="text-muted-foreground">{text.body}</p>
+          <Link to="/" className={buttonVariants()}>
+            Ir al inicio
+          </Link>
+        </>
+      ) : (
+        <p className="text-muted-foreground">Abriendo el grupo…</p>
+      )}
+    </main>
+  )
+}
+
 /** La primera vez que se abre un grupo en este equipo (D10). */
-function WhoAreYou({ token }: { token: string }) {
+function WhoAreYou({ token, data }: { token: string; data: GroupSnapshot }) {
   const store = useStore()
-  const data = useSnapshot(token)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  if (!data) return null
   const active = data.participants.filter((p) => p.active)
 
   const join = async () => {

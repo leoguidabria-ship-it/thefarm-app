@@ -1,4 +1,4 @@
-import { Pencil, Power, RotateCcw } from 'lucide-react'
+import { Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
@@ -14,7 +14,9 @@ import { FeedRow } from './Purchases'
 
 export function Settings() {
   const { data, store, token, meId, nameOf } = useGroup()
-  const [groupName, setGroupName] = useState(data.group.name)
+  // null = sin tocar: muestra el nombre actual aunque lo cambie otra persona.
+  const [nameDraft, setNameDraft] = useState<string | null>(null)
+  const groupName = nameDraft ?? data.group.name
   const [newName, setNewName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
@@ -26,6 +28,7 @@ export function Settings() {
     if (clean === '') return setError('El grupo necesita un nombre')
     setError(null)
     await store.renameGroup(token, clean)
+    setNameDraft(null)
   }
 
   const addParticipant = async () => {
@@ -45,10 +48,12 @@ export function Settings() {
       {/* En la computadora: el grupo y la gente a la izquierda, la papelera a la derecha. */}
       <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,32rem)] lg:items-start lg:gap-10 lg:space-y-0">
         <div className="space-y-8">
+          <ShareGroup />
+
           <section aria-label="Grupo" className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grupo</h3>
             <Field label="Nombre del grupo">
-              <Input value={groupName} onChange={(e) => setGroupName(e.target.value)} autoComplete="off" />
+              <Input value={groupName} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
             </Field>
             <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
               Guardar nombre
@@ -151,6 +156,48 @@ export function Settings() {
         </FormDrawer>
       ) : null}
     </div>
+  )
+}
+
+/** El enlace es la llave del grupo (D5): con el menú de compartir del celular o, si no hay, copiándolo. */
+function ShareGroup() {
+  const { data, token } = useGroup()
+  const [note, setNote] = useState<string | null>(null)
+  const url = `${window.location.origin}/g/${token}`
+
+  const share = async () => {
+    setNote(null)
+    if (typeof navigator.share === 'function') {
+      try {
+        return await navigator.share({ title: data.group.name, text: `Sumate a «${data.group.name}» en La Granja`, url })
+      } catch (e) {
+        // Cerró el menú sin elegir: no hay nada que decir. Cualquier otra falla sigue con la copia.
+        if (e instanceof DOMException && e.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setNote('Enlace copiado. Pegalo donde quieras compartirlo.')
+    } catch {
+      setNote('No se pudo copiar solo. Copiá este enlace:')
+    }
+  }
+
+  return (
+    <section aria-label="Compartir" className="space-y-2">
+      <Button className="w-full" onClick={share}>
+        <Share2 /> Compartir grupo
+      </Button>
+      <p className="text-[13px] text-muted-foreground">Quien tenga el enlace puede ver y editar todo el grupo, sin crear cuenta.</p>
+      <div aria-live="polite">
+        {note ? (
+          <div className="space-y-1 rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+            <p className="font-medium">{note}</p>
+            <p className="select-all break-all">{url}</p>
+          </div>
+        ) : null}
+      </div>
+    </section>
   )
 }
 
