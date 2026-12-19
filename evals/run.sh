@@ -238,5 +238,41 @@ c42() { # ARCHITECTURE.md describe lo nuevo
 c35; c36; c37; c38; c39; c40; c41; c42
 rm -f evals/playwright.json
 
+# --- Spec 004 · publicación, parte B -------------------------------------------------------------
+# C43, C44 y C45 corren acá contra esta máquina. Contra lo publicado, los mismos scripts: docs/publicacion.md.
+# C46 son las preguntas R5-R8 que marca Leo con dos celulares: no tiene chequeo.
+
+published=""
+c43() { # La app responde, también con el enlace de un grupo
+  published=$(node evals/published-local.mjs 2>&1)
+  printf '%s' "$published" | grep -q "^PASS C43" && ok "C43 la app responde en la raíz y en un grupo (servida como en Cloudflare)" || { ko "C43 la app responde en la raíz y en un grupo"; ev "$published"; }
+}
+c44() { # Los encabezados están
+  printf '%s' "$published" | grep -q "^PASS C44" && ok "C44 los encabezados están en la raíz y en un grupo" || { ko "C44 los encabezados están"; ev "$published"; }
+}
+c45() { # Las reglas puestas rechazan lo que tienen que rechazar
+  local out; out=$(node evals/published-rules.mjs --emulator 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C45 las reglas rechazan leer sin sesión, listar y borrar (emulador)" || { ko "C45 las reglas rechazan leer sin sesión, listar y borrar"; ev "$out"; }
+}
+v01() { # No se puede publicar una app rota: sin configuración o compilada para las pruebas
+  local tmp=node_modules/.tmp/publicable falta prueba bien sin emu problems=""
+  local fb="VITE_FIREBASE_API_KEY=clave-inventada VITE_FIREBASE_AUTH_DOMAIN=dominio-inventado VITE_FIREBASE_PROJECT_ID=proyecto-inventado VITE_FIREBASE_APP_ID=app-inventada"
+  local none="VITE_FIREBASE_API_KEY= VITE_FIREBASE_AUTH_DOMAIN= VITE_FIREBASE_PROJECT_ID= VITE_FIREBASE_APP_ID="
+  falta=$(env WORKERS_CI=1 $fb VITE_FIREBASE_AUTH_DOMAIN= VITE_FIREBASE_APP_ID= npx vite build --outDir "$tmp" 2>&1) && problems="$problems; compila con dos variables vacías"
+  printf '%s' "$falta" | grep -qF "Faltan variables de compilación: VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_APP_ID." || problems="$problems; no nombra las que faltan"
+  printf '%s' "$falta" | grep -q "inventad" && problems="$problems; muestra un valor"
+  prueba=$(env WORKERS_CI=1 $fb npx vite build --mode emulator --outDir "$tmp" 2>&1) && problems="$problems; en Cloudflare compila la versión de pruebas"
+  bien=$(env WORKERS_CI=1 $fb npx vite build --outDir "$tmp" 2>&1 && env WORKERS_CI=1 WORKERS_CI_BRANCH=main $fb node scripts/check-publishable.mjs "$tmp" 2>&1) || problems="$problems; no deja publicar una app completa: $(printf '%s' "$bien" | tail -3)"
+  sin=$(env WORKERS_CI=1 WORKERS_CI_BRANCH=main $none node scripts/check-publishable.mjs "$tmp" 2>&1) && problems="$problems; publica sin variables"
+  [ "$(printf '%s' "$sin" | grep -c "falta la variable de compilación")" = "4" ] || problems="$problems; no exige las cuatro"
+  env WORKERS_CI=1 WORKERS_CI_BRANCH=otra $fb node scripts/check-publishable.mjs "$tmp" > /dev/null 2>&1 && problems="$problems; publica otra rama"
+  emu=$(env WORKERS_CI=1 WORKERS_CI_BRANCH=main $fb node scripts/check-publishable.mjs dist-emulator 2>&1) && problems="$problems; publica dist-emulator/"
+  printf '%s' "$emu" | grep -qF "compilación de pruebas" || problems="$problems; no reconoce la versión de pruebas"
+  rm -rf "$tmp"
+  [ -z "$problems" ] && ok "V01 no se puede publicar una app sin configurar ni la de pruebas" || { ko "V01 no se puede publicar una app sin configurar ni la de pruebas"; ev "${problems#; }"; }
+}
+
+c43; c44; c45; v01
+
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]

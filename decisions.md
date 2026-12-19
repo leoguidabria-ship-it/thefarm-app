@@ -228,3 +228,27 @@
 **Qué se decide**: `firestore.rules` acepta solo las cinco subcolecciones de la spec 004; `activity_log`, que el plan nombra, entra con la spec 005. Exige los campos obligatorios y montos de dígitos, sin leer otros documentos ni mirar dentro de las listas.
 **Por qué**: nada escribe `activity_log` todavía y X07 pide rechazar lo que no está en la lista. Comprobar que el grupo exista costaba una lectura por escritura y solo evita documentos que nadie ve. Las reglas no pueden recorrer listas.
 **La invalidaría**: que la spec 005 sume Actividad, o que un monto inválido dentro de un ítem rompa una pantalla.
+
+## 2026-12-19 · [publicación] Los archivos publicados se revalidan siempre, también los que tienen hash
+
+**Qué se decide**: `public/_headers` no pone `Cache-Control`. Queda el de Cloudflare: `public, max-age=0, must-revalidate`, con `ETag`.
+**Por qué**: con las rutas llevando a `index.html`, un archivo que no existe contesta 200 con HTML. Mientras se propaga una versión, un navegador puede pedir el JavaScript nuevo a un lugar que todavía tiene la versión anterior; con un caché de un año ese HTML quedaba guardado como si fuera el código y la app no abría más en ese equipo. Revalidar cuesta una consulta corta por archivo, y las visitas no tienen tope. Se descartó `immutable` para `/assets/*`, que es la recomendación general.
+**La invalidaría**: que un archivo inexistente de `/assets/` conteste 404, o que la carga se sienta lenta.
+
+## 2026-12-19 · [publicación] Solo publica Cloudflare desde main, y mira la app compilada antes de hacerlo
+
+**Qué se decide**: el comando de publicación es `npm run deploy`, que corre `scripts/check-publishable.mjs` y se niega fuera de Workers Builds, en otra rama, con la versión de pruebas o si falta un valor de Firebase en `dist/`. La compilación también se corta, pero solo con `WORKERS_CI=1`.
+**Por qué**: la compilación sola no alcanza: una carpeta `dist/` vieja o de pruebas se publicaría igual con `wrangler deploy`. Exigir las variables en toda compilación rompía `evals/run.sh` y el trabajo sin `.env.local`. Se descartó `build.command` de Wrangler: también corre con `wrangler dev`. `V01` lo verifica.
+**La invalidaría**: que haga falta publicar desde una computadora o un entorno de prueba en internet.
+
+## 2026-12-19 · [publicación] La prueba de las reglas reales usa la API web y exige un permiso, no solo rechazos
+
+**Qué se decide**: `evals/published-rules.mjs` habla con Firestore por su API web. Además de los rechazos de C45, exige que con sesión se pueda pedir un grupo por su token. Solo corre contra el proyecto real con `--real`.
+**Por qué**: el SDK da `permission-denied` tanto si rechazan las reglas como si la clave o el proyecto están mal; la API web permite distinguirlos. Una base cerrada del todo rechaza todo y parecería correcta: el permiso exigido la descubre.
+**La invalidaría**: que Google cambie el mensaje con el que rechazan las reglas. En ese caso el resultado es «no se pudo comprobar», no un pase.
+
+## 2026-12-19 · [publicación] Node y npm quedan fijos en el repositorio
+
+**Qué se decide**: `.nvmrc` fija Node 24.22.1 y `packageManager` fija npm 11.17.0. `wrangler` es dependencia de desarrollo.
+**Por qué**: Firebase 13 pide Node 24.12 o más nuevo. Cloudflare trae esa versión de Node, pero npm 10, y el `package-lock.json` se escribe con npm 11. Sin fijarlas, una actualización de Cloudflare cambia la compilación sin aviso.
+**La invalidaría**: que Cloudflare deje de ofrecer esa versión, o que una dependencia pida otra.

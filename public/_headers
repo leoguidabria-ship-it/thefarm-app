@@ -1,0 +1,12 @@
+# Encabezados de todas las respuestas publicadas, también las de /g/<token>.
+#
+# Sin Cache-Control a propósito: Cloudflare ya manda «public, max-age=0, must-revalidate» con ETag, y el
+# navegador pregunta siempre antes de reusar un archivo. Un caché largo para /assets/* es peligroso acá: una
+# ruta que no existe devuelve index.html con 200, y mientras se propaga una versión ese HTML quedaría guardado
+# un año en lugar del JavaScript.
+/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff

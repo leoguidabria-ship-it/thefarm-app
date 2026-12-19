@@ -17,11 +17,13 @@ Playwright. Scripts de `package.json`:
 | `npm run test:e2e` | Levanta el emulador, compila para él, sirve `dist-emulator/` en el puerto 4173, corre los flujos de Playwright y apaga todo |
 | `npm run test:rules` | Las pruebas de `firestore.rules`, con el emulador |
 | `npm run review` | La app contra el emulador en `http://localhost:4173`. Al cerrarla guarda los datos en `.emulator-data/` y la próxima vez los carga |
+| `npm run deploy` | El comando de publicación de Cloudflare. En una computadora se niega |
+| `npm run check:rules` | Prueba las reglas puestas en el proyecto real (C45) |
 
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
 `playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: publicación (parte B de la spec 004), ni instalación como app y Actividad (spec 005).
+No hay todavía: instalación como app ni Actividad (spec 005). La publicación está preparada y sin estrenar.
 
 ## Capas
 
@@ -117,6 +119,19 @@ Con sesión y el token: leer, crear y editar. Nunca listar grupos ni borrar. Val
 documento, sin leer otros. No miran los montos que van adentro de listas. `activity_log` se rechaza hasta la
 spec 005. Publicarlas en el proyecto real es un paso manual.
 
+## Publicación
+
+Cloudflare Workers con archivos estáticos, sin código de servidor. Workers Builds compila y publica `main` en cada
+subida. Los pasos y los valores del panel: `docs/publicacion.md`.
+
+| Pieza | Qué hace |
+|---|---|
+| `wrangler.jsonc` | Sirve `dist/`; una ruta que no es un archivo devuelve `index.html` con 200. Sin direcciones de vista previa |
+| `public/_headers` | `noindex`, `no-referrer`, no incrustable y `nosniff`, en todas las rutas. El caché queda como lo manda Cloudflare: siempre se revalida |
+| `vite.config.ts`, `publishableOnly` | Con `WORKERS_CI=1`, corta la compilación si falta una `VITE_FIREBASE_*` o si el modo es `emulator` |
+| `scripts/check-publishable.mjs` | Antes de publicar mira `dist/`: que tenga los cuatro valores, que no nombre al emulador y que la rama sea `main` |
+| `.nvmrc`, `packageManager` | Node y npm que usa Cloudflare |
+
 ## Lógica de apoyo — `src/lib/` (además del motor)
 
 | Archivo | Qué entrega |
@@ -186,5 +201,8 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
 - `rules-test/firestore.rules.test.ts`: `X01`–`X08`, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
 - Playwright tiene tres proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`) y `compartido`.
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C42 (spec 004, parte A). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004) y `V01` (no se puede publicar una app sin configurar ni la de pruebas). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca.
+- `evals/published.mjs <dirección>` (C43, C44) sirve igual para lo publicado y para esta máquina: `published-local.mjs`
+  prende `wrangler dev` sobre `dist/` en un puerto libre, lo corre y lo apaga. `evals/published-rules.mjs` (C45) recibe
+  `--emulator` o `--real`; un error que no sea un rechazo de las reglas no cuenta como pase.
