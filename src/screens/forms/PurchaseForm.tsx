@@ -13,6 +13,7 @@ import type { Purchase } from '@/types/domain'
 import { useGroup } from '../GroupContext'
 import { CATEGORY_ICONS } from './categoryIcons'
 import { ItemPanel } from './ItemPanel'
+import { useGuardedSave } from './useGuardedSave'
 
 interface Props {
   onClose: () => void
@@ -24,6 +25,8 @@ type Panel = { index: number | null } | null
 
 export function PurchaseForm({ onClose, editing }: Props) {
   const { data, store, token, meId, nameOf } = useGroup()
+  // Lo que se está editando, tal como se abrió.
+  const [opened, setOpened] = useState(editing)
   const [draft, setDraft] = useState(() => (editing ? purchaseToDraft(editing) : blankPurchase(todayISO(), meId)))
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel>(null)
@@ -33,6 +36,16 @@ export function PurchaseForm({ onClose, editing }: Props) {
     panelOpen.current = next !== null
     setPanel(next)
   }
+  const guarded = useGuardedSave<Purchase>({
+    write: (next, base) => store.savePurchase(token, next, base),
+    titleOf: (p) => p.title,
+    onClose,
+    onReload: (current) => {
+      setOpened(current)
+      setDraft(purchaseToDraft(current))
+      setError(null)
+    },
+  })
   const preview = previewPurchase(draft.items)
   const payers = data.participants.filter((p) => p.active || p.id === draft.paidBy)
 
@@ -44,8 +57,8 @@ export function PurchaseForm({ onClose, editing }: Props) {
 
   const removeItem = (index: number): string | null => {
     const item = draft.items[index]
-    if (editing && item.id) {
-      const check = validatePurchaseEdit(data, { ...editing, items: editing.items.filter((i) => i.id !== item.id) })
+    if (opened && item.id) {
+      const check = validatePurchaseEdit(data, { ...opened, items: opened.items.filter((i) => i.id !== item.id) })
       if (!check.ok) return check.message
     }
     setDraft((d) => ({ ...d, items: d.items.filter((_, j) => j !== index) }))
@@ -54,19 +67,18 @@ export function PurchaseForm({ onClose, editing }: Props) {
   }
 
   const save = async () => {
-    const built = buildPurchase(draft, editing)
+    const built = buildPurchase(draft, opened)
     if (!built.ok) return setError(built.message)
-    if (editing) {
+    if (opened) {
       const check = validatePurchaseEdit(data, built.value)
       if (!check.ok) return setError(check.message)
     }
-    await store.savePurchase(token, built.value)
-    onClose()
+    await guarded.save(built.value, opened)
   }
 
   const trash = async () => {
-    if (!editing) return
-    await store.remove(token, 'purchase', editing.id)
+    if (!opened) return
+    await store.remove(token, 'purchase', opened.id)
     onClose()
   }
 
@@ -76,7 +88,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
         open
         // Con un ítem abierto, Esc nunca cierra el ticket: recién abierto, el panel del ítem todavía no
         // registró su propio Esc y el pedido le llega al ticket.
-        onClose={() => (panelOpen.current ? showPanel(null) : onClose())}
+        onClose={() => (guarded.isClashing() ? guarded.dismiss() : panelOpen.current ? showPanel(null) : onClose())}
         main
         title={editing ? 'Editar compra' : 'Compra de despensa'}
         footer={
@@ -152,6 +164,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
         </section>
       </FormDrawer>
 
+      {guarded.notice}
       {panel && panel.index === null ? <ItemPanel onClose={() => showPanel(null)} onDone={(it) => { addItem(it); showPanel(null) }} onDoneAndOther={addItem} /> : null}
       {panel && panel.index !== null ? (
         <ItemPanel

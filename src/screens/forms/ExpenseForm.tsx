@@ -13,6 +13,8 @@ import { blankExpense, buildExpense, expenseRemaining, expenseToDraft, type Expe
 import { cn } from '@/lib/utils'
 import type { GeneralEntryType, GeneralExpense, SplitMode } from '@/types/domain'
 import { useGroup } from '../GroupContext'
+import { entryTitle } from '../titles'
+import { useGuardedSave } from './useGuardedSave'
 
 interface Props {
   type: GeneralEntryType
@@ -36,11 +38,23 @@ const MODES: { value: SplitMode; label: string }[] = [
 const VALUE_LABEL: Record<SplitMode, string> = { equal: '', shares: 'partes', percentage: '%', exact: '$' }
 
 export function ExpenseForm({ type, onClose, editing }: Props) {
-  const { data, store, token, meId, active } = useGroup()
+  const { data, store, token, meId, active, nameOf } = useGroup()
+  // Lo que se está editando, tal como se abrió.
+  const [opened, setOpened] = useState(editing)
   const [draft, setDraft] = useState<ExpenseDraft>(() =>
     editing ? expenseToDraft(editing) : blankExpense(type, todayISO(), meId, type === 'transfer' ? [] : active.map((p) => p.id)),
   )
   const [error, setError] = useState<string | null>(null)
+  const guarded = useGuardedSave<GeneralExpense>({
+    write: (next, base) => store.saveGeneralExpense(token, next, base),
+    titleOf: (e) => entryTitle(e, nameOf),
+    onClose,
+    onReload: (current) => {
+      setOpened(current)
+      setDraft(expenseToDraft(current))
+      setError(null)
+    },
+  })
   const isTransfer = type === 'transfer'
   const remaining = expenseRemaining(draft)
   const pool = data.participants.filter((p) => p.active || draft.selected.includes(p.id) || p.id === draft.paidBy)
@@ -58,113 +72,115 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
   }
 
   const save = async () => {
-    const built = buildExpense(draft, editing)
+    const built = buildExpense(draft, opened)
     if (!built.ok) return setError(built.message)
-    await store.saveGeneralExpense(token, built.value)
-    onClose()
+    await guarded.save(built.value, opened)
   }
   const trash = async () => {
-    if (!editing) return
-    await store.remove(token, 'expense', editing.id)
+    if (!opened) return
+    await store.remove(token, 'expense', opened.id)
     onClose()
   }
 
   const blocked = remaining !== null && !remaining.zero
 
   return (
-    <FormDrawer
-      open
-      onClose={onClose}
-      title={TITLES[type][editing ? 1 : 0]}
-      footer={
-        <div className="w-full min-w-0 space-y-2">
-          {remaining ? (
-            <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
-              {remaining.label}
-            </p>
-          ) : null}
-          <ErrorNote message={error} />
-          <div className="flex gap-2">
-            {editing ? (
-              <Button variant="outline" className="text-destructive" onClick={trash}>
-                <Trash2 /> Borrar
-              </Button>
+    <>
+      <FormDrawer
+        open
+        onClose={() => (guarded.isClashing() ? guarded.dismiss() : onClose())}
+        title={TITLES[type][editing ? 1 : 0]}
+        footer={
+          <div className="w-full min-w-0 space-y-2">
+            {remaining ? (
+              <p role="status" className={cn('rounded-lg px-3 py-2 text-sm font-medium', remaining.zero ? 'bg-secondary text-secondary-foreground' : 'bg-warn text-warn-foreground')}>
+                {remaining.label}
+              </p>
             ) : null}
-            <Button variant="outline" className="flex-1" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button className="flex-1" onClick={save} disabled={blocked}>
-              Guardar
-            </Button>
+            <ErrorNote message={error} />
+            <div className="flex gap-2">
+              {editing ? (
+                <Button variant="outline" className="text-destructive" onClick={trash}>
+                  <Trash2 /> Borrar
+                </Button>
+              ) : null}
+              <Button variant="outline" className="flex-1" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button className="flex-1" onClick={save} disabled={blocked}>
+                Guardar
+              </Button>
+            </div>
           </div>
-        </div>
-      }
-    >
-      <Field label={isTransfer ? 'Título (opcional)' : 'Título'} hint={type === 'income' ? 'Ej.: Devolución.' : isTransfer ? 'Ej.: Pago del asado.' : 'Ej.: Nafta.'}>
-        <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
-      </Field>
-      <AmountField label="Monto" value={draft.amount} onChange={(amount) => setDraft({ ...draft, amount })} help="En pesos, sin centavos. Podés sumar con +, − o ×." />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-        <Field label={paidByLabel}>
-          <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
-            {pool.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id === meId ? `${p.name} (vos)` : p.name}
-              </option>
-            ))}
-          </Select>
+        }
+      >
+        <Field label={isTransfer ? 'Título (opcional)' : 'Título'} hint={type === 'income' ? 'Ej.: Devolución.' : isTransfer ? 'Ej.: Pago del asado.' : 'Ej.: Nafta.'}>
+          <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
         </Field>
-        <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-      </div>
-
-      {isTransfer ? (
-        <Field label="Para quién">
-          <Select value={draft.selected[0] ?? ''} onChange={(e) => setDraft({ ...draft, selected: e.target.value === '' ? [] : [e.target.value] })}>
-            <option value="">Elegí una persona</option>
-            {pool
-              .filter((p) => p.id !== draft.paidBy)
-              .map((p) => (
+        <AmountField label="Monto" value={draft.amount} onChange={(amount) => setDraft({ ...draft, amount })} help="En pesos, sin centavos. Podés sumar con +, − o ×." />
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <Field label={paidByLabel}>
+            <Select value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value })}>
+              {pool.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.id === meId ? `${p.name} (vos)` : p.name}
                 </option>
               ))}
-          </Select>
-        </Field>
-      ) : (
-        <section className="space-y-3" aria-label="Reparto">
-          <ChoiceButtons
-            compact
-            label={type === 'income' ? 'Entre quiénes se reparte' : 'Cómo se reparte'}
-            name="Modo de reparto"
-            value={draft.splitMode}
-            onChange={setMode}
-            options={MODES}
-          />
-          <DinerPicker label="Entre quiénes" participants={pool} selected={draft.selected} onChange={select} />
-          {draft.splitMode === 'equal' ? null : (
-            <div className="space-y-2">
-              {draft.selected.map((id) => {
-                const name = pool.find((p) => p.id === id)?.name ?? ''
-                const set = (v: string) => setDraft({ ...draft, values: { ...draft.values, [id]: v } })
-                return draft.splitMode === 'exact' ? (
-                  <AmountField key={id} label={name} value={draft.values[id] ?? ''} onChange={set} />
-                ) : (
-                  <div key={id} className="flex items-center gap-3">
-                    <span className="w-24 shrink-0 truncate text-sm font-medium">{name}</span>
-                    <Input
-                      aria-label={`${name}: ${VALUE_LABEL[draft.splitMode]}`}
-                      value={draft.values[id] ?? ''}
-                      onChange={(ev) => set(ev.target.value)}
-                      inputMode="decimal"
-                      autoComplete="off"
-                    />
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      )}
-    </FormDrawer>
+            </Select>
+          </Field>
+          <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+        </div>
+
+        {isTransfer ? (
+          <Field label="Para quién">
+            <Select value={draft.selected[0] ?? ''} onChange={(e) => setDraft({ ...draft, selected: e.target.value === '' ? [] : [e.target.value] })}>
+              <option value="">Elegí una persona</option>
+              {pool
+                .filter((p) => p.id !== draft.paidBy)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+        ) : (
+          <section className="space-y-3" aria-label="Reparto">
+            <ChoiceButtons
+              compact
+              label={type === 'income' ? 'Entre quiénes se reparte' : 'Cómo se reparte'}
+              name="Modo de reparto"
+              value={draft.splitMode}
+              onChange={setMode}
+              options={MODES}
+            />
+            <DinerPicker label="Entre quiénes" participants={pool} selected={draft.selected} onChange={select} />
+            {draft.splitMode === 'equal' ? null : (
+              <div className="space-y-2">
+                {draft.selected.map((id) => {
+                  const name = pool.find((p) => p.id === id)?.name ?? ''
+                  const set = (v: string) => setDraft({ ...draft, values: { ...draft.values, [id]: v } })
+                  return draft.splitMode === 'exact' ? (
+                    <AmountField key={id} label={name} value={draft.values[id] ?? ''} onChange={set} />
+                  ) : (
+                    <div key={id} className="flex items-center gap-3">
+                      <span className="w-24 shrink-0 truncate text-sm font-medium">{name}</span>
+                      <Input
+                        aria-label={`${name}: ${VALUE_LABEL[draft.splitMode]}`}
+                        value={draft.values[id] ?? ''}
+                        onChange={(ev) => set(ev.target.value)}
+                        inputMode="decimal"
+                        autoComplete="off"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </FormDrawer>
+      {guarded.notice}
+    </>
   )
 }

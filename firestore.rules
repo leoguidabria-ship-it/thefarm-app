@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// El enlace es la llave (spec 004, D5): quien tiene el token del grupo ve y edita todo, con sesión
+// anónima. Nadie lista grupos y nada se borra de verdad (D6: borrar es marcar `deletedAt`).
+//
+// Se valida la forma básica de cada documento, sin leer otros: cada lectura gasta cuota. Los montos que
+// van adentro de una lista (ítems, consumos, reparto) no se miran: las reglas no pueden recorrer listas.
+//
+// `activity_log`, que el plan nombra, entra con la spec 005. Hasta entonces se rechaza como cualquier
+// subcolección que no esté acá.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function text(v) {
+      return v is string && v.size() > 0;
+    }
+    function money(v) {
+      return v is string && v.matches('^[0-9]+$');
+    }
+    function day(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    // Lo que tienen todos menos los participantes: el id del documento, cuándo se creó y la papelera.
+    function entry(d, id) {
+      return d.id == id && d.createdAt is number
+        && (d.get('deletedAt', null) == null || d.deletedAt is number);
+    }
+
+    match /groups/{token} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && validGroup(request.resource.data);
+
+      function validGroup(d) {
+        return token.matches('^[A-Za-z0-9_-]{22}$') && d.id == token
+          && text(d.name) && text(d.currency) && d.centlessMode is bool && d.createdAt is number;
+      }
+
+      match /participants/{id} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && valid(request.resource.data);
+        function valid(d) {
+          return d.id == id && text(d.name) && d.defaultWeight is number && d.active is bool;
+        }
+      }
+
+      match /purchases/{id} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && valid(request.resource.data);
+        function valid(d) {
+          return entry(d, id) && text(d.title) && text(d.paidBy) && day(d.date)
+            && d.items is list && money(d.totalAmount);
+        }
+      }
+
+      match /menus/{id} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && valid(request.resource.data);
+        function valid(d) {
+          return entry(d, id) && day(d.date) && d.mealType in ['almuerzo', 'cena']
+            && d.get('title', '') is string && d.dinerIds is list && d.consumptions is list;
+        }
+      }
+
+      match /general_expenses/{id} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && valid(request.resource.data);
+        function valid(d) {
+          return entry(d, id) && d.type in ['expense', 'transfer', 'income'] && d.category is string
+            && text(d.title) && money(d.amount) && text(d.paidBy)
+            && d.splitMode in ['equal', 'shares', 'percentage', 'exact'] && d.splits is list && day(d.date);
+        }
+      }
+
+      match /leftover_resolutions/{id} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && valid(request.resource.data);
+        function valid(d) {
+          return entry(d, id) && text(d.purchaseId) && text(d.purchaseItemId) && d.qtyResolved is int
+            && money(d.allocatedCost) && d.mode in ['split_participants', 'kept_by_buyer']
+            && d.participantIds is list;
+        }
+      }
+    }
+  }
+}

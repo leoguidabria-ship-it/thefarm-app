@@ -7,6 +7,7 @@ import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NoConnectionError } from '@/data/GroupStore'
 import { useRecent, useStore } from '@/data/StoreContext'
 
 export function Home() {
@@ -62,9 +63,15 @@ function CreateGroupDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     if (cleanName === '') return setError('Poné un nombre para el grupo, por ejemplo «Finde largo»')
     if (names.length < 2) return setError('Sumá al menos 2 participantes con su nombre')
     if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError('Hay dos participantes con el mismo nombre. Cambiá uno')
+    setError(null)
     setBusy(true)
-    const snapshot = await store.createGroup({ name: cleanName, participantNames: names })
-    navigate(`/g/${snapshot.group.id}`)
+    try {
+      navigate(`/g/${await store.createGroup({ name: cleanName, participantNames: names })}`)
+    } catch (e) {
+      if (!(e instanceof NoConnectionError)) throw e
+      setBusy(false)
+      setError('Para empezar en este equipo hace falta conexión. Probá de nuevo cuando tengas señal')
+    }
   }
 
   return (

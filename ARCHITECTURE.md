@@ -13,20 +13,22 @@ Playwright. Scripts de `package.json`:
 | `npm run dev` | Servidor de desarrollo de Vite |
 | `npm run build` | `tsc -b` (tipos) y `vite build` (salida en `dist/`) |
 | `npm run preview` | Sirve `dist/` (por defecto en `http://localhost:4173`) |
-| `npm test` | `vitest` (excluye `e2e/`) |
-| `npm run test:e2e` | `playwright test`: compila, levanta `vite preview` en el puerto 4173 y corre los flujos |
+| `npm test` | `vitest` (excluye `e2e/`). Sin emulador, saltea las pruebas de las reglas |
+| `npm run test:e2e` | Levanta el emulador, compila para él, sirve `dist-emulator/` en el puerto 4173, corre los flujos de Playwright y apaga todo |
+| `npm run test:rules` | Las pruebas de `firestore.rules`, con el emulador |
+| `npm run review` | La app contra el emulador en `http://localhost:4173`. Al cerrarla guarda los datos en `.emulator-data/` y la próxima vez los carga |
 
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
-`playwright.config.ts` y `e2e/`. La configuración de Vitest vive en `vite.config.ts`.
+`playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: Firebase y compartir entre equipos (spec 004), ni instalación como app y publicación (spec 005).
+No hay todavía: publicación (parte B de la spec 004), ni instalación como app y Actividad (spec 005).
 
 ## Capas
 
 | Capa | Carpeta | Regla |
 |---|---|---|
 | Cuentas y formularios puros | `src/lib/` | Única que hace cuentas de plata y cantidades (BigInt). Sin React, red ni almacenamiento |
-| Datos | `src/data/` | Única que toca el almacenamiento del navegador. Las pantallas hablan con la interfaz `GroupStore` |
+| Datos | `src/data/` | Única que toca Firebase y el almacenamiento del navegador. Las pantallas hablan con la interfaz `GroupStore` |
 | Pantallas | `src/screens/` | Piden a `src/lib/` lo que muestran y lo que guardan; no calculan |
 | Piezas reutilizables | `src/components/` (`ui/` = shadcn/UI) | Sin lógica de plata |
 
@@ -70,18 +72,50 @@ Reglas de implementación que no se deducen de la firma:
 
 ## Datos — `src/data/`
 
-- `GroupStore.ts`: la interfaz `GroupStore` y `GroupSnapshot` (el grupo con sus participantes, compras,
-  menús, sobrantes resueltos y gastos). Lectura por `getSnapshot(token)` (misma referencia mientras no
-  cambie) y `subscribe`; escrituras asíncronas (`savePurchase`, `saveMenu`, `saveGeneralExpense`,
-  `saveLeftoverResolution`, `addParticipant`, `updateParticipant`, `renameGroup`, `createGroup`) y
-  `remove`/`restore` (marcan `deletedAt`; nunca borran de verdad). También `getMe`/`setMe` (quién sos en
-  cada grupo) y los grupos recientes del equipo.
-- `localGroupStore.ts`: implementación sobre el almacenamiento local del navegador. Claves con la forma
-  de Firestore: `thefarm/groups/{token}` (documento) y `thefarm/groups/{token}/{participants|purchases|menus|general_expenses|leftover_resolutions}`
-  (subcolecciones, un objeto `{ id: documento }`), más `thefarm/me/{token}` y `thefarm/recent`. Escucha el
-  evento `storage` para otras pestañas.
-- `StoreContext.tsx`: `StoreProvider`, `useStore`, `useSnapshot(token)` y `useRecent` (ambos con
-  `useSyncExternalStore`). La spec 004 cambia solo la implementación de `GroupStore`.
+Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de Firebase (C38).
+
+| Archivo | Qué hace |
+|---|---|
+| `GroupStore.ts` | La interfaz, `GroupSnapshot` (el grupo con sus participantes, compras, menús, sobrantes y gastos), `GroupState` y `SaveResult` |
+| `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
+| `firestoreGroupStore.ts` | La implementación: oyentes, escrituras, choque |
+| `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
+| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos) y `lagranja/recent`. Las claves `thefarm/…` no se leen ni se tocan |
+| `same.ts` | Igualdad de contenido entre dos documentos |
+| `StoreContext.tsx`, `openStore.ts` | `StoreProvider`, `useStore`, `useGroupState(token)`, `useRecent`; abrir los datos al arrancar |
+
+- **Forma**: `groups/{token}` y las subcolecciones `participants`, `purchases`, `menus`, `general_expenses` y
+  `leftover_resolutions`. Un oyente por cada una, mientras el grupo está abierto y 1 s más.
+- **Orden**: por `createdAt` e `id`. Los participantes no tienen fecha: su `id` empieza con la hora.
+- **Estados del grupo** (`GroupState.status`): `loading`, `ready`, `missing` (el servidor contestó que no está) y
+  `offline` (nunca se abrió en este equipo y no se llega al servidor; entra solo al volver). `ready` espera a
+  que hablen los seis oyentes, desde el equipo o desde el servidor.
+- **Guardar no espera a internet**: termina cuando el cambio está en la copia del equipo. Si después el
+  servidor lo rechaza, `GroupState.rejected` muestra un aviso.
+- **Sesión**: nada se lee ni se escribe en Firestore antes de tener usuario, porque lo pendiente se guarda
+  por usuario. Si el equipo ya tuvo sesión, alcanza con lo guardado: no necesita internet.
+- **Sin subir**: `GroupState.pending` son los ids con cambios que no llegaron al servidor. Va en la tarjeta de
+  Compras y Menús (`screens/NotUploaded.tsx`); con señal, recién si pasa 1 s.
+- **Sin conexión** (`GroupState.online`): el navegador dice que no hay red, o el servidor lleva 3 s sin confirmar.
+- **Aviso de choque**: `savePurchase`, `saveMenu` y `saveGeneralExpense` reciben el documento tal como se abrió y
+  no guardan si ya no es igual a lo último que conoce el equipo. `screens/forms/useGuardedSave.tsx` muestra «Ver lo
+  nuevo» y «Guardar lo mío».
+- **Borrar y restaurar** cambian solo `deletedAt`.
+
+### Proyecto real y emulador
+
+| Compilación | Salida | Proyecto |
+|---|---|---|
+| `vite`, `npm run build` | `dist/` | El de `VITE_FIREBASE_*` (`.env.local`; nombres en `.env.example`) |
+| `--mode emulator`, `npm run build:emulator` | `dist-emulator/` | Siempre `demo-lagranja` en el emulador (datos `127.0.0.1:8080`, sesiones `:9099`) |
+
+`firebase.json` configura el emulador, que necesita Java 21 o más nuevo.
+
+### Reglas — `firestore.rules`
+
+Con sesión y el token: leer, crear y editar. Nunca listar grupos ni borrar. Validan la forma básica de cada
+documento, sin leer otros. No miran los montos que van adentro de listas. `activity_log` se rechaza hasta la
+spec 005. Publicarlas en el proyecto real es un paso manual.
 
 ## Lógica de apoyo — `src/lib/` (además del motor)
 
@@ -114,12 +148,12 @@ los saldos.
 - **Marca**: el nombre que se ve es «La Granja». `src/assets/logo.webp` (fondo claro) y
   `logo-fondo-oscuro.webp` (letras blancas) salen de los PNG de `docs/design/2026-12-15-logo/`. Inicio elige
   según el tema con `<picture>`; la barra lateral usa siempre el de letras blancas. `public/icon.svg` es el
-  sol con la hoja. El repositorio, `package.json` y las claves `thefarm/…` conservan el nombre viejo.
+  sol con la hoja. El repositorio y `package.json` conservan el nombre viejo.
 
 ## Pantallas — `src/screens/`
 
 Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras` y
-`ajustes`. `GroupLayout` carga el grupo, muestra «¿Quién sos?» si este equipo no sabe quién sos y dibuja la
+`ajustes`. `GroupLayout` abre el grupo (y muestra su estado o el aviso sin conexión), pregunta «¿Quién sos?» si este equipo no lo sabe y dibuja la
 navegación. El corte es 1024 px (`lg:` y `useIsDesktop`): debajo, columna y barra inferior; desde ahí, barra
 lateral fija (logo, nombre del grupo en hasta dos renglones, secciones, Inicio), Compras y Menús con la lista
 a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y Ajustes en dos columnas.
@@ -127,7 +161,7 @@ a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y A
 Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
 abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
 centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
-Papelera: sección de Ajustes. Texto en español rioplatense.
+Papelera y «Compartir grupo» (menú del celular o copiar el enlace): secciones de Ajustes. Texto en español rioplatense.
 
 El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
 
@@ -148,6 +182,9 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `e2e/accesibilidad.spec.ts`: axe en claro y oscuro, a 375 y 1280: `G03` (las seis pantallas de C23), `G06`
   (formularios y paneles) y `G07` («¿Quién sos?» y papelera con cosas).
 - `e2e/seed.ts` carga por la interfaz el grupo de muestra que usan esos dos archivos.
-- Playwright tiene dos proyectos: `celular` (`flujos.spec.ts`) y `computadora` (los otros dos).
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003). `theme-pairs.mjs`
+- `e2e/compartido.spec.ts`: flujos `S01`–`S09` de la spec 004, con dos navegadores, y extras `G12` (claves viejas intactas),
+  `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
+- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
+- Playwright tiene tres proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`) y `compartido`.
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C42 (spec 004, parte A). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca.

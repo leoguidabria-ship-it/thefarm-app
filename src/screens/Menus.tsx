@@ -10,11 +10,13 @@ import { menuDetails } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import type { Menu } from '@/types/domain'
 import { useGroup } from './GroupContext'
+import { NotUploaded } from './NotUploaded'
 import { MenuForm } from './forms/MenuForm'
 import { EmptyDetail } from './Purchases'
+import { menuTitle } from './titles'
 
 export function Menus() {
-  const { data, nameOf } = useGroup()
+  const { data, pending, nameOf } = useGroup()
   const desktop = useIsDesktop()
   const [form, setForm] = useState<{ editing?: Menu } | null>(null)
   const menus = sortMenus(data.menus)
@@ -49,10 +51,7 @@ export function Menus() {
                   className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')}
                 >
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">
-                      {m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}
-                      {m.title ? ` · ${m.title}` : ''}
-                    </span>
+                    <span className="font-semibold">{menuTitle(m)}</span>
                     <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>
                   </span>
                   <span className="block text-sm text-muted-foreground">{d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
@@ -60,6 +59,7 @@ export function Menus() {
                     {m.dinerIds.map(nameOf).join(', ')}
                     {d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
                   </span>
+                  {pending.has(m.id) ? <NotUploaded /> : null}
                 </button>
               )
             })}

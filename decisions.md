@@ -186,3 +186,45 @@
 **Qué se decide**: en `AmountField`, tocar `+`, `−` o `×` escribe el signo con `flushSync` y deja el cursor al final antes de terminar el toque.
 **Por qué**: el cursor volvía en el cuadro siguiente; una tecla en ese hueco caía en otra posición y cambiaba el monto. Hizo fallar F18 al sumar la spec 003 (`21500500+` en vez de `1500+2500`). Venía de la spec 002. `G11` lo verifica.
 **La invalidaría**: que el campo de monto deje de ser un `input` de texto.
+
+## 2026-12-18 · [datos] Las pantallas leen un estado del grupo, con los datos y lo pendiente al lado
+
+**Qué se decide**: `GroupStore.getState(token)` reemplaza a `getSnapshot` y devuelve `status`, `data`, `pending`, `online` y `rejected`. Los guardados con choque devuelven `SaveResult`.
+**Por qué**: las pantallas necesitan distinguir cargando, no existe y sin conexión, y D7 prohíbe meter lo pendiente en los documentos. Se descartó un método por cada cosa: obligaba a sincronizar varias lecturas en cada cambio. `rejected` se suma porque un cambio que el servidor rechaza se deshace solo y, sin aviso, parecería perdido.
+**La invalidaría**: que una pantalla necesite escuchar solo una parte del grupo.
+
+## 2026-12-18 · [datos] El choque se detecta comparando el contenido abierto con el último conocido
+
+**Qué se decide**: al guardar se compara campo por campo el documento tal como se abrió con el último que conoce el equipo. Si difieren, no se guarda y se pregunta. Si el documento quedó en la papelera, «Ver lo nuevo» cierra el formulario.
+**Por qué**: no agrega campos al contrato (D7) y anda sin señal. Se descartó un número de versión, que cambia el contrato, y una transacción, que falla sin señal. Lo que está en la papelera no tiene una pantalla de edición que abrir.
+**La invalidaría**: que haga falta avisar cuando los dos guardan en el mismo instante.
+
+## 2026-12-18 · [datos] Cada escritura se anota en el acto y se repite si quedó a medias
+
+**Qué se decide**: antes de escribir en Firestore, el cambio se anota en `lagranja/outbox/…` y se tacha cuando está en la copia del equipo. Al abrir la app se repite lo que quedó sin tachar.
+**Por qué**: Firestore tarda unos milisegundos en anotar; si la página se cierra o cambia en ese hueco, el cambio se pierde sin aviso. `G07` lo mostró: borra y cambia de página enseguida. Se descartó sumar una espera a la prueba: antes de esta spec el guardado era inmediato y la espera tapaba la diferencia.
+**La invalidaría**: que Firestore ofrezca una escritura local inmediata.
+
+## 2026-12-18 · [datos] El emulador o el proyecto real se eligen al compilar, con una salida para cada uno
+
+**Qué se decide**: `--mode emulator` fija el proyecto `demo-lagranja` y compila a `dist-emulator/`; cualquier otra compilación lee `VITE_FIREBASE_*` y va a `dist/`.
+**Por qué**: una variable de entorno para elegir dejaba que un `.env.local` desviara las pruebas al proyecto real. Con dos salidas, la publicable nunca es la de pruebas. `C39` lo verifica compilando las pruebas con un proyecto real de mentira en el entorno.
+**La invalidaría**: que haga falta un tercer entorno, como uno de prueba en internet.
+
+## 2026-12-18 · [datos] «Sin conexión» también se muestra si el servidor no confirma en 3 segundos
+
+**Qué se decide**: hay aviso si el navegador dice que no hay red o si Firestore lleva 3 s sin confirmar lo que muestra. La marca «Sin subir» aparece en el acto sin conexión y, con conexión, después de 1 s.
+**Por qué**: con wifi sin internet el navegador dice que hay red y el aviso faltaba justo cuando hacía falta. Sin la espera de 1 s, la marca aparecía y desaparecía en cada guardado y hacía saltar la lista.
+**La invalidaría**: que Firestore exponga el estado de su conexión.
+
+## 2026-12-18 · [datos] Los participantes llevan la hora en su id
+
+**Qué se decide**: el `id` de un participante nuevo empieza con la hora en hexadecimal y la lista se ordena por `id`.
+**Por qué**: Firestore no conserva el orden de carga, `Participant` no tiene fecha y el contrato no cambia (D7). Con ids al azar, «¿Quién sos?» mostraba la gente mezclada.
+**La invalidaría**: que `Participant` sume un campo de orden o de fecha.
+
+## 2026-12-18 · [reglas] Las reglas aceptan cinco subcolecciones y miran la forma básica
+
+**Qué se decide**: `firestore.rules` acepta solo las cinco subcolecciones de la spec 004; `activity_log`, que el plan nombra, entra con la spec 005. Exige los campos obligatorios y montos de dígitos, sin leer otros documentos ni mirar dentro de las listas.
+**Por qué**: nada escribe `activity_log` todavía y X07 pide rechazar lo que no está en la lista. Comprobar que el grupo exista costaba una lectura por escritura y solo evita documentos que nadie ve. Las reglas no pueden recorrer listas.
+**La invalidaría**: que la spec 005 sume Actividad, o que un monto inválido dentro de un ítem rompa una pantalla.

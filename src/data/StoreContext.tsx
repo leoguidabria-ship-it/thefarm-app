@@ -1,5 +1,5 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
-import type { GroupSnapshot, GroupStore, RecentGroup } from './GroupStore'
+import type { GroupState, GroupStore, RecentGroup } from './GroupStore'
 
 const StoreContext = createContext<GroupStore | null>(null)
 
@@ -14,11 +14,11 @@ export function useStore(): GroupStore {
 }
 
 /** El grupo, siempre al día: se vuelve a dibujar en cada cambio del store. */
-export function useSnapshot(token: string): GroupSnapshot | null {
+export function useGroupState(token: string): GroupState {
   const store = useStore()
   return useSyncExternalStore(
     (listener) => store.subscribe(token, listener),
-    () => store.getSnapshot(token),
+    () => store.getState(token),
   )
 }
 

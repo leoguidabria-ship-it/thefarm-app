@@ -352,12 +352,13 @@ test('G11 lo que se escribe apenas se toca un signo de la calculadora cae al fin
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
-test('G02 toda petición del navegador va a localhost:4173', async ({ browser }) => {
+test('G02 toda petición del navegador va a la app o al emulador', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } })
   const p = await ctx.newPage()
   const afuera: string[] = []
   p.on('request', (r) => {
-    if (!r.url().startsWith('http://localhost:4173/')) afuera.push(r.url())
+    // La app, el emulador de datos y el de sesiones. Nada más (C26).
+    if (!['http://localhost:4173', 'http://127.0.0.1:8080', 'http://127.0.0.1:9099'].includes(new URL(r.url()).origin)) afuera.push(r.url())
   })
   const url = await seedGroup(p)
   await p.setViewportSize({ width: 1280, height: 800 })
