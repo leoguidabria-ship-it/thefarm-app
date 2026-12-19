@@ -198,8 +198,8 @@ c35() { # Siguen en verde los chequeos anteriores, contra el emulador
   [ "$failed" -eq 0 ] && ok "C35 siguen en verde los chequeos de las specs 001, 002 y 003 (C1-C18 y C20-C34 sin FAIL, contra el emulador)" || ko "C35 siguen en verde los chequeos de las specs 001, 002 y 003"
 }
 c36() { # Los datos se comparten
-  local out; pw_json; out=$(pw_ids $(printf 'S%02d ' $(seq 1 9)) G13 G14 G15); local rc=$?
-  [ $rc -eq 0 ] && ok "C36 pasan los flujos entre dos equipos (9/9 + G13-G15)" || { ko "C36 pasan los flujos entre dos equipos"; ev "$out"; }
+  local out; pw_json; out=$(pw_ids $(printf 'S%02d ' $(seq 1 9)) G13 G14 G15 G16); local rc=$?
+  [ $rc -eq 0 ] && ok "C36 pasan los flujos entre dos equipos (9/9 + G13-G16)" || { ko "C36 pasan los flujos entre dos equipos"; ev "$out"; }
 }
 c37() { # Las reglas protegen los datos
   local out

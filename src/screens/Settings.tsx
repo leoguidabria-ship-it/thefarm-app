@@ -1,5 +1,5 @@
-import { Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Copy, Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
@@ -159,11 +159,32 @@ export function Settings() {
   )
 }
 
-/** El enlace es la llave del grupo (D5): con el menú de compartir del celular o, si no hay, copiándolo. */
+/**
+ * El enlace es la llave del grupo (D5): con el menú de compartir del celular o, si no hay, copiándolo.
+ * El enlace está siempre a la vista, con su botón de copiar al lado.
+ */
 function ShareGroup() {
   const { data, token } = useGroup()
   const [note, setNote] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/g/${token}`
+
+  // La tilde dura un momento y vuelve el ícono de copiar.
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2_000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setNote('Enlace copiado. Pegalo donde quieras compartirlo.')
+    } catch {
+      setNote('No se pudo copiar solo. Mantené apretado el enlace y copialo.')
+    }
+  }
 
   const share = async () => {
     setNote(null)
@@ -175,12 +196,7 @@ function ShareGroup() {
         if (e instanceof DOMException && e.name === 'AbortError') return
       }
     }
-    try {
-      await navigator.clipboard.writeText(url)
-      setNote('Enlace copiado. Pegalo donde quieras compartirlo.')
-    } catch {
-      setNote('No se pudo copiar solo. Copiá este enlace:')
-    }
+    await copy()
   }
 
   return (
@@ -189,14 +205,15 @@ function ShareGroup() {
         <Share2 /> Compartir grupo
       </Button>
       <p className="text-[13px] text-muted-foreground">Quien tenga el enlace puede ver y editar todo el grupo, sin crear cuenta.</p>
-      <div aria-live="polite">
-        {note ? (
-          <div className="space-y-1 rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-            <p className="font-medium">{note}</p>
-            <p className="select-all break-all">{url}</p>
-          </div>
-        ) : null}
+      <div className="flex items-center gap-1 rounded-lg bg-secondary py-1 pl-3 pr-1 text-sm text-secondary-foreground">
+        <p className="min-w-0 flex-1 select-all break-all">{url}</p>
+        <button type="button" aria-label="Copiar enlace" title="Copiar enlace" onClick={copy} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent hover:text-accent-foreground">
+          {copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
+        </button>
       </div>
+      <p aria-live="polite" className="text-sm font-medium">
+        {note}
+      </p>
     </section>
   )
 }

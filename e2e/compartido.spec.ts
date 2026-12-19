@@ -366,3 +366,30 @@ test('G15 accesibilidad de lo nuevo, en claro y oscuro, a 375 y 1280', async ({ 
   await ana.setViewportSize(CELULAR.viewport)
   expect(problemas).toEqual([])
 })
+
+test('G16 el ícono al lado del enlace lo copia, aunque el celular tenga menú de compartir', async () => {
+  await ana.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new Error('no se usa')), configurable: true })
+    return navigator.clipboard.writeText('otra cosa')
+  })
+  for (const width of [375, 1280]) {
+    await ana.setViewportSize({ width, height: 812 })
+    await ir(ana, 'Compras')
+    await ir(ana, 'Ajustes')
+    const compartir = ana.getByRole('region', { name: 'Compartir' })
+    await expect(compartir.getByText(groupUrl)).toBeVisible()
+    await expect(compartir.getByText('Enlace copiado')).toHaveCount(0)
+    const copiar = compartir.getByRole('button', { name: 'Copiar enlace' })
+    const caja = await copiar.boundingBox()
+    expect(Math.min(caja?.width ?? 0, caja?.height ?? 0)).toBeGreaterThanOrEqual(44)
+    await copiar.click()
+    await expect(compartir.getByText('Enlace copiado')).toBeVisible()
+    expect(await ana.evaluate(() => navigator.clipboard.readText())).toBe(groupUrl)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await ana.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      const r = await new AxeBuilder({ page: ana }).analyze()
+      expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+    }
+  }
+  await ana.setViewportSize(CELULAR.viewport)
+})
