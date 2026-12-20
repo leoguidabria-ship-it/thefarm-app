@@ -252,3 +252,34 @@
 **Qué se decide**: `.nvmrc` fija Node 24.22.1 y `packageManager` fija npm 11.17.0. `wrangler` es dependencia de desarrollo.
 **Por qué**: Firebase 13 pide Node 24.12 o más nuevo. Cloudflare trae esa versión de Node, pero npm 10, y el `package-lock.json` se escribe con npm 11. Sin fijarlas, una actualización de Cloudflare cambia la compilación sin aviso.
 **La invalidaría**: que Cloudflare deje de ofrecer esa versión, o que una dependencia pida otra.
+
+## 2026-12-20 · [entrada] El video se baja entero y se reproduce desde la memoria, con 3 segundos de espera
+
+**Qué se decide**: la entrada baja `src/assets/entrada.mp4` completo con `fetch`, arma un `Blob` y lo reproduce con `URL.createObjectURL`. Si no está en 3 s, falla o `play()` se rechaza, va a la bienvenida. Mientras baja se ve solo el azul.
+**Por qué**: Safari pide los videos por partes y no está confirmado que Cloudflare responda así para estos archivos; con el archivo entero en memoria no hay cortes a mitad. Se descartó `<video src>` directo: depende de esa respuesta por partes. Se descartó mostrar el primer cuadro del video como póster: un cuadro con foto en lugar del azul no aporta nada y pesa más.
+**La invalidaría**: que el video pase de unos 2 MB, o que la espera de 3 s deje a muchos teléfonos sin ver la animación (R14).
+
+## 2026-12-20 · [entrada] Lo visto se guarda como fecha, y una fecha de hoy o futura cuenta como vista
+
+**Qué se decide**: `lagranja/entrada` guarda el día (`YYYY-MM-DD`) en que se tocó la flecha. La entrada aparece si no hay fecha válida o si la guardada es anterior a hoy.
+**Por qué**: comparar con «es distinta de hoy» hacía reaparecer la entrada si el reloj del equipo se atrasa, y obligaba a las pruebas a calcular la fecha exacta sin cruzar la medianoche. Con «anterior a hoy», las pruebas guardan la fecha de mañana y no dependen de la hora. Atrasar el reloj oculta la entrada hasta que se alcance la fecha: no rompe nada.
+**La invalidaría**: que haga falta volver a mostrarla a quien atrasó el reloj.
+
+## 2026-12-20 · [pruebas] Las pruebas anteriores parten con la entrada vista, puesto en `playwright.config.ts`
+
+**Qué se decide**: `playwright.config.ts` fija el `storageState` de todos los proyectos con `lagranja/entrada` de mañana; el proyecto `entrada` lo pisa con un navegador vacío. La app no tiene ningún atajo para saltearla.
+**Por qué**: todas las pruebas abren a 375 de ancho en contextos nuevos, y `browser.newContext` y `browser.newPage` heredan la configuración. Se descartó editar cada prueba (cambia F, K, G y S sin cambiar sus pasos, pero en veinte lugares) y se descartó un parámetro en la URL (sería un atajo dentro de la app publicada).
+**La invalidaría**: que Playwright deje de aplicar `storageState` a los contextos que crea la prueba.
+
+## 2026-12-20 · [entrada] La capa de la entrada es modal y la app de atrás va con `inert`
+
+**Qué se decide**: la app se renderiza siempre dentro de un `div` con `inert` mientras la entrada está abierta, y la capa devuelve el foco a su primer botón cuando Tab llega al último. Detrás sigue cargando los datos.
+**Por qué**: `inert` impide tocar, tabular y leer lo de atrás con una sola marca; el `div` es `display: contents` y no cambia el diseño. Montar la app recién al cerrar la entrada retrasaba los datos siete segundos.
+**La invalidaría**: que la app de atrás necesite recibir foco o toques durante la entrada.
+
+## 2026-12-20 · [entrada] Los logos salen de los SVG con `scripts/logos.mjs` y el video vive en `src/assets/`
+
+**Qué se decide**: `logo.webp` y `logo-fondo-oscuro.webp` (996 × 728, sin pérdida, con transparencia) se generan de los SVG de `docs/design/2026-12-19-entrada/` con `node scripts/logos.mjs`. El video es `src/assets/entrada.mp4`; los nombres de los logos no cambian (K09, K10).
+**Por qué**: C24 busca colores literales en todo `src/`, también en un `.svg`, y los SVG los llevan. Reemplazar un solo archivo cambia la animación. C24 pasa a ignorar los archivos binarios (`grep -I`): el video tiene bytes que parecen `#abc`; los colores de un `.svg` siguen contando. Los comentarios y las decisiones anteriores que dicen «spec 005» para Actividad, CSV, instalación y abrir sin señal hablan hoy de la spec 006 (decisión de la spec 005, que no reescribe las viejas).
+**La invalidaría**: que se quiera el logo como vector en la app.
+

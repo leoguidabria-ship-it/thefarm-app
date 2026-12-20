@@ -83,7 +83,7 @@ Después mirá estas tres cosas:
 - ❓ En GitHub, abrí el tilde verde que queda al lado del último cambio **sin haber iniciado sesión**. El repositorio es
   público: fijate que ahí no aparezca la dirección. Si aparece, contalo antes de seguir.
 
-Falta la prueba con dos celulares: las preguntas R5 a R8 de la spec 004.
+Falta la prueba con dos celulares: las preguntas R5 a R8 de la spec 004, y R13 y R14 de la 005 (la animación).
 
 ### Las reglas de Firebase
 
@@ -127,7 +127,7 @@ puede seguir usándola hasta cerrarla.
 |---|---|---|
 | Visitas a la app | Gratis y sin tope (no usa código de servidor) | [Cloudflare][c-assets] |
 | Compilaciones | 3.000 minutos por mes, de a una, 20 minutos como máximo cada una | [Cloudflare][c-builds] |
-| Archivos | 20.000 por versión, 25 MiB cada uno. La app tiene 10 | [Cloudflare][c-limits] |
+| Archivos | 20.000 por versión, 25 MiB cada uno. La app tiene 11 | [Cloudflare][c-limits] |
 | Firestore, lecturas | 50.000 por día | [Firebase][f-quotas] |
 | Firestore, escrituras | 20.000 por día | [Firebase][f-quotas] |
 | Firestore, datos guardados | 1 GiB | [Firebase][f-quotas] |

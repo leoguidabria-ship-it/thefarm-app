@@ -19,7 +19,7 @@ export function Home() {
         <h1>
           <picture>
             <source srcSet={logoOnDark} media="(prefers-color-scheme: dark)" />
-            <img src={logo} alt="La Granja" width={996} height={654} className="h-auto w-44 lg:w-56" />
+            <img src={logo} alt="La Granja, new year weekend" width={996} height={728} className="h-auto w-44 lg:w-56" />
           </picture>
         </h1>
         <p className="text-muted-foreground">Las cuentas del finde: compras, menús y quién le paga a quién.</p>

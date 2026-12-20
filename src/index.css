@@ -46,6 +46,15 @@
   --selected: #113e6b;
   --primary-border: #113e6b;
   --sidebar-ring: #ffffff;
+  /* La entrada (spec 005): azul de la bienvenida y trazos blancos. Igual en claro y en oscuro. */
+  --entrada-1: #264466;
+  --entrada-2: #1f3b5c;
+  --entrada-3: #142f4c;
+  --entrada-4: #0c233c;
+  --entrada-5: #06172c;
+  --entrada-6: #030e1f;
+  --entrada-trazo: #ffffff;
+  --entrada-linea: rgb(255 255 255 / 0.45);
 }
 
 html {
@@ -94,6 +103,15 @@ html {
     --selected: #fbab18;
     --primary-border: #fbab18;
     --sidebar-ring: #ffffff;
+    /* La entrada (spec 005): azul de la bienvenida y trazos blancos. Igual en claro y en oscuro. */
+    --entrada-1: #264466;
+    --entrada-2: #1f3b5c;
+    --entrada-3: #142f4c;
+    --entrada-4: #0c233c;
+    --entrada-5: #06172c;
+    --entrada-6: #030e1f;
+    --entrada-trazo: #ffffff;
+    --entrada-linea: rgb(255 255 255 / 0.45);
   }
 }
 
@@ -185,4 +203,113 @@ html {
       animation-duration: 0s !important;
     }
   }
+}
+
+/*
+ * La entrada (spec 005). Las medidas salen de la bienvenida de 375 × 812 y escalan como el video cuando
+ * llena la pantalla (`object-fit: cover`): `--u` es lo que mide 1 px del video en la pantalla. Así el logo y
+ * el fondo caen donde estaban en el último cuadro, en cualquier tamaño.
+ */
+.entrada {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  container-type: size;
+  overflow: hidden;
+  outline: none;
+  overscroll-behavior: none;
+  --ring: var(--entrada-trazo);
+}
+.entrada-escena {
+  --u: max(calc(100cqw / 750), calc(100cqh / 1624));
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle calc(var(--u) * 880) at 50% 50%,
+    var(--entrada-1) 0%,
+    var(--entrada-2) 38.4%,
+    var(--entrada-3) 55.5%,
+    var(--entrada-4) 72.5%,
+    var(--entrada-5) 89.5%,
+    var(--entrada-6) 100%
+  );
+}
+.entrada-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 632.8);
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+.entrada-boton {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--entrada-linea);
+  border-radius: 50%;
+  background: none;
+  color: var(--entrada-trazo);
+  cursor: pointer;
+}
+.entrada-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.entrada-video[data-listo] {
+  opacity: 1;
+}
+.entrada-saltar {
+  position: absolute;
+  inset: 0;
+  background: none;
+  border: 0;
+  outline-offset: -4px;
+}
+/* Mientras baja el video: solo el azul. Sin logo ni flecha hasta la bienvenida. */
+.entrada:not([data-fase='bienvenida']) .entrada-logo,
+.entrada:not([data-fase='bienvenida']) .entrada-boton {
+  visibility: hidden;
+}
+.entrada-boton[data-animar] {
+  animation: entrada-boton 0.5s 0.3s ease-out both;
+}
+@keyframes entrada-boton {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+/* Celular acostado: sin video; el logo se achica hasta entrar entero junto con el botón. */
+@media (orientation: landscape) {
+  .entrada-boton {
+    bottom: 16px;
+  }
+  .entrada-logo {
+    top: calc((100cqh - 68px) / 2);
+    width: auto;
+    height: min(calc(var(--u) * 462.6), calc(100cqh - 100px));
+  }
+}
+/* El anillo del foco solo se ve después de usar el teclado: el foco que se pone solo en la bienvenida no dibuja nada. */
+.entrada button:focus-visible {
+  outline: none;
+}
+.entrada[data-teclado] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.entrada[data-teclado] .entrada-saltar:focus-visible {
+  outline-offset: -4px;
 }

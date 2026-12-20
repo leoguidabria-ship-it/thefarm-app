@@ -59,7 +59,7 @@ export function GroupLayout() {
       {/* Computadora (desde 1024 px): barra lateral fija con el grupo y las secciones (D2). */}
       <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r-2 bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:flex">
         <div className="px-5 pb-6 pt-6">
-          <img src={logoOnDark} alt="La Granja" width={996} height={654} className="h-auto w-28" />
+          <img src={logoOnDark} alt="La Granja, new year weekend" width={996} height={728} className="h-auto w-40" />
           {/* «Finde en la chacra» entra en un renglón (K10); uno más largo ocupa dos y se corta. */}
           <h1 title={data.group.name} className="mt-4 line-clamp-2 text-[17px] font-bold leading-snug wrap-anywhere">
             {data.group.name}
