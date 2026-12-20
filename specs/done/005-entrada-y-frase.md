@@ -237,6 +237,7 @@ PASS C55 ARCHITECTURE.md describe lo nuevo
 50 pasan · 0 fallan
 ```
 
+- Corrección antes de Gate 2: al llegar a la bienvenida por cualquier camino el foco queda en «Ingresar» sin Tab, sin anillo hasta usar el teclado (W11 lo mira; falló con el código anterior).
 - C48: W01–W11 en `e2e/entrada.spec.ts`. C49: `G17` en `e2e/computadora.spec.ts`. C50: `G18` en `e2e/entrada.spec.ts`. C51–C53: `node evals/entrada-video.mjs`. C54: `docs/entrada.md`. C55: `ARCHITECTURE.md`.
 - C52: la medición se hace de dos maneras y vale la peor (por cuadro y por vaivén de cada celda); da 2,5 destellos en el peor segundo, por debajo de 3.
 - Capturas a 375 × 812, 360 × 640, 412 × 915 y 812 × 375, del paso del video a la bienvenida, de Inicio y de la barra lateral, en claro y en oscuro: diferencia con `bienvenida.png` de 1,06 de 255 en promedio, con el 0,98 % de los píxeles a más de 24 de diferencia (el texto suavizado).
