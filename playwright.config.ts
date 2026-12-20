@@ -1,9 +1,16 @@
 import { defineConfig } from '@playwright/test'
 
+// La entrada (spec 005) tapa la app en el celular la primera vez del día. Las pruebas que ya existen
+// arrancan con la entrada vista, y esto es lo único que lo hace: un solo lugar, solo en las pruebas.
+// Se guarda la fecha de MAÑANA: la app trata una fecha de hoy o futura como vista, y así la medianoche
+// a mitad de una corrida no la hace reaparecer. Las pruebas W, que miran la entrada, parten de cero.
+const manana = new Date(Date.now() + 24 * 3600 * 1000)
+const ENTRADA_VISTA = [manana.getFullYear(), String(manana.getMonth() + 1).padStart(2, '0'), String(manana.getDate()).padStart(2, '0')].join('-')
+
 // Los flujos corren contra la app compilada para el emulador, que tiene que estar prendido: usar
 // `npm run test:e2e`, que lo levanta y lo apaga. El proyecto «celular» es el de la spec 002 (375 × 812,
 // sin cambios); «computadora» suma los flujos K y la revisión de accesibilidad de la spec 003;
-// «compartido», los flujos S entre dos equipos de la spec 004.
+// «compartido», los flujos S entre dos equipos de la spec 004; «entrada», los flujos W de la spec 005.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
@@ -14,11 +21,13 @@ export default defineConfig({
     viewport: { width: 375, height: 812 },
     browserName: 'chromium',
     locale: 'es-AR',
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'lagranja/entrada', value: ENTRADA_VISTA }] }] },
   },
   projects: [
     { name: 'celular', testMatch: 'flujos.spec.ts' },
     { name: 'computadora', testMatch: ['computadora.spec.ts', 'accesibilidad.spec.ts'], use: { viewport: { width: 1280, height: 800 } } },
     { name: 'compartido', testMatch: 'compartido.spec.ts' },
+    { name: 'entrada', testMatch: 'entrada.spec.ts', use: { storageState: { cookies: [], origins: [] } } },
   ],
   webServer: {
     command: 'npm run build:emulator && npx vite preview --outDir dist-emulator --port 4173 --strictPort',

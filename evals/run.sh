@@ -143,7 +143,7 @@ c23() { # Sin problemas de accesibilidad serios (axe, 6 pantallas x 2 tamaños x
   [ $rc -eq 0 ] && ok "C23 sin violaciones serias de accesibilidad ($out)" || { ko "C23 sin violaciones serias de accesibilidad"; ev "$out"; }
 }
 c24() { # Los colores salen de un solo lugar
-  local out; out=$(grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(|-\[#|-\[rgb|-\[oklch" src | grep -v "^src/index.css:")
+  local out; out=$(grep -rInE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(|-\[#|-\[rgb|-\[oklch" src | grep -v "^src/index.css:")
   [ -z "$out" ] && ok "C24 los colores salen de un solo lugar (src/index.css)" || { ko "C24 los colores salen de un solo lugar"; ev "$out"; }
 }
 c25() { # Cada color tiene su versión oscura
@@ -236,6 +236,46 @@ c42() { # ARCHITECTURE.md describe lo nuevo
 }
 
 c35; c36; c37; c38; c39; c40; c41; c42
+
+# --- Spec 005 · la entrada con las Sierras y la frase del logo -----------------------------------
+
+c47() { # Siguen en verde todos los chequeos anteriores
+  [ "$failed" -eq 0 ] && ok "C47 siguen en verde todos los chequeos anteriores (sin FAIL)" || ko "C47 siguen en verde todos los chequeos anteriores"
+}
+c48() { # La entrada aparece cuando corresponde y deja pasar
+  local out; pw_json; out=$(pw_ids $(printf 'W%02d ' $(seq 1 11))); local rc=$?
+  [ $rc -eq 0 ] && ok "C48 la entrada aparece cuando corresponde y deja pasar (W01-W11: $out)" || { ko "C48 la entrada aparece cuando corresponde y deja pasar"; ev "$out"; }
+}
+c49() { # El logo lleva la frase
+  local out; pw_json; out=$(pw_ids G17); local rc=$?
+  [ $rc -eq 0 ] && ok "C49 el logo lleva la frase (G17: proporción 996 × 728 y texto alternativo)" || { ko "C49 el logo lleva la frase"; ev "$out"; }
+}
+c50() { # El logo no salta del video a la bienvenida
+  local out; pw_json; out=$(pw_ids G18); local rc=$?
+  [ $rc -eq 0 ] && ok "C50 el logo no salta del video a la bienvenida (G18 a 360 × 640, 375 × 812 y 412 × 915)" || { ko "C50 el logo no salta del video a la bienvenida"; ev "$out"; }
+}
+video_check() { # video_check <c51|c52|c53> <texto>: corre ese chequeo de evals/entrada-video.mjs
+  local id="$1" out rc; out=$(node evals/entrada-video.mjs "$id" 2>&1); rc=$?
+  local upper; upper=$(printf '%s' "$id" | tr 'a-z' 'A-Z')
+  if [ $rc -eq 0 ]; then ok "$upper $2 ($(printf '%s' "$out" | head -1 | cut -d' ' -f3-))"; else ko "$upper $2"; ev "$out"; fi
+}
+c51() { video_check c51 "el video es liviano y tiene el formato pactado"; }
+c52() { video_check c52 "el video no pasa el límite de destellos"; }
+c53() { video_check c53 "no hay rojo en el video"; }
+c54() { # Está escrito cómo se cambian las fotos
+  local w missing=""
+  [ -f docs/entrada.md ] || { ko "C54 está escrito cómo se cambian las fotos (falta docs/entrada.md)"; return; }
+  for w in "src/assets/entrada.mp4" "C50" "C51" "C52" "C53" "node evals/entrada-video.mjs"; do grep -qF -- "$w" docs/entrada.md || missing="$missing «$w»"; done
+  [ -z "$missing" ] && ok "C54 está escrito cómo se cambian las fotos (docs/entrada.md)" || { ko "C54 está escrito cómo se cambian las fotos"; ev "falta:$missing"; }
+}
+c55() { # ARCHITECTURE.md describe lo nuevo
+  local w missing="" viejo
+  for w in "La entrada" "bienvenida" "lagranja/entrada" "new year weekend" "spec 006"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  viejo=$(grep -n "spec 005" ARCHITECTURE.md)
+  { [ -z "$missing" ] && [ -z "$viejo" ]; } && ok "C55 ARCHITECTURE.md describe lo nuevo" || { ko "C55 ARCHITECTURE.md describe lo nuevo"; ev "falta:$missing ${viejo:+todavía dice spec 005: $viejo}"; }
+}
+
+c47; c48; c49; c50; c51; c52; c53; c54; c55
 rm -f evals/playwright.json
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
