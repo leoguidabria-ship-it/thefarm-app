@@ -7,7 +7,7 @@ depends_on: [002, 003]
 
 Con esta spec, todos los del grupo ven y cargan lo mismo desde su propio celular, sin crear cuenta: alcanza con el enlace. Lo que uno carga le aparece a los demás al instante, y lo que se carga sin señal se sube solo cuando vuelve. Al final, la app queda publicada en internet.
 
-**Avance:** la parte A pasó Gate 2 el 2026-12-19, con los cuatro «sí» de Leo (R1–R4) sobre su proyecto real. Leo sumó un pedido: el ícono para copiar el enlace (G16). La parte B está preparada, con C43–C45 en verde en esta máquina (2026-12-19). Faltan publicar, correr C43–C45 contra lo publicado y C46.
+**Avance:** la parte A pasó Gate 2 el 2026-12-19, con los cuatro «sí» de Leo (R1–R4) sobre su proyecto real. Leo sumó un pedido: el ícono para copiar el enlace (G16). La parte B está preparada y se sumó a `main` el 2026-12-20, con el «sí» de Leo y 54 chequeos en verde. Leo confirmó que puede usar el logo. Faltan publicar, correr C43–C45 contra lo publicado y C46.
 
 **Tipo:** `feature` · **Flujo:** `requirements-first`, en dos partes. La A es el código y termina en Gate 2. La B es la publicación y arranca con un «sí» aparte de Leo.
 

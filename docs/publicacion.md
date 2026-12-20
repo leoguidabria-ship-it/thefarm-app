@@ -20,7 +20,7 @@ la de pruebas o si la rama no es `main`.
 
 ## Antes de conectar
 
-1. Confirmá que podés usar el logo.
+1. El logo se puede usar: Leo lo confirmó el 2026-12-20.
 2. Corré `npm run check:rules` (abajo, «Las reglas de Firebase») y fijate que pase.
 3. Tené a mano tu `.env.local`: de ahí salen los cuatro valores.
 
