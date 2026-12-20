@@ -242,4 +242,5 @@ PASS C55 ARCHITECTURE.md describe lo nuevo
 - C52: la medición se hace de dos maneras y vale la peor (por cuadro y por vaivén de cada celda); da 2,5 destellos en el peor segundo, por debajo de 3.
 - Capturas a 375 × 812, 360 × 640, 412 × 915 y 812 × 375, del paso del video a la bienvenida, de Inicio y de la barra lateral, en claro y en oscuro: diferencia con `bienvenida.png` de 1,06 de 255 en promedio, con el 0,98 % de los píxeles a más de 24 de diferencia (el texto suavizado).
 - Decisiones delegadas: `decisions.md`, entradas del 2026-12-20 con la etiqueta `[entrada]` y `[pruebas]`.
-- Pendiente de Leo: R9–R12 (Gate 2) y R13–R14 (celulares reales, con la app publicada).
+- **R9–R12:** Leo dio el «sí» a sumar la rama el 2026-12-20 (Gate 2). 50 chequeos en verde sobre `main`.
+- Pendiente de Leo: R13–R14 (celulares reales, con la app publicada).
