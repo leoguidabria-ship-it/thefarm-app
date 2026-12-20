@@ -12,3 +12,4 @@ evals/vitest.json
 evals/playwright.json
 test-results
 playwright-report
+.wrangler

@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "test:rules": "firebase emulators:exec --project demo-lagranja \"vitest run rules-test\"",
     "test:e2e": "firebase emulators:exec --project demo-lagranja \"playwright test\"",
-    "review": "npm run build:emulator && firebase emulators:exec --project demo-lagranja --import=.emulator-data --export-on-exit=.emulator-data \"vite preview --outDir dist-emulator --port 4173 --strictPort\""
+    "review": "npm run build:emulator && firebase emulators:exec --project demo-lagranja --import=.emulator-data --export-on-exit=.emulator-data \"vite preview --outDir dist-emulator --port 4173 --strictPort\"",
+    "deploy": "node scripts/check-publishable.mjs && wrangler deploy",
+    "check:rules": "node evals/published-rules.mjs --real"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -38,6 +40,8 @@
     "firebase-tools": "^16.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
-  }
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "packageManager": "npm@11.17.0"
 }
