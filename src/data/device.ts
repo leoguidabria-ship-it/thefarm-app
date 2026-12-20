@@ -1,12 +1,31 @@
 // Lo que es de este equipo y no se comparte: quién sos en cada grupo y los grupos recientes.
 //   lagranja/me/{token}     quién sos en ese grupo
 //   lagranja/recent         grupos recientes del equipo
+//   lagranja/entrada        el último día en que se tocó la flecha de la bienvenida (spec 005)
 // Las claves `thefarm/…` son de antes de compartir los datos: no se leen ni se tocan (spec 004, D2).
 import type { RecentGroup } from './GroupStore'
 
 const RECENT_KEY = 'lagranja/recent'
 const ME_PREFIX = 'lagranja/me/'
 const MAX_RECENT = 20
+const ENTRY_KEY = 'lagranja/entrada'
+
+/** El último día (`YYYY-MM-DD`) en que se entró por la bienvenida, o null. */
+export function readEntryDay(): string | null {
+  try {
+    return window.localStorage.getItem(ENTRY_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function writeEntryDay(day: string) {
+  try {
+    window.localStorage.setItem(ENTRY_KEY, day)
+  } catch {
+    // Sin almacenamiento (navegación privada): la entrada vuelve a aparecer, nada más.
+  }
+}
 
 export function createDevice(onMeChanged: (token: string) => void) {
   const listeners = new Set<() => void>()

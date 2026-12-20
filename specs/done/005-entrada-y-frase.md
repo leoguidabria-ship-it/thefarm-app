@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 depends_on: [003, 004]
 ---
 
@@ -178,3 +178,68 @@ Si aparece gente en las fotos: el repositorio y la app publicada son públicos. 
 | Un botón para volver a ver la animación | Que alguien del grupo lo pida |
 | Ver la animación sin señal | La spec 006. Hasta entonces, sin señal y con la app ya cargada se ve la bienvenida directo |
 | Actualizar las pantallas de Figma cuando cambie la app | Que Leo lo pida |
+
+## Evidencia de implementación (2026-12-20)
+
+Salida de `bash evals/run.sh` sobre la rama `spec-005-entrada`:
+
+```
+PASS C1 el proyecto compila
+PASS C2 los tipos no tienen errores
+PASS C3 todas las pruebas pasan
+PASS C4 los 22 casos de aceptación pasan (22/22)
+PASS C5 el motor no depende de Firebase, React ni la red
+PASS C6 el motor no usa punto flotante
+PASS C7 el contrato está completo
+PASS C8 CLAUDE.md tiene las reglas (4 líneas)
+PASS C9 npm test existe
+PASS C10 .env.local está ignorado
+PASS C11 siguen en verde los chequeos de la spec 001 (C1-C10 sin FAIL)
+PASS C12 pasan las 14 pruebas unitarias nuevas (14/14)
+PASS C13 pasan los 24 flujos en pantalla de celular (24/24 + G01)
+PASS C14 solo src/data/ toca el almacenamiento del navegador
+PASS C15 las pantallas no hacen cuentas de plata
+PASS C16 la plata no usa punto flotante
+PASS C17 el contrato cambió solo en la línea de D8
+PASS C18 ARCHITECTURE.md describe lo nuevo
+PASS C20 ningún campo usa texto de ejemplo adentro
+PASS C21 siguen en verde los chequeos de las specs 001 y 002 (C1-C18 y C20 sin FAIL)
+PASS C22 pasan los flujos de computadora (10/10)
+PASS C23 sin violaciones serias de accesibilidad (4 corridas de 6 pantallas, 24 combinaciones)
+PASS C24 los colores salen de un solo lugar (src/index.css)
+PASS C25 cada color tiene su versión oscura (1 bloques, 39 variables cada uno)
+PASS C26 la app no pide nada fuera de ella y de Firebase (G02 y dist/ sin Google Fonts ni apis.google.com)
+PASS C27 quedó la evidencia de la elección (docs/design/2026-12-14-propuestas/index.html, 36 capturas)
+PASS C28 solo queda la dirección elegida
+PASS C29 hay ícono (public/icon.svg enlazado en index.html)
+PASS C30 Vitest ignora .worktrees/
+PASS C31 ARCHITECTURE.md describe lo nuevo
+PASS C32 el nombre que se ve es «La Granja»
+PASS C33 el logo corresponde a cada fondo (K09 y K10)
+PASS C34 lo que se toca se distingue del fondo (18 pares, el más bajo 5.5:1)
+PASS C35 siguen en verde los chequeos de las specs 001, 002 y 003 (C1-C18 y C20-C34 sin FAIL, contra el emulador)
+PASS C36 pasan los flujos entre dos equipos (9/9 + G13-G16)
+PASS C37 las reglas protegen los datos (8/8)
+PASS C38 Firebase se usa solo en src/data/
+PASS C39 las pruebas usan un proyecto demo- y dist/ no nombra al emulador
+PASS C40 no se sube configuración
+PASS C41 lo guardado con las claves viejas no se toca (G12)
+PASS C42 ARCHITECTURE.md describe lo nuevo
+PASS C47 siguen en verde todos los chequeos anteriores (sin FAIL)
+PASS C48 la entrada aparece cuando corresponde y deja pasar (W01-W11: 11/11)
+PASS C49 el logo lleva la frase (G17: proporción 996 × 728 y texto alternativo)
+PASS C50 el logo no salta del video a la bienvenida (G18 a 360 × 640, 375 × 812 y 412 × 915)
+PASS C51 el video es liviano y tiene el formato pactado (1809396 bytes, h264, 750×1624, 6.667 s, sin sonido)
+PASS C52 el video no pasa el límite de destellos (2.5 destellos en el peor segundo (por cuadro: 2.5 desde 3.58 s; por vaivén: 2 desde 1.42 s))
+PASS C53 no hay rojo en el video (rojo pleno: 0.01 % en el peor de 160 cuadros)
+PASS C54 está escrito cómo se cambian las fotos (docs/entrada.md)
+PASS C55 ARCHITECTURE.md describe lo nuevo
+50 pasan · 0 fallan
+```
+
+- Corrección antes de Gate 2: al llegar a la bienvenida por cualquier camino el foco queda en «Ingresar» sin Tab, sin anillo hasta usar el teclado (W11 lo mira; falló con el código anterior).
+- C48: W01–W11 en `e2e/entrada.spec.ts`. C49: `G17` en `e2e/computadora.spec.ts`. C50: `G18` en `e2e/entrada.spec.ts`. C51–C53: `node evals/entrada-video.mjs`. C54: `docs/entrada.md`. C55: `ARCHITECTURE.md`.
+- C52: la medición se hace de dos maneras y vale la peor (por cuadro y por vaivén de cada celda); da 2,5 destellos en el peor segundo, por debajo de 3.
+- Capturas a 375 × 812, 360 × 640, 412 × 915 y 812 × 375, del paso del video a la bienvenida, de Inicio y de la barra lateral, en claro y en oscuro: diferencia con `bienvenida.png` de 1,06 de 255 en promedio, con el 0,98 % de los píxeles a más de 24 de diferencia (el texto suavizado).
+- Decisiones delegadas: `decisions.md`, entradas del 2026-12-20 con la etiqueta `[entrada]` y `[pruebas]`.
+- Pendiente de Leo: R9–R12 (Gate 2) y R13–R14 (celulares reales, con la app publicada).

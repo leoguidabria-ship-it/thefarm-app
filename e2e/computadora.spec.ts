@@ -372,3 +372,29 @@ test('G02 toda petición del navegador va a la app o al emulador', async ({ brow
   expect(afuera).toEqual([])
   await ctx.close()
 })
+
+test('G17 el logo lleva la frase: proporción 996 × 728 y texto alternativo «La Granja, new year weekend»', async () => {
+  const frase = (p: Page) => p.getByRole('img', { name: 'La Granja, new year weekend', exact: true })
+  const proporcion = (logo: ReturnType<typeof frase>) =>
+    logo.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth / el.naturalHeight : 0))
+  for (const [width, height] of [
+    [375, 812],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const esquema of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: esquema })
+      await page.goto('/')
+      const logo = frase(page)
+      await expect(logo).toBeVisible()
+      await expect.poll(() => proporcion(logo)).toBeGreaterThan(0)
+      expect(Math.abs((await proporcion(logo)) / (996 / 728) - 1), `${esquema} ${width}`).toBeLessThanOrEqual(0.01)
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(groupUrl)
+  await expect(page.getByTestId('sidebar').getByRole('img', { name: 'La Granja, new year weekend', exact: true })).toBeVisible()
+  await expect.poll(() => proporcion(page.getByTestId('sidebar').getByRole('img'))).toBeGreaterThan(0)
+  expect(Math.abs((await proporcion(page.getByTestId('sidebar').getByRole('img'))) / (996 / 728) - 1)).toBeLessThanOrEqual(0.01)
+})
