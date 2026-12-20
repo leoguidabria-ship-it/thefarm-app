@@ -302,3 +302,14 @@ html {
     height: min(calc(var(--u) * 462.6), calc(100cqh - 100px));
   }
 }
+/* El anillo del foco solo se ve después de usar el teclado: el foco que se pone solo en la bienvenida no dibuja nada. */
+.entrada button:focus-visible {
+  outline: none;
+}
+.entrada[data-teclado] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.entrada[data-teclado] .entrada-saltar:focus-visible {
+  outline-offset: -4px;
+}

@@ -237,44 +237,82 @@ test('W10 la bienvenida a 360 × 640, 375 × 812 y 412 × 915: logo centrado, lo
   }
 })
 
-test('W11 teclado y lector de pantalla: el foco va a «Ingresar», Enter entra, la animación se saltea, Tab no llega a la app', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: CELULAR })
-  const p = await ctx.newPage()
+test('W11 teclado y lector de pantalla: el foco queda en «Ingresar» sin Tab, Enter entra, la animación se saltea, Tab no llega a la app', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const anillo = (p: Page) => entrar(p).evaluate((el) => ({ estilo: getComputedStyle(el).outlineStyle, ancho: getComputedStyle(el).outlineWidth }))
 
-  // Con la animación en marcha: Tab llega al botón de saltar, Enter pasa a la bienvenida y el foco queda en la flecha.
-  await p.goto('/')
-  await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
-  await p.keyboard.press('Tab')
-  await expect(p.getByRole('button', { name: 'Saltar la animación' })).toBeFocused()
-  await p.keyboard.press('Enter')
-  await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida')
-  await expect(entrar(p)).toBeFocused()
-  await ctx.close()
-
-  // La bienvenida directo: el primer Tab llega a la flecha, y Tab nunca sale de la capa.
+  // La bienvenida directo: el foco ya está en la flecha, sin anillo hasta que se usa el teclado.
   const ctx2 = await browser.newContext({ viewport: CELULAR, reducedMotion: 'reduce' })
   const q = await ctx2.newPage()
   await q.goto('/')
   await expect(q.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida')
-  await q.keyboard.press('Tab')
   await expect(entrar(q)).toBeFocused()
+  expect((await anillo(q)).estilo, 'anillo sin haber usado el teclado').toBe('none')
   const caja = (await entrar(q).boundingBox())!
   expect(Math.min(caja.width, caja.height)).toBeGreaterThanOrEqual(44)
+  await q.keyboard.press('Tab')
+  await expect(entrar(q)).toBeFocused()
+  expect(await anillo(q), 'anillo después de un Tab').toEqual({ estilo: 'solid', ancho: '2px' })
   for (let i = 0; i < 6; i++) {
-    await q.keyboard.press('Tab')
+    await q.keyboard.press(i % 2 ? 'Shift+Tab' : 'Tab')
     expect(await q.evaluate(() => document.activeElement?.closest('.entrada') !== null), `Tab ${i + 1}`).toBe(true)
   }
-  const dialogo = await q.getByRole('dialog', { name: 'Bienvenida a La Granja' }).getAttribute('aria-modal')
-  expect(dialogo).toBe('true')
+  expect(await q.getByRole('dialog', { name: 'Bienvenida a La Granja' }).getAttribute('aria-modal')).toBe('true')
   expect(await q.evaluate(() => document.querySelector('#root > div.contents')?.hasAttribute('inert'))).toBe(true)
   const r = await new AxeBuilder({ page: q }).analyze()
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
-  await q.keyboard.press('Shift+Tab')
-  await expect(entrar(q)).toBeFocused()
   await q.keyboard.press('Enter')
   await expect(inicio(q)).toBeVisible()
   await expect(q.getByTestId('entrada')).toHaveCount(0)
   await ctx2.close()
+
+  // Saltear con un toque: la flecha queda con el foco, sin anillo, y ese toque no entra.
+  const ctx3 = await browser.newContext({ viewport: CELULAR })
+  const t = await ctx3.newPage()
+  await t.goto('/')
+  await expect(t.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
+  await t.mouse.click(187, 400)
+  await expect(t.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida')
+  await expect(entrar(t)).toBeFocused()
+  expect((await anillo(t)).estilo).toBe('none')
+  await t.keyboard.press('Enter')
+  await expect(inicio(t)).toBeVisible()
+  await ctx3.close()
+
+  // Con teclado: Enter en «Saltar la animación» pasa a la bienvenida, aunque se deje apretado, y no entra.
+  const ctx = await browser.newContext({ viewport: CELULAR })
+  const p = await ctx.newPage()
+  await p.goto('/')
+  await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
+  await p.keyboard.press('Tab')
+  await expect(p.getByRole('button', { name: 'Saltar la animación' })).toBeFocused()
+  await p.keyboard.down('Enter')
+  await p.keyboard.down('Enter') // repetición de tecla
+  await p.keyboard.down('Enter')
+  await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida')
+  await expect(entrar(p)).toBeFocused()
+  await p.waitForTimeout(300)
+  await expect(p.getByTestId('entrada')).toBeVisible()
+  await p.keyboard.up('Enter')
+  await p.waitForTimeout(200)
+  await expect(p.getByTestId('entrada')).toBeVisible()
+  await p.keyboard.press('Enter')
+  await expect(inicio(p)).toBeVisible()
+  await ctx.close()
+
+  // El video termina solo con el foco en «Saltar la animación»: el foco pasa a la flecha.
+  const ctx4 = await browser.newContext({ viewport: CELULAR })
+  const u = await ctx4.newPage()
+  await u.goto('/')
+  await expect(u.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
+  await u.keyboard.press('Tab')
+  await expect(u.getByRole('button', { name: 'Saltar la animación' })).toBeFocused()
+  await expect(u.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida', { timeout: 12_000 })
+  await expect(entrar(u)).toBeFocused()
+  expect((await anillo(u)).estilo, 'ya se usó el teclado').toBe('solid')
+  await u.keyboard.press('Enter')
+  await expect(inicio(u)).toBeVisible()
+  await ctx4.close()
 })
 
 /** Rectángulo de las letras blancas (los tres canales por encima de 225) en una captura, solo por encima de `hasta` px. */

@@ -157,7 +157,7 @@ Una capa por encima de la app (`role="dialog"`, `aria-modal`) con dos momentos: 
 - **Cuándo**: `planDeEntrada` (`src/lib/entrada.ts`, pura) decide una sola vez, al abrir: `ninguna` (computadora, desde 1024 px, o ya vista hoy), `bienvenida` (celular acostado, «reducir movimiento» o ahorro de datos) o `video`. «Vista» es tocar la flecha, que guarda la fecha en `lagranja/entrada`; una fecha de hoy o futura cuenta como vista. Nunca se vuelve a decidir con la app abierta.
 - **El video**: se baja entero con `fetch` (3 s como máximo), se reproduce desde la memoria (`Blob` + `URL.createObjectURL`), sin sonido. Un toque, el final, un error, `play()` rechazado o pasar los 3 s llevan a la bienvenida. Mientras baja se ve solo el azul.
 - **Medidas**: en `src/index.css` (`.entrada`), todas en `--u`, lo que mide 1 px del video con `object-fit: cover`, para que el logo no salte entre el último cuadro y la bienvenida. Los colores son `--entrada-*`.
-- **Teclado**: Tab da la vuelta dentro de la capa. Durante la animación hay un botón «Saltar la animación» que ocupa la pantalla.
+- **Teclado**: Tab da la vuelta dentro de la capa. Durante la animación hay un botón «Saltar la animación» que ocupa la pantalla. Al llegar a la bienvenida, por cualquier camino, el foco queda en «Ingresar»; el anillo del foco solo se dibuja después de la primera tecla (`data-teclado` en la capa). Un Enter repetido sobre la flecha no entra.
 - **Cambiar las fotos**: `docs/entrada.md`.
 
 ## Pantallas — `src/screens/`

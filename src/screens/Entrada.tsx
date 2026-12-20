@@ -31,22 +31,25 @@ export function Entrada({ children }: { children: ReactNode }) {
   const [plan] = useState(planAlAbrir)
   const [fase, setFase] = useState<Fase>(plan === 'ninguna' ? 'cerrada' : plan === 'video' ? 'cargando' : 'bienvenida')
   const capa = useRef<HTMLDivElement>(null)
-  const saltar = useRef<HTMLButtonElement>(null)
   const entrar = useRef<HTMLButtonElement>(null)
   const abierta = fase !== 'cerrada'
 
   const irALaBienvenida = () => setFase((actual) => (actual === 'cargando' || actual === 'video' ? 'bienvenida' : actual))
 
-  // Al abrir, el foco queda en la capa; el primer Tab llega al botón de saltar o a la flecha.
+  // Mientras carga el video, el foco queda en la capa (el primer Tab llega al botón de saltar). Cada vez que se llega a
+  // la bienvenida, el foco queda en la flecha. El anillo del foco solo se dibuja después de usar el teclado (`.entrada`).
   useEffect(() => {
-    if (abierta) capa.current?.focus()
-    // Solo al montar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (fase === 'bienvenida') entrar.current?.focus()
+    else if (fase === 'cargando') capa.current?.focus()
+  }, [fase])
 
   // La capa es modal: Tab da la vuelta adentro y no sale al navegador ni a la app de atrás.
   const darLaVuelta = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab') return
+    if (e.key !== 'Tab') {
+      e.currentTarget.dataset.teclado = ''
+      return
+    }
+    e.currentTarget.dataset.teclado = ''
     const botones = Array.from(e.currentTarget.querySelectorAll('button')).filter((b) => getComputedStyle(b).visibility !== 'hidden')
     const primero = botones[0]
     const ultimo = botones[botones.length - 1]
@@ -74,6 +77,10 @@ export function Entrada({ children }: { children: ReactNode }) {
               aria-label="Ingresar"
               data-animar={plan === 'video' || undefined}
               className="entrada-boton"
+              // Un Enter dejado apretado en «Saltar la animación» sigue repitiéndose sobre la flecha: no entra.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.repeat) e.preventDefault()
+              }}
               onClick={() => {
                 writeEntryDay(todayISO())
                 setFase('cerrada')
@@ -83,16 +90,10 @@ export function Entrada({ children }: { children: ReactNode }) {
             </button>
             {(fase === 'cargando' || fase === 'video') && (
               <button
-                ref={saltar}
                 type="button"
                 aria-label="Saltar la animación"
                 className="entrada-saltar"
-                onClick={() => {
-                  // Con teclado, el foco pasa a la flecha; con un toque no hace falta.
-                  const conTeclado = document.activeElement === saltar.current && saltar.current?.matches(':focus-visible')
-                  irALaBienvenida()
-                  if (conTeclado) requestAnimationFrame(() => entrar.current?.focus())
-                }}
+                onClick={irALaBienvenida}
               />
             )}
           </div>
