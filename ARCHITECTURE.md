@@ -21,7 +21,7 @@ Playwright. Scripts de `package.json`:
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
 `playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: publicación (parte B de la spec 004), ni instalación como app y Actividad (spec 005).
+No hay todavía: publicación (parte B de la spec 004), ni instalación como app y Actividad (spec 006).
 
 ## Capas
 
@@ -80,7 +80,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras, choque |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
-| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos) y `lagranja/recent`. Las claves `thefarm/…` no se leen ni se tocan |
+| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida). Las claves `thefarm/…` no se leen ni se tocan |
 | `same.ts` | Igualdad de contenido entre dos documentos |
 | `StoreContext.tsx`, `openStore.ts` | `StoreProvider`, `useStore`, `useGroupState(token)`, `useRecent`; abrir los datos al arrancar |
 
@@ -115,7 +115,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 
 Con sesión y el token: leer, crear y editar. Nunca listar grupos ni borrar. Validan la forma básica de cada
 documento, sin leer otros. No miran los montos que van adentro de listas. `activity_log` se rechaza hasta la
-spec 005. Publicarlas en el proyecto real es un paso manual.
+spec 006. Publicarlas en el proyecto real es un paso manual.
 
 ## Lógica de apoyo — `src/lib/` (además del motor)
 
@@ -145,10 +145,20 @@ los saldos.
   principal y de la opción elegida; `--selected`, el contorno del ticket o menú abierto; `--positive`, la
   plata a favor; `--sidebar-ring`, el foco dentro de la barra lateral.
 - **Foco del teclado**: una sola regla `:focus-visible` que usa `--ring`. La barra lateral redefine `--ring`.
-- **Marca**: el nombre que se ve es «La Granja». `src/assets/logo.webp` (fondo claro) y
-  `logo-fondo-oscuro.webp` (letras blancas) salen de los PNG de `docs/design/2026-12-15-logo/`. Inicio elige
-  según el tema con `<picture>`; la barra lateral usa siempre el de letras blancas. `public/icon.svg` es el
+- **Marca**: el nombre que se ve es «La Granja», con la frase «new year weekend» (texto alternativo «La Granja, new year weekend»). `src/assets/logo.webp` (fondo claro) y
+  `logo-fondo-oscuro.webp` (letras blancas) miden 996 × 728 y salen de `docs/design/2026-12-19-entrada/logo-A-claro.svg` y `logo-A-oscuro.svg` con `node scripts/logos.mjs`. Inicio elige
+  según el tema con `<picture>`; la barra lateral usa siempre el de letras blancas (160 px de ancho). `public/icon.svg` es el
   sol con la hoja. El repositorio y `package.json` conservan el nombre viejo.
+
+## La entrada — `src/screens/Entrada.tsx`
+
+Una capa por encima de la app (`role="dialog"`, `aria-modal`) con dos momentos: la animación (`src/assets/entrada.mp4`) y la bienvenida (fondo azul, logo con la frase en el centro y un botón redondo con una flecha, «Ingresar» para lectores de pantalla). `main.tsx` la pone alrededor del router: la app de atrás sigue cargando pero va con `inert`.
+
+- **Cuándo**: `planDeEntrada` (`src/lib/entrada.ts`, pura) decide una sola vez, al abrir: `ninguna` (computadora, desde 1024 px, o ya vista hoy), `bienvenida` (celular acostado, «reducir movimiento» o ahorro de datos) o `video`. «Vista» es tocar la flecha, que guarda la fecha en `lagranja/entrada`; una fecha de hoy o futura cuenta como vista. Nunca se vuelve a decidir con la app abierta.
+- **El video**: se baja entero con `fetch` (3 s como máximo), se reproduce desde la memoria (`Blob` + `URL.createObjectURL`), sin sonido. Un toque, el final, un error, `play()` rechazado o pasar los 3 s llevan a la bienvenida. Mientras baja se ve solo el azul.
+- **Medidas**: en `src/index.css` (`.entrada`), todas en `--u`, lo que mide 1 px del video con `object-fit: cover`, para que el logo no salte entre el último cuadro y la bienvenida. Los colores son `--entrada-*`.
+- **Teclado**: Tab da la vuelta dentro de la capa. Durante la animación hay un botón «Saltar la animación» que ocupa la pantalla.
+- **Cambiar las fotos**: `docs/entrada.md`.
 
 ## Pantallas — `src/screens/`
 
@@ -184,7 +194,9 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `e2e/seed.ts` carga por la interfaz el grupo de muestra que usan esos dos archivos.
 - `e2e/compartido.spec.ts`: flujos `S01`–`S09` de la spec 004, con dos navegadores, y extras `G12` (claves viejas intactas),
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
+- `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) está en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
+- Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
 - `rules-test/firestore.rules.test.ts`: `X01`–`X08`, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
-- Playwright tiene tres proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`) y `compartido`.
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C42 (spec 004, parte A). Se relanza solo dentro del emulador. `theme-pairs.mjs`
-  compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca.
+- Playwright tiene cuatro proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido` y `entrada` (parte de un navegador vacío).
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C42 (spec 004, parte A) y C47–C55 (la entrada). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+  compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca. `entrada-video.mjs` mide el video de la entrada (C51–C53) con `ffmpeg` y `ffprobe`, que tienen que estar en el PATH.
