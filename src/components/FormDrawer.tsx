@@ -71,7 +71,7 @@ function ColumnPanel({ title, description, children, footer }: Props) {
   const titleId = useId()
   const descId = useId()
   return (
-    <section aria-labelledby={titleId} aria-describedby={description ? descId : undefined} data-testid="detail-panel" className="surface flex h-full min-h-0 flex-col overflow-clip">
+    <section aria-labelledby={titleId} aria-describedby={description ? descId : undefined} data-testid="detail-panel" data-form-panel className="surface flex h-full min-h-0 flex-col overflow-clip">
       <Header id={titleId} title={title} description={description} descriptionId={descId} />
       <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-6 pb-6">{children}</div>
       {footer ? <div className="flex min-w-0 shrink-0 gap-2 border-t bg-card px-6 py-4">{footer}</div> : null}

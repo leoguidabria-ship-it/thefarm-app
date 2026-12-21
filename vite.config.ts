@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { installable } from './pwa/plugin.ts'
 
 const REQUIRED = ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_APP_ID']
 
@@ -29,7 +30,7 @@ function publishableOnly(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [publishableOnly(), react(), tailwindcss()],
+  plugins: [publishableOnly(), react(), tailwindcss(), installable()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   test: { exclude: ['e2e/**', 'node_modules/**', 'dist/**', 'dist-emulator/**', '.worktrees/**'] },
 })
