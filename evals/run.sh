@@ -278,41 +278,82 @@ c55() { # ARCHITECTURE.md describe lo nuevo
 c47; c48; c49; c50; c51; c52; c53; c54; c55
 rm -f evals/playwright.json
 
-# --- Spec 004 · publicación, parte B -------------------------------------------------------------
-# C43, C44 y C45 corren acá contra esta máquina. Contra lo publicado, los mismos scripts: docs/publicacion.md.
+# --- Spec 004 · publicación, partes B y C ---------------------------------------------------------
+# C43, C44 (sin el caché) y C58 corren acá contra evals/vercel-local.mjs, que sirve dist/ con vercel.json. Contra lo
+# publicado, `node evals/published.mjs <dirección>`: docs/publicacion.md. C45 corre contra el emulador.
 # C46 son las preguntas R5-R8 que marca Leo con dos celulares: no tiene chequeo.
 
 published=""
 c43() { # La app responde, también con el enlace de un grupo
-  published=$(node evals/published-local.mjs 2>&1)
-  printf '%s' "$published" | grep -q "^PASS C43" && ok "C43 la app responde en la raíz y en un grupo (servida como en Cloudflare)" || { ko "C43 la app responde en la raíz y en un grupo"; ev "$published"; }
+  published=$(node evals/vercel-local.mjs 2>&1)
+  printf '%s' "$published" | grep -q "^PASS C43" && ok "C43 la app responde en la raíz y en un grupo (servida con vercel.json en esta máquina)" || { ko "C43 la app responde en la raíz y en un grupo"; ev "$published"; }
 }
 c44() { # Los encabezados están
-  printf '%s' "$published" | grep -q "^PASS C44" && ok "C44 los encabezados están en la raíz y en un grupo" || { ko "C44 los encabezados están"; ev "$published"; }
+  printf '%s' "$published" | grep -q "^PASS C44" && ok "C44 los encabezados están en la raíz y en un grupo (el caché se mira contra lo publicado)" || { ko "C44 los encabezados están"; ev "$published"; }
+}
+c58() { # Lo que falta da 404
+  printf '%s' "$published" | grep -q "^PASS C58" && ok "C58 un archivo de /assets/ que no existe da 404 y no la app" || { ko "C58 un archivo de /assets/ que no existe da 404"; ev "$published"; }
 }
 c45() { # Las reglas puestas rechazan lo que tienen que rechazar
   local out; out=$(node evals/published-rules.mjs --emulator 2>&1); local rc=$?
   [ $rc -eq 0 ] && ok "C45 las reglas rechazan leer sin sesión, listar y borrar (emulador)" || { ko "C45 las reglas rechazan leer sin sesión, listar y borrar"; ev "$out"; }
 }
-v01() { # No se puede publicar una app rota: sin configuración o compilada para las pruebas
-  local tmp=node_modules/.tmp/publicable falta prueba bien sin emu problems=""
-  local fb="VITE_FIREBASE_API_KEY=clave-inventada VITE_FIREBASE_AUTH_DOMAIN=dominio-inventado VITE_FIREBASE_PROJECT_ID=proyecto-inventado VITE_FIREBASE_APP_ID=app-inventada"
-  local none="VITE_FIREBASE_API_KEY= VITE_FIREBASE_AUTH_DOMAIN= VITE_FIREBASE_PROJECT_ID= VITE_FIREBASE_APP_ID="
-  falta=$(env WORKERS_CI=1 $fb VITE_FIREBASE_AUTH_DOMAIN= VITE_FIREBASE_APP_ID= npx vite build --outDir "$tmp" 2>&1) && problems="$problems; compila con dos variables vacías"
-  printf '%s' "$falta" | grep -qF "Faltan variables de compilación: VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_APP_ID." || problems="$problems; no nombra las que faltan"
-  printf '%s' "$falta" | grep -q "inventad" && problems="$problems; muestra un valor"
-  prueba=$(env WORKERS_CI=1 $fb npx vite build --mode emulator --outDir "$tmp" 2>&1) && problems="$problems; en Cloudflare compila la versión de pruebas"
-  bien=$(env WORKERS_CI=1 $fb npx vite build --outDir "$tmp" 2>&1 && env WORKERS_CI=1 WORKERS_CI_BRANCH=main $fb node scripts/check-publishable.mjs "$tmp" 2>&1) || problems="$problems; no deja publicar una app completa: $(printf '%s' "$bien" | tail -3)"
-  sin=$(env WORKERS_CI=1 WORKERS_CI_BRANCH=main $none node scripts/check-publishable.mjs "$tmp" 2>&1) && problems="$problems; publica sin variables"
-  [ "$(printf '%s' "$sin" | grep -c "falta la variable de compilación")" = "4" ] || problems="$problems; no exige las cuatro"
-  env WORKERS_CI=1 WORKERS_CI_BRANCH=otra $fb node scripts/check-publishable.mjs "$tmp" > /dev/null 2>&1 && problems="$problems; publica otra rama"
-  emu=$(env WORKERS_CI=1 WORKERS_CI_BRANCH=main $fb node scripts/check-publishable.mjs dist-emulator 2>&1) && problems="$problems; publica dist-emulator/"
-  printf '%s' "$emu" | grep -qF "compilación de pruebas" || problems="$problems; no reconoce la versión de pruebas"
+c56() { # No queda nada de Cloudflare
+  local out lock
+  # El patrón va partido para que este archivo no se encuentre a sí mismo.
+  out=$(git grep --untracked -nE "wrangle[r]|WORKERS_C[I]|workers\.de[v]" -- . ':!specs/' ':!decisions.md' ':!docs/research/')
+  lock=$(grep -c "wrangle[r]" package.json)
+  { [ -z "$out" ] && [ "$lock" = "0" ]; } && ok "C56 no queda nada de Cloudflare" || { ko "C56 no queda nada de Cloudflare"; ev "$(printf '%s' "$out" | head -5) package.json=$lock"; }
+}
+c57() { # vercel.json dice lo que tiene que decir
+  local out; out=$(node evals/vercel-config.mjs 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C57 vercel.json: $out" || { ko "C57 vercel.json dice lo que tiene que decir"; ev "$out"; }
+}
+# Valores inventados para las pruebas de la puerta. Nunca son de Firebase.
+FB="VITE_FIREBASE_API_KEY=clave-inventada VITE_FIREBASE_AUTH_DOMAIN=dominio-inventado VITE_FIREBASE_PROJECT_ID=proyecto-inventado VITE_FIREBASE_APP_ID=app-inventada"
+PROD="VERCEL=1 VERCEL_ENV=production VERCEL_GIT_COMMIT_REF=main"
+c59() { # La puerta rechaza lo que no se publica
+  local tmp=node_modules/.tmp/publicable out name problems=""
   rm -rf "$tmp"
-  [ -z "$problems" ] && ok "V01 no se puede publicar una app sin configurar ni la de pruebas" || { ko "V01 no se puede publicar una app sin configurar ni la de pruebas"; ev "${problems#; }"; }
+  out=$(env $PROD $FB npx vite build --outDir "$tmp" 2>&1) || problems="$problems; no compila una app completa en Vercel: $(printf '%s' "$out" | tail -3)"
+  out=$(env $PROD $FB node scripts/check-publishable.mjs "$tmp" 2>&1) || problems="$problems; rechaza el caso correcto: $(printf '%s' "$out" | tail -3)"
+  gate() { # gate <texto que tiene que nombrar> <variables>...: tiene que rechazar y nombrarlo, sin mostrar valores
+    local want="$1"; shift
+    local res; res=$(env -u VERCEL -u VERCEL_ENV -u VERCEL_GIT_COMMIT_REF "$@" node scripts/check-publishable.mjs "$tmp" 2>&1) && { problems="$problems; publica con $*"; return; }
+    printf '%s' "$res" | grep -qF -- "$want" || problems="$problems; con $* no nombra «$want»"
+    printf '%s' "$res" | grep -q "inventad" && problems="$problems; con $* muestra un valor"
+  }
+  gate "falta VERCEL=1" $FB VERCEL_ENV=production VERCEL_GIT_COMMIT_REF=main
+  gate "VERCEL_ENV no es production" $FB VERCEL=1 VERCEL_ENV=preview VERCEL_GIT_COMMIT_REF=main
+  gate "VERCEL_GIT_COMMIT_REF no es main" $FB VERCEL=1 VERCEL_ENV=production VERCEL_GIT_COMMIT_REF=otra
+  for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID; do
+    gate "falta la variable de compilación $name" $PROD $FB "$name="
+  done
+  out=$(env $PROD $FB node scripts/check-publishable.mjs dist-emulator 2>&1) && problems="$problems; publica dist-emulator/"
+  printf '%s' "$out" | grep -qF "compilación de pruebas" || problems="$problems; no reconoce la versión de pruebas"
+  rm -rf "$tmp"
+  [ -z "$problems" ] && ok "C59 la puerta rechaza fuera de Vercel, otra versión, otra rama, la de pruebas y cada variable que falta" || { ko "C59 la puerta rechaza lo que no se publica"; ev "${problems#; }"; }
+}
+c60() { # La compilación de Vercel corta sola
+  local tmp=node_modules/.tmp/publicable out problems=""
+  out=$(env -u VERCEL -u VERCEL_ENV -u VERCEL_GIT_COMMIT_REF npm run build:vercel 2>&1) && problems="$problems; npm run build:vercel termina bien sin Vercel"
+  printf '%s' "$out" | grep -qF "falta VERCEL=1" || problems="$problems; no nombra que falta VERCEL"
+  out=$(env $PROD $FB VITE_FIREBASE_AUTH_DOMAIN= VITE_FIREBASE_APP_ID= npx vite build --outDir "$tmp" 2>&1) && problems="$problems; en Vercel compila con dos variables vacías"
+  printf '%s' "$out" | grep -qF "Faltan variables de compilación: VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_APP_ID." || problems="$problems; no nombra las que faltan"
+  printf '%s' "$out" | grep -q "inventad" && problems="$problems; muestra un valor"
+  env $PROD $FB npx vite build --mode emulator --outDir "$tmp" > /dev/null 2>&1 && problems="$problems; en Vercel compila la versión de pruebas"
+  rm -rf "$tmp"
+  [ -z "$problems" ] && ok "C60 la compilación de Vercel corta sola y nombra qué falta" || { ko "C60 la compilación de Vercel corta sola"; ev "${problems#; }"; }
+}
+c62() { # La guía es la de Vercel
+  local out; out=$(node evals/publicacion-doc.mjs 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C62 la guía es la de Vercel ($out)" || { ko "C62 la guía es la de Vercel"; ev "$out"; }
+}
+c61() { # Sigue todo en verde
+  [ "$failed" -eq 0 ] && ok "C61 sigue todo en verde (ningún FAIL antes de este)" || ko "C61 sigue todo en verde"
 }
 
-c43; c44; c45; v01
+c43; c44; c58; c45; c56; c57; c59; c60; c62; c61
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]
