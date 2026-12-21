@@ -7,6 +7,11 @@ depends_on: [004, 005]
 
 **Aprobada por Leo en Gate 1 el 2026-12-21.** La parte A se arma en la rama `spec-006a-actividad`.
 
+**Avance (2026-12-21):** la parte A está implementada en la rama `spec-006a-actividad`. `evals/run.sh` da
+«71 pasan · 0 fallan» (C63–C73 en verde; C71 contra el emulador). Esperan a Leo: pegar `firestore.rules` en la consola
+de Firebase y correr C71 contra el proyecto real (`docs/publicacion.md`, «Las reglas de Firebase»), dar el «sí» para
+publicar, y marcar R15–R17 con dos celulares. La parte B no empezó.
+
 Con esta spec, cada grupo tiene una sección **Actividad** que muestra quién cargó, editó, borró o restauró cada cosa, y
 un botón para **bajar los movimientos** en un archivo que abre Excel o Google Sheets. En una segunda parte, La Granja se
 puede **instalar en el celular** como una app y **abre sin señal**, también desde cero.
