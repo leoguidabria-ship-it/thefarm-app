@@ -13,7 +13,7 @@ import { useGroup } from './GroupContext'
 import { NotUploaded } from './NotUploaded'
 import { MenuForm } from './forms/MenuForm'
 import { EmptyDetail } from './Purchases'
-import { menuTitle } from './titles'
+import { menuTitle } from '@/lib/titles'
 
 export function Menus() {
   const { data, pending, nameOf } = useGroup()

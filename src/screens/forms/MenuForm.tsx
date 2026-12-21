@@ -12,7 +12,7 @@ import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, type 
 import { formatMoney, formatQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
-import { menuTitle } from '../titles'
+import { menuTitle } from '@/lib/titles'
 import { useGuardedSave } from './useGuardedSave'
 
 interface Props {

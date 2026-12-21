@@ -1,6 +1,6 @@
 // El contrato entre las pantallas y los datos. Lo implementa firestoreGroupStore.ts; las pantallas solo
 // conocen esto.
-import type { GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
+import type { ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import type { LedgerInput } from '../lib/ledger'
 
 /** Todo lo de un grupo, con la forma de Firestore: el documento del grupo y sus subcolecciones. */
@@ -42,13 +42,29 @@ export class NoConnectionError extends Error {}
 /** Lo que se puede borrar (marca `deletedAt`) y restaurar. */
 export type TrashKind = 'purchase' | 'menu' | 'expense' | 'resolution'
 
+/** Cuántas líneas de Actividad trae cada lectura (spec 006, D7). */
+export const ACTIVITY_PAGE = 50
+
+/** Lo que se ve en Actividad. `failed`: no se pudo leer, ni desde el equipo. */
+export interface ActivityFeed {
+  status: 'loading' | 'ready' | 'failed'
+  /** Lo más nuevo primero. */
+  entries: ActivityEntry[]
+  /** La última lectura vino llena: puede haber más atrás. */
+  hasMore: boolean
+  loadingMore: boolean
+}
+
 export interface RecentGroup {
   token: string
   name: string
   openedAt: number
 }
 
-/** Toda escritura termina cuando quedó en el equipo: no espera a internet. */
+/**
+ * Toda escritura termina cuando quedó en el equipo: no espera a internet. Cada una lleva su línea de Actividad en
+ * el mismo lote (spec 006, D5): si el cambio no se guarda, no queda línea.
+ */
 export interface GroupStore {
   /** Crea el grupo con sus participantes (en el orden dado) y devuelve su token. Puede lanzar `NoConnectionError`. */
   createGroup(input: { name: string; participantNames: string[] }): Promise<string>
@@ -58,7 +74,8 @@ export interface GroupStore {
   subscribe(token: string, listener: () => void): () => void
 
   renameGroup(token: string, name: string): Promise<void>
-  addParticipant(token: string, name: string): Promise<Participant>
+  /** Con `joining`, la persona se suma a sí misma desde «¿Quién sos?»: la línea la nombra a ella. */
+  addParticipant(token: string, name: string, options?: { joining?: boolean }): Promise<Participant>
   updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean }): Promise<void>
 
   /**
@@ -68,11 +85,19 @@ export interface GroupStore {
   savePurchase(token: string, purchase: Purchase, opened?: Purchase): Promise<SaveResult<Purchase>>
   saveMenu(token: string, menu: Menu, opened?: Menu): Promise<SaveResult<Menu>>
   saveGeneralExpense(token: string, expense: GeneralExpense, opened?: GeneralExpense): Promise<SaveResult<GeneralExpense>>
+  /** «Marcar como pagado»: guarda la transferencia que salda una deuda. */
+  markPaid(token: string, transfer: GeneralExpense): Promise<void>
   saveLeftoverResolution(token: string, resolution: LeftoverResolution): Promise<void>
 
   /** Nunca borra de verdad: marca `deletedAt`. */
   remove(token: string, kind: TrashKind, id: string): Promise<void>
   restore(token: string, kind: TrashKind, id: string): Promise<void>
+
+  /**
+   * Actividad: lee el registro solo mientras alguien la mira (spec 006, D7). Avisa con cada cambio; `more` trae las
+   * líneas anteriores y `stop` deja de leer.
+   */
+  watchActivity(token: string, listener: (feed: ActivityFeed) => void): { more(): Promise<void>; stop(): void }
 
   /** Quién sos en este grupo, en este equipo. */
   getMe(token: string): string | null

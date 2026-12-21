@@ -6,8 +6,9 @@ rules_version = '2';
 // Se valida la forma básica de cada documento, sin leer otros: cada lectura gasta cuota. Los montos que
 // van adentro de una lista (ítems, consumos, reparto) no se miran: las reglas no pueden recorrer listas.
 //
-// `activity_log`, que el plan nombra, entra con la spec 005. Hasta entonces se rechaza como cualquier
-// subcolección que no esté acá.
+// `activity_log` (spec 006) es el registro de Actividad: cada línea viaja en el mismo lote que su cambio. Se lee y
+// se crea; nunca se edita ni se borra. Las colecciones de antes no cambian: la versión anterior de la app sigue
+// guardando igual con estas reglas (D9). Cualquier otra subcolección se rechaza.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -70,6 +71,21 @@ service cloud.firestore {
           return entry(d, id) && d.type in ['expense', 'transfer', 'income'] && d.category is string
             && text(d.title) && money(d.amount) && text(d.paidBy)
             && d.splitMode in ['equal', 'shares', 'percentage', 'exact'] && d.splits is list && day(d.date);
+        }
+      }
+
+      match /activity_log/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn() && valid(request.resource.data);
+        function fields() {
+          return ['id', 'at', 'actorId', 'action', 'subject', 'subjectId', 'label', 'amount'];
+        }
+        function valid(d) {
+          return d.keys().hasAll(fields()) && d.keys().hasOnly(fields()) && d.id == id && d.at is number
+            && (d.actorId == null || text(d.actorId))
+            && d.action in ['create', 'edit', 'delete', 'restore', 'rename', 'deactivate', 'reactivate', 'mark_paid']
+            && d.subject in ['purchase', 'menu', 'expense', 'transfer', 'income', 'leftover', 'participant', 'group']
+            && text(d.subjectId) && d.label is string && (d.amount == null || money(d.amount));
         }
       }
 
