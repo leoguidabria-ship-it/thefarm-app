@@ -23,7 +23,7 @@ Playwright. Scripts de `package.json`:
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
 `playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: instalación como app ni Actividad (spec 006). La publicación está preparada y sin estrenar.
+No hay todavía: instalación como app ni Actividad (spec 006). La app está publicada en Vercel desde el 2026-12-21.
 
 ## Capas
 
