@@ -1,14 +1,22 @@
-// Última puerta antes de publicar: mira lo que quedó en dist/, no lo que se quiso compilar. Corre dentro de
-// `npm run deploy`, que es el comando de publicación de Cloudflare. Nombra lo que falta; nunca muestra valores.
-import { readdirSync, readFileSync } from 'node:fs'
+// Última puerta antes de publicar: mira lo que quedó en dist/, no lo que se quiso compilar. Corre al final de
+// `npm run build:vercel`, que es la compilación de Vercel: en Vercel se publica lo que deja la compilación, así que si
+// esto falla la compilación falla y sigue en pie la versión anterior. Nombra lo que falta; nunca muestra valores.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const dir = process.argv[2] ?? 'dist' // otra carpeta, solo para probar este chequeo
 const problems = []
-const { WORKERS_CI, WORKERS_CI_BRANCH } = process.env
+const { VERCEL, VERCEL_ENV, VERCEL_GIT_COMMIT_REF } = process.env
 
-if (WORKERS_CI !== '1') problems.push('solo publica Cloudflare, cuando algo se suma a main. Desde una computadora no se publica')
-else if (WORKERS_CI_BRANCH !== 'main') problems.push('solo se publica la rama main')
+// Las tres las pone Vercel en cada compilación (docs/publicacion.md, «De dónde sale cada cosa»).
+if (VERCEL !== '1') {
+  problems.push('falta VERCEL=1: solo publica Vercel, cuando algo se suma a main. Desde una computadora no se publica. En Vercel, falta tildar «Enable access to System Environment Variables»')
+}
+else {
+  if (VERCEL_ENV !== 'production') problems.push('solo se publica la versión de producción (VERCEL_ENV no es production)')
+  if (VERCEL_GIT_COMMIT_REF !== 'main') problems.push('solo se publica la rama main (VERCEL_GIT_COMMIT_REF no es main)')
+}
+if (!existsSync('vercel.json')) problems.push('falta vercel.json: saldría sin los encabezados y los enlaces de grupo darían error')
 
 let files = []
 try {
@@ -18,7 +26,6 @@ const code = files.filter((f) => /\.(js|html)$/.test(f)).map((f) => readFileSync
 
 if (!files.includes(join(dir, 'index.html'))) problems.push(`falta ${dir}/: la app no se compiló`)
 else {
-  if (!files.includes(join(dir, '_headers'))) problems.push(`${dir}/ no tiene _headers: saldría sin los encabezados`)
   for (const test of ['127.0.0.1', 'demo-lagranja']) {
     if (code.includes(test)) problems.push(`${dir}/ es una compilación de pruebas: nombra «${test}»`)
   }
