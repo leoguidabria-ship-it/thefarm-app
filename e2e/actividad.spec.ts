@@ -275,15 +275,21 @@ test('N07 sin señal, el cambio y su línea quedan pendientes y suben juntos, ta
   await equipoAna.setOffline(false)
   ana = await equipoAna.newPage()
   await ana.goto(groupUrl)
-  // Mientras sube, nunca está uno sin el otro.
+  // Mientras sube, nunca está uno sin el otro. Las dos lecturas no son simultáneas: si llegaron juntos, lo que ya
+  // estaba en la primera está también en la segunda. Se alterna cuál va primero.
+  const gastos = async () => (await enElServidor('general_expenses')).filter((d) => d.title === 'Leña').length
+  const lineasLeña = async () => (await enElServidor('activity_log')).filter((d) => d.label === 'Leña').length
   const hasta = Date.now() + 15_000
   let llegaron = false
-  while (!llegaron && Date.now() < hasta) {
-    const [gasto, linea] = await Promise.all([enElServidor('general_expenses'), enElServidor('activity_log')])
-    const g = gasto.filter((d) => d.title === 'Leña').length
-    const l = linea.filter((d) => d.label === 'Leña').length
-    expect(g).toBe(l)
-    llegaron = g === 1
+  for (let i = 0; !llegaron && Date.now() < hasta; i++) {
+    if (i % 2 === 0) {
+      const l = await lineasLeña()
+      expect(await gastos()).toBeGreaterThanOrEqual(l)
+    } else {
+      const g = await gastos()
+      expect(await lineasLeña()).toBeGreaterThanOrEqual(g)
+      llegaron = g === 1
+    }
   }
   expect(llegaron).toBe(true)
   await hayLinea(beto, 'Ana cargó el gasto «Leña» · $ 1.500')
@@ -377,9 +383,13 @@ test('N10 a 360 px la barra de abajo muestra las cinco secciones enteras; la bar
   const barra = ana.getByTestId('bottom-nav')
   const links = barra.getByRole('link')
   await expect(links).toHaveText(['Menús', 'Compras', 'Balances', 'Ajustes', 'Actividad'])
+  const primera = await links.first().boundingBox()
   for (const link of await links.all()) {
     const caja = await link.boundingBox()
     expect(caja && caja.x >= 0 && caja.x + caja.width <= 360).toBe(true)
+    // Las cinco en un solo renglón y del mismo ancho: ninguna baja ni se achica.
+    expect(caja?.y).toBe(primera?.y)
+    expect(Math.abs((caja?.width ?? 0) - 72)).toBeLessThanOrEqual(1)
     expect(Math.min(caja?.width ?? 0, caja?.height ?? 0)).toBeGreaterThanOrEqual(44)
     // El rótulo entra en su lugar: no se corta ni se desborda.
     expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
