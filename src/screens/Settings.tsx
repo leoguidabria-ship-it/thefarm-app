@@ -1,10 +1,11 @@
-import { Check, Copy, Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
+import { Check, Copy, Download, Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { formatDate } from '@/lib/dates'
+import { formatDate, todayISO } from '@/lib/dates'
+import { csvFileName, movementsCsv } from '@/lib/export'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
@@ -76,6 +77,8 @@ export function Settings() {
               </Button>
             </div>
           </section>
+
+          <ExportMovements />
 
           <section aria-label="Quién sos" className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
@@ -214,6 +217,34 @@ function ShareGroup() {
       <p aria-live="polite" className="text-sm font-medium">
         {note}
       </p>
+    </section>
+  )
+}
+
+/**
+ * «Exportar movimientos» (spec 006): baja el archivo directo, sin pasar por el menú de compartir. En Android queda en
+ * Descargas; en iPhone, Safari pregunta si bajarlo y queda en Archivos, desde donde se abre o se manda.
+ */
+function ExportMovements() {
+  const { data } = useGroup()
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([movementsCsv(data)], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = csvFileName(data.group.name, todayISO())
+    document.body.append(a)
+    a.click()
+    a.remove()
+    // Safari necesita la dirección un rato después del clic.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
+  return (
+    <section aria-label="Exportar" className="space-y-2">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Exportar</h3>
+      <Button variant="secondary" className="w-full" onClick={download}>
+        <Download /> Exportar movimientos
+      </Button>
+      <p className="text-[13px] text-muted-foreground">Baja un archivo para abrir en Excel o Google Sheets, con una fila por compra, menú, gasto, transferencia, ingreso y sobrante. Lo que está en la Papelera no va.</p>
     </section>
   )
 }
