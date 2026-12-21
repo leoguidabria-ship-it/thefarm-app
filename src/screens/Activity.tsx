@@ -56,9 +56,9 @@ export function Activity() {
             {d.entries.map((e) => (
               <li key={e.id} data-testid="activity-line" className="px-3 py-2.5 text-[15px] leading-snug">
                 <span className="font-medium">{activitySentence(e, nameOf)}</span>
-                <span className="text-muted-foreground">
-                  {e.amount === null ? '' : ` · ${formatMoney(e.amount)}`} · {activityTime(e.at)}
-                </span>
+                {/* El monto y la hora no se parten al final del renglón. */}
+                {e.amount === null ? null : <span className="whitespace-nowrap text-muted-foreground"> · {formatMoney(e.amount)}</span>}
+                <span className="whitespace-nowrap text-muted-foreground"> · {activityTime(e.at)}</span>
               </li>
             ))}
           </ul>
