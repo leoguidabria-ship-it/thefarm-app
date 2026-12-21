@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { Activity } from './screens/Activity'
 import { Balances } from './screens/Balances'
 import { GroupLayout } from './screens/GroupLayout'
 import { Home } from './screens/Home'
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="menus" element={<Menus />} />
         <Route path="compras" element={<Purchases />} />
         <Route path="ajustes" element={<Settings />} />
+        <Route path="actividad" element={<Activity />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

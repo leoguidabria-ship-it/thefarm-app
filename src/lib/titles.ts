@@ -1,5 +1,5 @@
 // Cómo se llama cada cosa en las listas y en los avisos.
-import type { GeneralExpense, Menu } from '@/types/domain'
+import type { GeneralExpense, Menu } from '../types/domain'
 
 export const menuTitle = (m: Menu) => `${m.mealType === 'cena' ? 'Cena' : 'Almuerzo'}${m.title ? ` · ${m.title}` : ''}`
 

@@ -197,7 +197,7 @@ export function Balances() {
               <p>
                 <strong>{nameOf(d.from)}</strong> le paga a <strong>{nameOf(d.to)}</strong> <strong className="ml-1">{formatMoney(d.amount)}</strong>
               </p>
-              <Button variant="secondary" className="w-full" onClick={() => store.saveGeneralExpense(token, transferFromDebt(d, todayISO()))}>
+              <Button variant="secondary" className="w-full" onClick={() => store.markPaid(token, transferFromDebt(d, todayISO()))}>
                 Marcar como pagado
               </Button>
             </li>

@@ -13,7 +13,7 @@ import { blankExpense, buildExpense, expenseRemaining, expenseToDraft, type Expe
 import { cn } from '@/lib/utils'
 import type { GeneralEntryType, GeneralExpense, SplitMode } from '@/types/domain'
 import { useGroup } from '../GroupContext'
-import { entryTitle } from '../titles'
+import { entryTitle } from '@/lib/titles'
 import { useGuardedSave } from './useGuardedSave'
 
 interface Props {

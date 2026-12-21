@@ -10,7 +10,7 @@ import { purchasesFeed, type FeedEntry } from '@/lib/sorting'
 import type { GeneralEntryType, GeneralExpense, Purchase } from '@/types/domain'
 import { useGroup } from './GroupContext'
 import { NotUploaded } from './NotUploaded'
-import { entryTitle } from './titles'
+import { entryTitle } from '@/lib/titles'
 import { ExpenseForm } from './forms/ExpenseForm'
 import { PurchaseForm } from './forms/PurchaseForm'
 

@@ -340,3 +340,69 @@
 **Qué se decide**: `docs/publicacion.md` hace importar el proyecto sin variables. Esa compilación falla en la puerta. Recién después se apagan los comentarios y `deployment_status` en GitHub, se cargan las variables solo para Production y se vuelve a compilar.
 **Por qué**: importar compila en el acto, antes de que exista el proyecto donde se apagan los avisos a GitHub; si esa compilación publicara, la dirección quedaría escrita en un repositorio público (D12). Además, el formulario de importación no deja claro si las variables quedan solo para Production (D8).
 **La invalidaría**: que el formulario de importación permita apagar los avisos a GitHub y elegir el entorno de cada variable.
+
+## 2026-12-21 · [actividad] Cada escritura de la interfaz lleva su línea en el mismo `writeBatch`, armada en `src/data/`
+
+**Qué se decide**: `firestoreGroupStore.ts` agrega la línea de Actividad a las operaciones de cada escritura (`write(ops)`), así viajan en un solo lote, se anotan juntas en `outbox.ts` y se repiten juntas. El choque devuelve antes de escribir. Las pantallas no arman líneas: `markPaid` y `addParticipant(…, { joining: true })` le dicen al store lo que no puede deducir.
+**Por qué**: `write` ya mandaba varias operaciones en un `writeBatch` (crear el grupo con sus participantes), y el choque ya cortaba antes de `write`: D5 entra sin cambiar el diseño, así que no hubo condición de parada. Armarla en el store hace imposible olvidarse la línea en una pantalla nueva y deja una sola fuente de «crear o editar»: si el documento ya está en lo que conoce el equipo, es editar. Se descartó que cada pantalla pase la línea armada: nueve lugares de llamada y ninguna garantía. N06–N08 lo prueban contra el emulador; N08 pone las reglas de antes y comprueba que el servidor rechaza el cambio junto con su línea.
+**La invalidaría**: que una escritura tenga que salir sin línea, o que Firestore deje de rechazar el lote entero cuando falla una operación.
+
+## 2026-12-21 · [actividad] La línea guarda ids y lo que se veía; el texto se arma al mostrarla
+
+**Qué se decide**: `ActivityEntry` guarda `at` (reloj del equipo, `nextTimestamp`), `actorId` (el id de la persona elegida en ese equipo, o `null`), `action`, `subject`, `subjectId`, `label` (el título como lo muestran las listas: una transferencia es `Ana → Beto`, un menú `Almuerzo · Asado`, un sobrante el nombre del ítem) y `amount` (`MoneyString` o `null`). Borrar y restaurar anotan el monto que tenía en la lista, también en un menú, que en la papelera cuesta 0 para el motor.
+**Por qué**: el id de quien lo hizo muestra el nombre de hoy si después se renombra, y el texto se puede mejorar sin tocar lo guardado. Se descartó guardar la frase entera (no se puede corregir) y la hora del servidor (`serverTimestamp`): sin señal queda vacía hasta subir, y las reglas tendrían que compararla con `request.time`. El reloj del equipo puede estar corrido; ordena bien lo de un mismo equipo, que es lo que más se mira.
+**La invalidaría**: que dos equipos con relojes muy distintos hagan que Actividad se lea en un orden que confunde.
+
+## 2026-12-21 · [actividad] El texto de cada línea: quién, verbo, la cosa entre comillas, monto y hora
+
+**Qué se decide**: `src/lib/activity.ts`, `activitySentence`. Verbos: cargó, editó, borró, restauró; «marcó como pagada la transferencia «Beto → Ana»»; «asignó el sobrante de «Vacío»» y «deshizo el sobrante de «Vacío»»; «sumó a Caro al grupo»; «Caro se sumó al grupo» cuando la persona se suma sola; «le cambió el nombre a alguien del grupo: ahora es «Carolina»»; «desactivó a Carolina» y «reactivó a Carolina»; «le cambió el nombre al grupo: ahora es «…»». Si no se sabe quién, o ya no es del grupo, «Alguien». Después, ` · $ 12.500 · 14:32`. Los días: «Hoy», «Ayer» o `30/12/2026`.
+**Por qué**: el criterio delegado es español rioplatense y que se entienda sin abrir nada. Renombrar guarda solo el nombre nuevo (spec, punto 2), así que la frase no puede decir el viejo. Los días van con la fecha de siempre (`formatDate`), sin nombres de días que dependan del idioma del navegador. T01–T04 fijan cada frase.
+**La invalidaría**: que en R15 Leo diga que alguna línea no se entiende.
+
+## 2026-12-21 · [actividad] Desactivar y reactivar dejan línea; crear el grupo no
+
+**Qué se decide**: además de lo que lista el punto 1 de la spec, `updateParticipant` con `active` deja una línea `deactivate` o `reactivate`. Crear el grupo no deja ninguna. Los sobrantes dejan línea al asignarse y al deshacerse: la app no los edita ni los restaura.
+**Por qué**: desactivar cambia quién aparece en los repartos nuevos, y es lo que alguien buscaría en Actividad. Al crear el grupo todavía no se eligió quién sos y no hay nada antes para comparar. Se descartó una línea «Alguien creó el grupo»: no dice nada útil.
+**La invalidaría**: que Leo pida ver la creación del grupo, o que la app sume editar o restaurar un sobrante.
+
+## 2026-12-21 · [actividad] Actividad escucha las últimas 50 mientras está abierta; «Ver más» lee 50 más una sola vez
+
+**Qué se decide**: `watchActivity` abre un oyente de `activity_log` ordenado por `at` descendente con `limit(50)` al montar la pantalla y lo cierra al salir. «Ver más» es un `getDocs` con `startAfter` sobre la línea más vieja que ya se tiene. Lo visto se acumula por id: nada se pierde si entran líneas nuevas.
+**Por qué**: D7 pide que no haya lecturas fuera de la sección; con la sección abierta, ver aparecer lo que carga otro sale una lectura por línea nueva. Ordenar por un solo campo usa el índice que Firestore crea solo, así que no hay que crear índices en la consola. Se descartó un solo `getDocs` sin oyente (no se ve lo nuevo hasta volver a entrar) y agrandar el `limit` del oyente con cada «Ver más» (vuelve a leer todas las anteriores). N09 lo prueba mirando las consultas que viajan por el canal `Listen`.
+**La invalidaría**: que la cuota de lecturas se acerque al tope por Actividad.
+
+## 2026-12-21 · [actividad] Actividad va quinta, después de Ajustes, en la barra de abajo y en la lateral
+
+**Qué se decide**: `TABS` en `GroupLayout.tsx` queda Menús, Compras, Balances, Ajustes, Actividad, con el ícono `History`. La barra de abajo pasa a cinco columnas iguales.
+**Por qué**: D2 dice «quinta sección»; se tomó al pie de la letra. A 360 px cada columna mide 72 px y «Actividad», el rótulo más largo, entra (N10). Se descartó ponerla antes de Ajustes: cambia el lugar de una sección que la gente ya usa.
+**La invalidaría**: que Leo prefiera otro orden.
+
+## 2026-12-21 · [actividad] C71 exige que con sesión se pueda leer el registro, y edita una línea con «tiene que existir»
+
+**Qué se decide**: `evals/published-rules.mjs` suma C71: con sesión, leer el registro de un grupo al azar tiene que estar permitido; sin sesión, leerlo se rechaza; editar una línea (`PATCH` con `currentDocument.exists=true`) y borrarla se rechazan.
+**Por qué**: con las reglas de antes todo `activity_log` se rechaza, así que los tres rechazos pasarían igual sin las reglas nuevas puestas; leer con sesión es lo que distingue las nuevas, sin escribir nada. Editar con la condición de que exista no puede escribir: si las reglas lo dejaran pasar, el servidor contesta «no existe» y se cuenta como agujero. Probado en el emulador con las reglas nuevas (pasa), las de antes (falla C71) y unas que dejan editar y borrar (falla C71).
+**La invalidaría**: que el proyecto real evalúe distinto que el emulador un `PATCH` con esa condición.
+
+## 2026-12-21 · [exportar] Una columna de plata por clase de movimiento; un menú y un sobrante van en «Consumido»
+
+**Qué se decide**: columnas `Fecha;Tipo;Descripción;Quién;Para quiénes;Pagado;Transferido;Recibido;Consumido`. Cada fila llena una sola columna de plata: compras y gastos en «Pagado», transferencias en «Transferido», ingresos en «Recibido», menús y sobrantes en «Consumido». Un sobrante, que no tiene fecha, lleva el día en que se resolvió. Un movimiento con un reparto que el motor ignora no va, como en Balances.
+**Por qué**: el criterio delegado es C69. Con la plata separada, sumar la columna «Pagado» entera da el «Total del grupo» sin filtrar filas, y ninguna suma mezcla plata que salió con plata que se movió o se consumió. Se descartó una sola columna «Monto» con el tipo al lado: sumarla daría un número que no es nada. Un menú no es plata que salió: es la parte de una compra que se comió, y en «Pagado» se contaría dos veces.
+**La invalidaría**: que en R16 alguien no entienda las columnas, o que pidan los ítems de cada compra (fuera de alcance).
+
+## 2026-12-21 · [exportar] En «Pagado» los pesos que se pierden al redondear van a las filas con más centavos
+
+**Qué se decide**: cada monto se redondea al peso, medio hacia arriba, como `formatMoney`. En «Pagado», cada fila va al peso de abajo y los pesos que faltan para llegar al total redondeado van a las filas con más centavos (resto mayor, empate en el orden de las filas).
+**Por qué**: D8 pide redondear como la app y C69 pide que la suma sea el total. Con montos sin centavos, que es lo de siempre (los precios se cargan en pesos enteros), las dos cosas coinciden fila por fila. Una compra con centavos sale de precio por unidad por cantidad con decimales (1,5 kg a $ 333 da $ 499,50): ahí redondear cada fila sola puede sumar un peso de más que el total que muestra Balances. Se descartó redondear cada fila sola: el archivo no cuadraría con la app. ❓ En ese caso raro una fila puede diferir en $ 1 de lo que muestra su tarjeta: lo decide Leo.
+**La invalidaría**: que Leo prefiera que cada fila sea idéntica a su tarjeta aunque la suma difiera en un peso.
+
+## 2026-12-21 · [exportar] El archivo se baja directo, sin el menú de compartir
+
+**Qué se decide**: «Exportar movimientos» arma un `Blob` `text/csv` y lo baja con un enlace con `download`. No usa `navigator.share`.
+**Por qué**: el criterio delegado es que en iPhone con Safari y en Android con Chrome termine en un archivo que se puede abrir o mandar. En Android queda en Descargas; en Safari de iPhone el enlace con `download` pregunta si bajarlo y lo deja en Archivos, desde donde se abre o se comparte. Es un solo camino para todos, y Playwright lo comprueba (N11). Se descartó el menú de compartir con archivos: no está en las computadoras, y un camino distinto por equipo duplica lo que hay que probar. ❓ Sin probar en celulares reales: es R17.
+**La invalidaría**: que en R17 el archivo no se pueda bajar en alguno de los dos celulares.
+
+## 2026-12-21 · [pruebas] C17 compara con el contrato viejo solo lo de antes de la marca de la spec 006
+
+**Qué se decide**: C17 toma `src/types/domain.ts` hasta la línea `// --- Spec 006`, lo compara con `31acb49` (tiene que cambiar solo la línea de D8) y exige que después de la marca estén solo `ActivityAction`, `ActivitySubject` y `ActivityEntry`.
+**Por qué**: la spec 006 pide el tipo nuevo en ese archivo sin cambiar los de antes; C17 contaba líneas del archivo entero y se ponía en rojo por esta spec. Así sigue en rojo si se toca un tipo viejo, y ahora también si se suma otro tipo sin decirlo.
+**La invalidaría**: que otra spec necesite sumar tipos al contrato.

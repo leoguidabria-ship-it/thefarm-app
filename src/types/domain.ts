@@ -93,3 +93,19 @@ export interface GeneralExpense {
   deletedAt?: number | null;
   createdAt: number;
 }
+
+// --- Spec 006 · Actividad: una línea por cada cambio guardado, en `groups/{token}/activity_log/{id}` ---------------
+
+export type ActivityAction = 'create' | 'edit' | 'delete' | 'restore' | 'rename' | 'deactivate' | 'reactivate' | 'mark_paid'
+export type ActivitySubject = 'purchase' | 'menu' | 'expense' | 'transfer' | 'income' | 'leftover' | 'participant' | 'group'
+
+export interface ActivityEntry {
+  id: string
+  at: number; // Cuándo, en el reloj del equipo que hizo el cambio
+  actorId: string | null; // La persona elegida en ese equipo, o null si no se sabía
+  action: ActivityAction
+  subject: ActivitySubject
+  subjectId: string
+  label: string; // El título o nombre tal como quedó
+  amount: MoneyString | null
+}

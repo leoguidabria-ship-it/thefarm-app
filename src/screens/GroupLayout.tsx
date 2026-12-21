@@ -1,4 +1,4 @@
-import { ChevronLeft, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
+import { ChevronLeft, History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
@@ -16,6 +16,8 @@ const TABS = [
   { to: 'compras', label: 'Compras', icon: ShoppingCart, end: false },
   { to: '.', label: 'Balances', icon: Scale, end: true },
   { to: 'ajustes', label: 'Ajustes', icon: SettingsIcon, end: false },
+  // Quinta sección (spec 006, D2).
+  { to: 'actividad', label: 'Actividad', icon: History, end: false },
 ] as const
 
 export function GroupLayout() {
@@ -101,14 +103,14 @@ export function GroupLayout() {
         <div data-testid="group-main" className="flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pb-10 lg:pt-8">
           <Outlet />
         </div>
-        <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
           {TABS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary-text' : 'text-muted-foreground')
+                cn('flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary-text' : 'text-muted-foreground')
               }
             >
               <Icon className="size-5" />
@@ -157,7 +159,7 @@ function WhoAreYou({ token, data }: { token: string; data: GroupSnapshot }) {
     const clean = name.trim()
     if (clean === '') return setError('Escribí tu nombre para sumarte')
     if (data.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) return setError('Ya hay alguien con ese nombre. Elegilo de la lista')
-    const p = await store.addParticipant(token, clean)
+    const p = await store.addParticipant(token, clean, { joining: true })
     store.setMe(token, p.id)
   }
 

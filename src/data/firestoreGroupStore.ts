@@ -1,11 +1,13 @@
 // GroupStore sobre Firestore, con la forma de la sección 5 del plan: `groups/{token}` y cinco
 // subcolecciones. Firestore guarda una copia en el equipo (varias pestañas) y sube solo lo pendiente.
-import { collection, doc, getDocFromCache, onSnapshot, writeBatch } from 'firebase/firestore'
+// Cada cambio lleva su línea de Actividad (`activity_log`) en el mismo lote (spec 006, D5).
+import { collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
+import { entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
 import { generateGroupToken, newId, nextTimestamp } from '../lib/ids'
-import type { GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
+import type { ActivityAction, ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import { createDevice } from './device'
 import { connect, signIn } from './firebase'
-import { NoConnectionError, type GroupSnapshot, type GroupState, type GroupStore, type SaveResult, type TrashKind } from './GroupStore'
+import { ACTIVITY_PAGE, NoConnectionError, type ActivityFeed, type GroupSnapshot, type GroupState, type GroupStore, type SaveResult, type TrashKind } from './GroupStore'
 import { note, takeUnfinished, type Op } from './outbox'
 import { sameContent } from './same'
 
@@ -19,7 +21,7 @@ interface Docs {
 type Sub = keyof Docs
 const SUBS: Sub[] = ['participants', 'purchases', 'menus', 'general_expenses', 'leftover_resolutions']
 
-const SUB_OF: Record<TrashKind, Sub> = {
+const SUB_OF: Record<TrashKind, Exclude<Sub, 'participants'>> = {
   purchase: 'purchases',
   menu: 'menus',
   expense: 'general_expenses',
@@ -33,6 +35,15 @@ const STALE_MS = 3_000
 const RELEASE_MS = 1_000
 const RETRY_MS = 5_000
 const SIGN_IN_WAIT_MS = 10_000
+
+const EMPTY: GroupSnapshot = {
+  group: { id: '', name: '', currency: 'ARS', centlessMode: true, createdAt: 0 },
+  participants: [],
+  purchases: [],
+  menus: [],
+  leftoverResolutions: [],
+  generalExpenses: [],
+}
 
 const LOADING: GroupState = { status: 'loading', data: null, pending: new Set(), online: true, rejected: false }
 const MISSING: GroupState = { ...LOADING, status: 'missing' }
@@ -82,7 +93,7 @@ export function createFirestoreGroupStore(): GroupStore {
   window.addEventListener('offline', refreshAll)
 
   const groupPath = (token: string) => `groups/${token}`
-  const subPath = (token: string, sub: Sub, id: string) => `groups/${token}/${sub}/${id}`
+  const subPath = (token: string, sub: Sub | 'activity_log', id: string) => `groups/${token}/${sub}/${id}`
 
   function statusOf(entry: Entry, online: boolean): GroupState['status'] {
     if (entry.group === undefined) return online && !signInTrouble ? 'loading' : 'offline'
@@ -232,16 +243,109 @@ export function createFirestoreGroupStore(): GroupStore {
     done()
   }
 
-  async function save<K extends Exclude<Sub, 'participants'>>(token: string, sub: K, next: Docs[K], opened?: Docs[K]): Promise<SaveResult<Docs[K]>> {
-    if (opened) {
-      const current = (entries.get(token)?.docs[sub] as Docs[K][] | undefined)?.find((d) => d.id === opened.id)
-      if (current && !sameContent(current, opened)) return { saved: false, current }
-    }
-    await write([{ path: subPath(token, sub, next.id), type: 'set', data: next }])
+  /** La línea de Actividad de un cambio: quién es la persona elegida en este equipo, si se sabe. */
+  function line(token: string, fields: ActivityFields, actorId = device.getMe(token)): Op {
+    const entry: ActivityEntry = { id: newId(), at: nextTimestamp(), actorId: actorId ?? null, ...fields }
+    return { path: subPath(token, 'activity_log', entry.id), type: 'set', data: entry }
+  }
+
+  /** El grupo como lo conoce este equipo, para armar el título y el monto de la línea. */
+  const known = (token: string): GroupSnapshot => entries.get(token)?.data ?? EMPTY
+  const findDoc = <K extends Sub>(token: string, sub: K, id: string) => (entries.get(token)?.docs[sub] as Docs[K][] | undefined)?.find((d) => d.id === id)
+
+  function activityOf(token: string, sub: Exclude<Sub, 'participants'>, action: ActivityAction, d: Docs[Exclude<Sub, 'participants'>]): ActivityFields {
+    const input = known(token)
+    if (sub === 'purchases') return purchaseActivity(action, d as Purchase)
+    if (sub === 'menus') return menuActivity(action, input, d as Menu)
+    if (sub === 'general_expenses') return entryActivity(action, input, d as GeneralExpense)
+    return leftoverActivity(action, input, d as LeftoverResolution)
+  }
+
+  /**
+   * Alta o edición, con su línea en el mismo lote. Si choca con lo último que conoce el equipo no escribe nada:
+   * ni el cambio ni la línea.
+   */
+  async function save<K extends Exclude<Sub, 'participants'>>(token: string, sub: K, next: Docs[K], opened?: Docs[K], action?: ActivityAction): Promise<SaveResult<Docs[K]>> {
+    const current = findDoc(token, sub, next.id)
+    if (opened && current && !sameContent(current, opened)) return { saved: false, current }
+    const fields = activityOf(token, sub, action ?? (current ? 'edit' : 'create'), next)
+    await write([{ path: subPath(token, sub, next.id), type: 'set', data: next }, line(token, fields)])
     return { saved: true }
   }
 
-  const patch = (path: string, data: object) => write([{ path, type: 'update', data }])
+  /** Borrar o restaurar: cambia solo `deletedAt`, y anota el título y el monto que tenía. */
+  function setDeleted(token: string, kind: TrashKind, id: string, deletedAt: number | null) {
+    const sub = SUB_OF[kind]
+    const ops: Op[] = [{ path: subPath(token, sub, id), type: 'update', data: { deletedAt } }]
+    const d = findDoc(token, sub, id)
+    // El monto es el que tenía en la lista: un menú en la papelera no cuesta nada para el motor.
+    if (d) ops.push(line(token, activityOf(token, sub, deletedAt === null ? 'restore' : 'delete', { ...d, deletedAt: null })))
+    return write(ops)
+  }
+
+
+  /**
+   * Actividad (spec 006, D7): nada se lee del registro hasta que se abre la sección. Mientras está abierta escucha
+   * las últimas `ACTIVITY_PAGE` líneas; `more` trae las `ACTIVITY_PAGE` anteriores una sola vez, sin escucharlas.
+   * Las líneas nunca se borran: lo que ya se vio queda aunque salga de la ventana de las últimas.
+   */
+  function watchActivity(token: string, listener: (feed: ActivityFeed) => void) {
+    const log = collection(db, 'groups', token, 'activity_log')
+    const seen = new Map<string, QueryDocumentSnapshot>()
+    let feed: ActivityFeed = { status: 'loading', entries: [], hasMore: false, loadingMore: false }
+    let stopped = false
+    let off: (() => void) | null = null
+    let pagedOnce = false
+
+    const publish = (patch: Partial<ActivityFeed>) => {
+      if (stopped) return
+      const entries = [...seen.values()].map((d) => d.data() as ActivityEntry).sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))
+      feed = { ...feed, ...patch, entries }
+      listener(feed)
+    }
+    const oldest = () => [...seen.values()].reduce<QueryDocumentSnapshot | null>((o, d) => {
+      if (!o) return d
+      const a = d.data() as ActivityEntry
+      const b = o.data() as ActivityEntry
+      return a.at < b.at || (a.at === b.at && a.id < b.id) ? d : o
+    }, null)
+
+    void signedIn.then(() => {
+      if (stopped) return
+      off = onSnapshot(
+        query(log, orderBy('at', 'desc'), limit(ACTIVITY_PAGE)),
+        (snap) => {
+          for (const d of snap.docs) seen.set(d.id, d)
+          publish({ status: 'ready', hasMore: pagedOnce ? feed.hasMore : snap.size === ACTIVITY_PAGE })
+        },
+        (error) => {
+          console.error('No se pudo leer la actividad', error)
+          publish({ status: 'failed' })
+        },
+      )
+    })
+
+    return {
+      async more() {
+        const cursor = oldest()
+        if (!cursor || feed.loadingMore) return
+        publish({ loadingMore: true })
+        try {
+          const page = await getDocs(query(log, orderBy('at', 'desc'), startAfter(cursor), limit(ACTIVITY_PAGE)))
+          for (const d of page.docs) seen.set(d.id, d)
+          pagedOnce = true
+          publish({ loadingMore: false, hasMore: page.size === ACTIVITY_PAGE })
+        } catch (error) {
+          console.error('No se pudo leer más actividad', error)
+          publish({ loadingMore: false })
+        }
+      },
+      stop() {
+        stopped = true
+        off?.()
+      },
+    }
+  }
 
   return {
     async createGroup({ name, participantNames }) {
@@ -285,23 +389,37 @@ export function createFirestoreGroupStore(): GroupStore {
       }
     },
 
-    renameGroup: (token, name) => patch(groupPath(token), { name }),
-    async addParticipant(token, name) {
+    renameGroup: (token, name) => write([{ path: groupPath(token), type: 'update', data: { name } }, line(token, groupActivity(token, name))]),
+    async addParticipant(token, name, options) {
       const participant: Participant = { id: participantId(), name, defaultWeight: 1, active: true }
-      await write([{ path: subPath(token, 'participants', participant.id), type: 'set', data: participant }])
+      // Quien se suma desde «¿Quién sos?» todavía no está elegido en este equipo: la línea es suya.
+      const actor = options?.joining ? participant.id : undefined
+      await write([{ path: subPath(token, 'participants', participant.id), type: 'set', data: participant }, line(token, participantActivity('create', participant), actor)])
       return participant
     },
-    updateParticipant: (token, id, fields) => patch(subPath(token, 'participants', id), fields),
+    updateParticipant(token, id, fields) {
+      const before = findDoc(token, 'participants', id)
+      const ops: Op[] = [{ path: subPath(token, 'participants', id), type: 'update', data: fields }]
+      const name = fields.name ?? before?.name ?? ''
+      if (fields.name !== undefined && fields.name !== before?.name) ops.push(line(token, participantActivity('rename', { id, name })))
+      if (fields.active !== undefined && fields.active !== before?.active) ops.push(line(token, participantActivity(fields.active ? 'reactivate' : 'deactivate', { id, name })))
+      return write(ops)
+    },
 
     savePurchase: (token, purchase, opened) => save(token, 'purchases', purchase, opened),
     saveMenu: (token, menu, opened) => save(token, 'menus', menu, opened),
     saveGeneralExpense: (token, expense, opened) => save(token, 'general_expenses', expense, opened),
+    async markPaid(token, transfer) {
+      await save(token, 'general_expenses', transfer, undefined, 'mark_paid')
+    },
     async saveLeftoverResolution(token, resolution) {
       await save(token, 'leftover_resolutions', resolution)
     },
 
-    remove: (token, kind, id) => patch(subPath(token, SUB_OF[kind], id), { deletedAt: Date.now() }),
-    restore: (token, kind, id) => patch(subPath(token, SUB_OF[kind], id), { deletedAt: null }),
+    remove: (token, kind, id) => setDeleted(token, kind, id, Date.now()),
+    restore: (token, kind, id) => setDeleted(token, kind, id, null),
+
+    watchActivity,
 
     ...device,
   }

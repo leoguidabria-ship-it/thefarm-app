@@ -1,9 +1,10 @@
-// C45 de la spec 004: las reglas que están puestas rechazan lo que tienen que rechazar.
+// C45 de la spec 004 y C71 de la spec 006: las reglas que están puestas rechazan lo que tienen que rechazar.
 //   node evals/published-rules.mjs --real       el proyecto de VITE_FIREBASE_* (entorno o .env.local)
 //   node evals/published-rules.mjs --emulator   el emulador, que tiene que estar prendido
 // Sale con 0 si pasa, 1 si las reglas dejan pasar algo y 2 si no se pudo comprobar.
 //
-// Usa un grupo al azar que no existe, no escribe documentos y borra el usuario anónimo que crea. Nunca muestra
+// Usa un grupo al azar que no existe, no escribe documentos y borra el usuario anónimo que crea. Editar una línea del
+// registro va con la condición «tiene que existir»: aunque las reglas la dejaran pasar, no se escribe nada. Nunca muestra
 // la configuración ni lo que contesta el servidor: con reglas abiertas, la lista trae grupos de verdad.
 // Va por la API web y no por el SDK: el SDK da el mismo `permission-denied` cuando rechazan las reglas y
 // cuando el proyecto o la clave están mal.
@@ -69,17 +70,31 @@ function deniedByRules({ status, error }) {
 
 const docs = `${firestore}/v1/projects/${projectId}/databases/(default)/documents`
 const group = `${docs}/groups/${randomBytes(16).toString('base64url')}`
-const holes = []
+const holes = { C45: [], C71: [] }
 
-async function mustBeDenied(what, url, options) {
+async function mustBeDenied(criterion, what, url, options) {
   const res = await call(url, options)
   if (deniedByRules(res)) return console.log(`  rechazado: ${what}`)
   // 200 o «no existe»: las reglas lo dejaron pasar. Cualquier otra respuesta no dice nada de las reglas.
   if (res.status === 200 || (res.status === 404 && res.error?.status === 'NOT_FOUND' && options?.method !== 'DELETE' && url.startsWith(group))) {
-    holes.push(what)
+    holes[criterion].push(what)
     return console.log(`  PERMITIDO: ${what}`)
   }
   throw new CannotCheck(`${what}: ${describe(res)}`)
+}
+
+/** Una línea del registro con forma válida (spec 006), en el formato de la API. */
+const line = {
+  fields: {
+    id: { stringValue: 'ninguna' },
+    at: { integerValue: '1' },
+    actorId: { nullValue: null },
+    action: { stringValue: 'edit' },
+    subject: { stringValue: 'group' },
+    subjectId: { stringValue: 'ninguno' },
+    label: { stringValue: 'prueba' },
+    amount: { nullValue: null },
+  },
 }
 
 let idToken
@@ -94,22 +109,36 @@ try {
   const control = await call(group, { idToken })
   if (control.status === 404 && control.error?.status === 'NOT_FOUND' && !/does not exist/.test(control.error.message ?? '')) console.log('  permitido: con sesión, leer un grupo por su token')
   else if (deniedByRules(control)) {
-    holes.push('con sesión, leer un grupo por su token tiene que estar permitido')
+    holes.C45.push('con sesión, leer un grupo por su token tiene que estar permitido')
     console.log('  RECHAZADO: con sesión, leer un grupo por su token')
   } else throw new CannotCheck(`leer un grupo con sesión: ${describe(control)}`)
 
-  await mustBeDenied('sin sesión, leer un grupo', group)
-  await mustBeDenied('con sesión, listar los grupos', `${docs}/groups?pageSize=1&mask.fieldPaths=id`, { idToken })
-  await mustBeDenied('con sesión, borrar un grupo', group, { method: 'DELETE', idToken })
-  await mustBeDenied('con sesión, borrar un ticket', `${group}/purchases/ninguno`, { method: 'DELETE', idToken })
+  await mustBeDenied('C45', 'sin sesión, leer un grupo', group)
+  await mustBeDenied('C45', 'con sesión, listar los grupos', `${docs}/groups?pageSize=1&mask.fieldPaths=id`, { idToken })
+  await mustBeDenied('C45', 'con sesión, borrar un grupo', group, { method: 'DELETE', idToken })
+  await mustBeDenied('C45', 'con sesión, borrar un ticket', `${group}/purchases/ninguno`, { method: 'DELETE', idToken })
 
-  if (holes.length) {
-    console.log(`FAIL C45 las reglas puestas no son las del repositorio: ${holes.join('; ')}`)
-    process.exitCode = 1
-  } else console.log('PASS C45 las reglas puestas rechazan leer sin sesión, listar y borrar')
+  // C71. El control: con sesión, leer el registro de un grupo está permitido y viene vacío. Con las reglas de antes de
+  // la spec 006 se rechaza: así se sabe que las reglas nuevas están puestas, y no que todo se rechaza igual.
+  const log = `${group}/activity_log`
+  const control71 = await call(`${log}?pageSize=1`, { idToken })
+  if (control71.status === 200) console.log('  permitido: con sesión, leer el registro de Actividad')
+  else if (deniedByRules(control71)) {
+    holes.C71.push('con sesión, leer el registro tiene que estar permitido: faltan las reglas de la spec 006')
+    console.log('  RECHAZADO: con sesión, leer el registro de Actividad')
+  } else throw new CannotCheck(`leer el registro con sesión: ${describe(control71)}`)
+  await mustBeDenied('C71', 'sin sesión, leer el registro', `${log}?pageSize=1`)
+  await mustBeDenied('C71', 'con sesión, editar una línea del registro', `${log}/ninguna?currentDocument.exists=true`, { method: 'PATCH', body: line, idToken })
+  await mustBeDenied('C71', 'con sesión, borrar una línea del registro', `${log}/ninguna`, { method: 'DELETE', idToken })
+
+  if (holes.C45.length) console.log(`FAIL C45 las reglas puestas no son las del repositorio: ${holes.C45.join('; ')}`)
+  else console.log('PASS C45 las reglas puestas rechazan leer sin sesión, listar y borrar')
+  if (holes.C71.length) console.log(`FAIL C71 las reglas puestas no cuidan el registro: ${holes.C71.join('; ')}`)
+  else console.log('PASS C71 las reglas puestas rechazan leer el registro sin sesión, y editar o borrar una línea')
+  if (holes.C45.length || holes.C71.length) process.exitCode = 1
 } catch (e) {
   if (!(e instanceof CannotCheck)) throw e
-  console.error(`NO SE PUDO COMPROBAR C45: ${e.message}`)
+  console.error(`NO SE PUDO COMPROBAR C45 NI C71: ${e.message}`)
   process.exitCode = 2
 } finally {
   if (idToken) {

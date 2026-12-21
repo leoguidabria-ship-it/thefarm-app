@@ -41,6 +41,11 @@ function liveEntries(input: LedgerInput): { e: GeneralExpense; amount: bigint; s
   return out
 }
 
+/** Los gastos, transferencias e ingresos que cuentan: ni borrados ni con un reparto inválido (que el motor ignora). */
+export function countedEntries(input: LedgerInput): GeneralExpense[] {
+  return liveEntries(input).map((x) => x.e)
+}
+
 function purchaseSum(p: Purchase): bigint {
   return p.items.reduce((s, it) => s + BigInt(it.totalPrice), 0n)
 }

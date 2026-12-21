@@ -1,8 +1,8 @@
-// Pruebas X01–X08 de firestore.rules (spec 004) contra el emulador. Sin emulador se saltean: las corre
+// Pruebas X01–X08 de firestore.rules (spec 004) y X09–X12 del registro de Actividad (spec 006, C65) contra el emulador. Sin emulador se saltean: las corre
 // `npm run test:rules`, y evals/run.sh exige que pasen.
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt_-'
@@ -26,6 +26,9 @@ const VALIDOS: Record<string, { id: string } & Record<string, unknown>> = {
 }
 const SUBS = Object.entries(VALIDOS)
 
+/** Una línea de Actividad válida (spec 006). */
+const LINEA = { id: 'a1', at: 1, actorId: 'p1', action: 'edit', subject: 'purchase', subjectId: 'c1', label: 'Coto', amount: '2000000' }
+
 describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () => {
   let env: RulesTestEnvironment
   let con: Firestore
@@ -43,6 +46,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
       const db = ctx.firestore() as unknown as Firestore
       await setDoc(doc(db, 'groups', TOKEN), grupo(TOKEN))
       for (const [sub, d] of SUBS) await setDoc(doc(db, 'groups', TOKEN, sub, d.id), d)
+      await setDoc(doc(db, 'groups', TOKEN, 'activity_log', LINEA.id), LINEA)
     })
   })
   afterAll(() => env.cleanup())
@@ -95,7 +99,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
   })
 
   test('X07 no se escribe en una subcolección que no está en la lista', async () => {
-    for (const sub of ['otra', 'activity_log']) {
+    // Desde la spec 006, `activity_log` está en la lista: lo miran X09–X12.
+    for (const sub of ['otra', 'activity']) {
       await assertFails(setDoc(doc(con, 'groups', TOKEN, sub, 'x'), { id: 'x', createdAt: 1 }))
       await assertFails(getDocs(collection(con, 'groups', TOKEN, sub)))
     }
@@ -113,6 +118,86 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
       await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'general_expenses', 'g1'), { amount: monto }))
       await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'leftover_resolutions', 'r1'), { allocatedCost: monto }))
     }
+  })
+})
+
+describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas del registro de Actividad (spec 006, C65)', () => {
+  let env: RulesTestEnvironment
+  let con: Firestore
+  let sin: Firestore
+  const linea = (id: string, cambios: Record<string, unknown> = {}) => ({ ...LINEA, id, ...cambios })
+  const ref = (db: Firestore, id: string) => doc(db, 'groups', TOKEN, 'activity_log', id)
+
+  beforeAll(async () => {
+    env = await initializeTestEnvironment({ projectId: 'demo-reglas', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
+    con = env.authenticatedContext('ana').firestore() as unknown as Firestore
+    sin = env.unauthenticatedContext().firestore() as unknown as Firestore
+  })
+  beforeEach(async () => {
+    await env.clearFirestore()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(db, 'groups', TOKEN), grupo(TOKEN))
+      await setDoc(doc(db, 'groups', TOKEN, 'purchases', 'c1'), VALIDOS.purchases)
+      await setDoc(ref(db, LINEA.id), LINEA)
+    })
+  })
+  afterAll(() => env.cleanup())
+
+  test('X09 con sesión y el token se crea una línea válida, sola o en el lote de su cambio, y se lee', async () => {
+    await assertSucceeds(setDoc(ref(con, 'a2'), linea('a2')))
+    await assertSucceeds(setDoc(ref(con, 'a3'), linea('a3', { actorId: null, amount: null, label: '', subject: 'group', action: 'rename' })))
+    for (const action of ['create', 'edit', 'delete', 'restore', 'rename', 'deactivate', 'reactivate', 'mark_paid']) {
+      await assertSucceeds(setDoc(ref(con, `x-${action}`), linea(`x-${action}`, { action })))
+    }
+    for (const subject of ['purchase', 'menu', 'expense', 'transfer', 'income', 'leftover', 'participant', 'group']) {
+      await assertSucceeds(setDoc(ref(con, `s-${subject}`), linea(`s-${subject}`, { subject })))
+    }
+    const lote = writeBatch(con)
+    lote.update(doc(con, 'groups', TOKEN, 'purchases', 'c1'), { deletedAt: 5 })
+    lote.set(ref(con, 'a4'), linea('a4', { action: 'delete' }))
+    await assertSucceeds(lote.commit())
+    await assertSucceeds(getDoc(ref(con, LINEA.id)))
+    await assertSucceeds(getDocs(collection(con, 'groups', TOKEN, 'activity_log')))
+  })
+
+  test('X10 sin sesión no se lee ni se crea una línea', async () => {
+    await assertFails(getDoc(ref(sin, LINEA.id)))
+    await assertFails(getDocs(collection(sin, 'groups', TOKEN, 'activity_log')))
+    await assertFails(setDoc(ref(sin, 'a2'), linea('a2')))
+  })
+
+  test('X11 no se crea una línea con forma inválida, y el lote entero se rechaza con ella', async () => {
+    const malas: Record<string, unknown>[] = [
+      { id: 'otro' },
+      { at: '1' },
+      { actorId: '' },
+      { actorId: 5 },
+      { action: 'erase' },
+      { subject: 'grupo' },
+      { subjectId: '' },
+      { label: 3 },
+      { amount: '12,50' },
+      { amount: -100 },
+      { sobra: 1 },
+    ]
+    for (const cambio of malas) await assertFails(setDoc(ref(con, 'a2'), linea('a2', cambio)))
+    for (const campo of Object.keys(LINEA)) await assertFails(setDoc(ref(con, 'a2'), sinCampo(linea('a2'), campo)))
+    const lote = writeBatch(con)
+    lote.update(doc(con, 'groups', TOKEN, 'purchases', 'c1'), { title: 'Coto del 30' })
+    lote.set(ref(con, 'a2'), linea('a2', { action: 'erase' }))
+    await assertFails(lote.commit())
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const titulo = (await getDoc(doc(ctx.firestore() as unknown as Firestore, 'groups', TOKEN, 'purchases', 'c1'))).get('title')
+      if (titulo !== 'Coto') throw new Error(`el cambio se guardó sin su línea: ${titulo}`)
+    })
+  })
+
+  test('X12 una línea nunca se edita ni se borra', async () => {
+    await assertFails(updateDoc(ref(con, LINEA.id), { label: 'Otro' }))
+    await assertFails(setDoc(ref(con, LINEA.id), linea(LINEA.id, { label: 'Otro' })))
+    await assertFails(setDoc(ref(con, LINEA.id), LINEA))
+    await assertFails(deleteDoc(ref(con, LINEA.id)))
   })
 })
 
