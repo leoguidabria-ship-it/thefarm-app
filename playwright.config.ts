@@ -11,7 +11,7 @@ const ENTRADA_VISTA = [manana.getFullYear(), String(manana.getMonth() + 1).padSt
 // `npm run test:e2e`, que lo levanta y lo apaga. El proyecto «celular» es el de la spec 002 (375 × 812,
 // sin cambios); «computadora» suma los flujos K y la revisión de accesibilidad de la spec 003;
 // «compartido», los flujos S entre dos equipos de la spec 004; «entrada», los flujos W de la spec 005;
-// «actividad», los flujos N de la spec 006.
+// «actividad», los flujos N de la spec 006; «instalar», los flujos P de la spec 006, parte B.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
@@ -22,6 +22,9 @@ export default defineConfig({
     viewport: { width: 375, height: 812 },
     browserName: 'chromium',
     locale: 'es-AR',
+    // La app no se guarda en el navegador de las pruebas: ninguna puede pasar con archivos viejos. Solo «instalar» lo
+    // prende, que es lo que prueba, y «entrada», para ver que la animación sigue igual con la app guardada (C80).
+    serviceWorkers: 'block',
     storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'lagranja/entrada', value: ENTRADA_VISTA }] }] },
   },
   projects: [
@@ -29,7 +32,8 @@ export default defineConfig({
     { name: 'computadora', testMatch: ['computadora.spec.ts', 'accesibilidad.spec.ts'], use: { viewport: { width: 1280, height: 800 } } },
     { name: 'compartido', testMatch: 'compartido.spec.ts' },
     { name: 'actividad', testMatch: 'actividad.spec.ts' },
-    { name: 'entrada', testMatch: 'entrada.spec.ts', use: { storageState: { cookies: [], origins: [] } } },
+    { name: 'entrada', testMatch: 'entrada.spec.ts', use: { storageState: { cookies: [], origins: [] }, serviceWorkers: 'allow' } },
+    { name: 'instalar', testMatch: 'instalar.spec.ts', use: { serviceWorkers: 'allow' } },
   ],
   webServer: {
     command: 'npm run build:emulator && npx vite preview --outDir dist-emulator --port 4173 --strictPort',
