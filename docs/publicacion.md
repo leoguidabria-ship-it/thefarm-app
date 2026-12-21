@@ -1,55 +1,79 @@
 # Publicar La Granja
 
-La app se publica en Cloudflare Workers, en el plan gratuito. Cloudflare mira el repositorio de GitHub y hace todo solo.
+La app se publica en Vercel, en el plan Hobby (gratuito). Vercel mira el repositorio de GitHub y hace todo solo.
 
 **Estado:** preparado, todavía sin publicar.
 
-❓ marca lo que no se pudo comprobar sin una cuenta. Las pantallas de Cloudflare están en inglés y cambian seguido:
-los nombres de abajo son los de su documentación al 2026-12-19.
+❓ marca lo que no se pudo comprobar sin una cuenta. Las pantallas de Vercel están en inglés y cambian seguido: los
+nombres de abajo son los de su documentación al 2026-12-20. Cada paso lleva el enlace a la página de donde sale.
 
 ## Qué se publica y cuándo
 
 - **Se publica `main`, cada vez que se le sube algo.** No hay un botón de confirmar: subir a `main` es publicar.
-- **Conectar el repositorio por primera vez también publica.** El botón se llama «Save and Deploy».
-- Las otras ramas no se publican.
+- **Importar el proyecto en Vercel también compila**: el botón se llama **Deploy**. Con los pasos de abajo esa primera
+  compilación falla a propósito y no publica nada.
+- Las otras ramas no se compilan ni se publican: lo dice `vercel.json` (`git.deploymentEnabled`).
 - Se publican solo los archivos de la app. Los datos están en Firebase y no los toca ninguna publicación.
 - Las reglas de Firebase **no** se publican con esto: se pegan a mano en la consola de Firebase.
 
-La publicación se corta sola, y sigue en pie la versión anterior, si falta una variable de Firebase, si la versión es
-la de pruebas o si la rama no es `main`.
+En Vercel se publica lo que deja la compilación. Por eso la compilación (`npm run build:vercel`) termina con una puerta,
+`scripts/check-publishable.mjs`. Si falla, la compilación falla y sigue en pie la versión anterior. Falla:
+
+- fuera de Vercel;
+- en una versión que no es la de producción;
+- en una rama que no es `main`;
+- con la versión de pruebas;
+- si falta alguna de las cuatro variables de Firebase.
 
 ## Antes de conectar
 
-1. El logo se puede usar: Leo lo confirmó el 2026-12-20.
-2. Corré `npm run check:rules` (abajo, «Las reglas de Firebase») y fijate que pase.
-3. Tené a mano tu `.env.local`: de ahí salen los cuatro valores.
+- El logo se puede usar: Leo lo confirmó el 2026-12-20.
+- Corré `npm run check:rules` (abajo, «Las reglas de Firebase») y fijate que pase.
+- Tené a mano tu `.env.local`: de ahí salen los cuatro valores.
+- **No conectes Vercel a un `main` sin `vercel.json`**: se publicaría sin encabezados y los enlaces de grupo darían error.
 
 **La dirección no se escribe en el repositorio**, que es público: quien la tenga puede crear grupos. Va a ser
-`la-granja.<tu subdominio>.workers.dev`. El subdominio lo elegís vos en Cloudflare y el resto se puede leer acá, así
-que no uses tu nombre ni tu usuario de GitHub.
+`<nombre>.vercel.app`, y el nombre sale del nombre del proyecto. Si ese nombre ya está tomado, Vercel da otro. La
+spec 004c propone `la-granja`; como la spec es pública, esa dirección se puede adivinar. Si preferís que no, usá otro
+nombre y no lo escribas acá.
 
-## Conectar Cloudflare, paso a paso
+## Conectar Vercel, paso a paso
 
-1. Entrá a <https://dash.cloudflare.com> y andá a **Workers & Pages**.
-2. Elegí tu subdominio: **Change**, al lado de **Your subdomain**. ❓ En una cuenta nueva puede pedírtelo en otro momento.
-3. **Create application** → **GitHub**. GitHub pregunta a qué repositorios darle acceso: **Only select repositories** y
-   solo `thefarm-app`.
-4. Elegí `thefarm-app` y completá los campos de la tabla.
-5. **Save and Deploy**. Acá se publica.
+1. En Vercel, **Create New** → **Project** ([Vercel][v-projects]).
+2. Elegí GitHub. Cuando GitHub pregunte a qué repositorios darle acceso: **Only select repositories** y solo
+   `thefarm-app` ([Vercel][v-github-access]).
+3. Elegí `thefarm-app` y completá los campos de la tabla ([Vercel][v-git]). **No cargues variables todavía.**
+4. **Deploy**. Esta primera compilación falla diciendo «Faltan variables de compilación»: está bien, no se publica
+   nada ([Vercel][v-git]).
+5. **Settings** → **Git**: apagá los comentarios en **Connected Git Repository** y apagá **`deployment_status`
+   Events**. Los dos pondrían la dirección a la vista en GitHub ([Vercel][v-github-silence]).
+6. **Settings** → **Environment Variables**: cargá las cuatro variables de abajo, cada una **solo para Production**
+   ([Vercel][v-env]).
+7. En la misma página, fijate que esté tildado **Enable access to System Environment Variables**. Sin eso la puerta no
+   sabe que está en Vercel y no publica nada ([Vercel][v-system-env]). ❓ No está escrito si viene tildado.
+8. **Settings** → **Deployment Protection**: dejá **Standard Protection**, que no protege la dirección de producción. Con
+   **All Deployments**, la app pediría iniciar sesión en Vercel ([Vercel][v-protection]).
+9. Volvé a compilar: **Deployments** → los tres puntos de la compilación que falló → **Redeploy** → **Redeploy**
+   ([Vercel][v-redeploy]). ❓ Si no ofrece **Redeploy**, usá **Create Deployment** con la rama `main` ([Vercel][v-git-ref]).
+   Acá se publica.
+10. Pasale la dirección al agente por el chat, nunca por el repositorio ([Vercel][v-urls]).
 
 | Campo | Valor |
 |---|---|
-| Nombre del proyecto | `la-granja` (tiene que ser igual al de `wrangler.jsonc`) |
-| **Git branch** (rama de producción) | `main` |
-| **Build command** | `npm run build` |
-| **Deploy command** | `npm run deploy` |
-| **Preview command** | No se usa: dejalo como viene |
-| **Enable Preview Builds** (compilar otras ramas) | Apagado |
-| **Root directory** | Vacío |
-| **API token** | El que crea Cloudflare solo |
-| Versión de Node | Nada que cargar: la fija `.nvmrc` (`24.22.1`) |
+| **Project Name** | `la-granja` (o el que elijas: ver «Antes de conectar») |
+| **Framework Preset** | Vite |
+| **Root Directory** | Vacío (la raíz del repositorio) |
+| **Build Command** | `npm run build:vercel` |
+| **Output Directory** | `dist` |
+| **Install Command** | Como viene |
+| **Environment Variables** | Ninguna en este formulario |
+| Versión de Node | Nada que cargar: la fija `engines.node` de `package.json` (`24.x`) |
 
-**Variables, en «Build variables and secrets».** Copiá cada valor de `.env.local`, sin comillas ni espacios:
+`vercel.json` repite el preset, el comando y la carpeta, y le gana al formulario: si algo de la tabla queda distinto,
+vale lo del repositorio ([Vercel][v-build]).
+
+**Variables, en «Environment Variables», solo Production.** Copiá cada valor de `.env.local`, sin comillas ni
+espacios:
 
 | Nombre |
 |---|
@@ -58,13 +82,9 @@ que no uses tu nombre ni tu usuario de GitHub.
 | `VITE_FIREBASE_PROJECT_ID` |
 | `VITE_FIREBASE_APP_ID` |
 
-- Hay otra sección con un nombre parecido, **Variables and Secrets**. No es esa: la app no las vería.
-- ❓ Si el formulario inicial no deja cargar las variables o apagar las otras ramas, seguí igual. La primera
-  compilación falla diciendo qué variable falta y no se publica nada. Después:
-  1. Cargá las variables en **Settings** → **Build** → **Build variables and secrets**.
-  2. Apagá **Enable Preview Builds** en **Settings** → **Build** → **Branch control**.
-  3. Volvé a compilar: **Deployments** → **View build history** → los tres puntos → **Retry build**.
-- Cambiar una variable no cambia la app publicada: hay que volver a compilar.
+- No las marques para **Preview** ni **Development**: ninguna rama que no sea `main` tiene que poder escribir en los
+  datos reales.
+- Cambiar una variable no cambia la app publicada: hay que volver a compilar (paso 9).
 
 ## Comprobar lo publicado
 
@@ -74,12 +94,20 @@ Desde la carpeta del proyecto, con tu dirección en lugar de `<dirección>`:
 node evals/published.mjs https://<dirección>
 ```
 
-Tiene que decir `PASS C43` (la app responde, también con el enlace de un grupo) y `PASS C44` (los encabezados están).
+| Dice | Qué significa |
+|---|---|
+| `PASS C43` | La app responde, también con el enlace de un grupo |
+| `PASS C44` | Los encabezados están en la raíz y en un grupo, y el navegador no se queda con una versión vieja |
+| `PASS C58` | Un archivo de código que no existe da 404 y no la app |
 
-Después mirá estas tres cosas:
+Si `C44` falla, contalo antes de seguir. Hay dos cosas que la documentación de Vercel no dice y se ven recién acá:
+
+- ❓ si los encabezados se aplican también a lo que pasa por la redirección (el enlace de un grupo);
+- ❓ qué `cache-control` manda Vercel para la app. Tiene que ser uno que obligue a preguntar antes de reusarla.
+
+Después mirá estas cosas:
 
 - Abrí la dirección en el celular y creá un grupo.
-- En **Settings** → **Domains & Routes**, **Version URLs** tiene que decir apagado.
 - ❓ En GitHub, abrí el tilde verde que queda al lado del último cambio **sin haber iniciado sesión**. El repositorio es
   público: fijate que ahí no aparezca la dirección. Si aparece, contalo antes de seguir.
 
@@ -103,31 +131,43 @@ No toca grupos reales ni escribe documentos. Crea un usuario anónimo y lo borra
 
 ## Volver a la versión anterior
 
-1. En Cloudflare, **Workers & Pages** → `la-granja` → **Deployments**.
-2. Tres puntos al lado de la versión que andaba → **Rollback**.
+1. En la página del proyecto, en el recuadro de la versión de producción, **Instant Rollback**
+   ([Vercel][v-rollback]).
+2. Elegí la versión anterior → **Continue** → **Confirm Rollback** ([Vercel][v-rollback]).
 
-Tarda unos segundos. Los datos no cambian. **El próximo cambio que se suba a `main` vuelve a publicar lo último**: antes
-hay que arreglar o deshacer el problema en `main`.
+Es instantáneo y los datos no cambian. En el plan gratuito solo se puede volver a la versión inmediatamente anterior.
+
+**Después de volver atrás, lo que se sube a `main` ya no se publica solo.** Cuando el problema esté arreglado en `main`:
+
+1. En el mismo recuadro, **Manage** → elegí la versión nueva → **Confirm**. Desde ahí vuelve a publicarse sola
+   ([Vercel][v-rollback-undo]).
 
 Si alguien tenía la app abierta, puede hacer falta que la recargue. No hay que borrar nada del navegador.
 
 ## Bajar la app
 
-Va en este orden, porque una publicación nueva la vuelve a prender:
+Para dejarla fuera de línea un tiempo:
 
-1. **Settings** → **Builds** → **Disconnect**: deja de publicar sola.
-2. **Settings** → **Domains & Routes** → en `workers.dev`, **Disable**: la dirección deja de andar.
+1. **Settings** → **General** → **Pause Project** → escribí el nombre del proyecto → **Pause Project**. La dirección
+   muestra un error 503 ([Vercel][v-pause]).
+2. Para volver: **Settings** → **General** → **Resume Project**. Tarda unos minutos y no hay que compilar de nuevo
+   ([Vercel][v-pause]).
 
-Para subirla de nuevo, volvé a conectar el repositorio. Los datos siguen en Firebase y quien tuviera la app abierta
-puede seguir usándola hasta cerrarla.
+Para sacarla del todo:
+
+1. **Settings** → **General** → **Delete Project** → **Delete**, y confirmá con el nombre. No se puede deshacer
+   ([Vercel][v-delete]).
+
+Los datos siguen en Firebase. Quien tuviera la app abierta puede seguir usándola hasta cerrarla.
 
 ## Límites del plan gratuito
 
 | Qué | Límite | Fuente |
 |---|---|---|
-| Visitas a la app | Gratis y sin tope (no usa código de servidor) | [Cloudflare][c-assets] |
-| Compilaciones | 3.000 minutos por mes, de a una, 20 minutos como máximo cada una | [Cloudflare][c-builds] |
-| Archivos | 20.000 por versión, 25 MiB cada uno. La app tiene 11 | [Cloudflare][c-limits] |
+| Transferencia | 100 GB por mes | [Vercel][v-hobby] |
+| Pedidos a la app | 1.000.000 por mes | [Vercel][v-hobby] |
+| Si se pasa un límite | Esa parte se corta hasta que pasen 30 días | [Vercel][v-hobby] |
+| Publicaciones | 100 por día, una compilación a la vez, 45 minutos como máximo cada una | [Vercel][v-limits] |
 | Firestore, lecturas | 50.000 por día | [Firebase][f-quotas] |
 | Firestore, escrituras | 20.000 por día | [Firebase][f-quotas] |
 | Firestore, datos guardados | 1 GiB | [Firebase][f-quotas] |
@@ -137,7 +177,7 @@ Lo que se puede agotar primero son las lecturas de Firestore.
 
 ## Si algún día restringís la clave de Firebase por sitio
 
-**No lo hagas sin cambiar antes `public/_headers`.** Google Cloud permite que una clave ande solo desde ciertos sitios, y
+**No lo hagas sin cambiar antes `vercel.json`.** Google Cloud permite que una clave ande solo desde ciertos sitios, y
 para saber desde dónde la usan mira el encabezado `Referer`. La app manda `Referrer-Policy: no-referrer`, que le saca
 ese encabezado a todos los pedidos, también a los que van a Firebase.
 
@@ -149,23 +189,57 @@ ese encabezado a todos los pedidos, también a los que van a Firebase.
 
 Lo que protege los datos son las reglas, no la clave: [Firebase no la considera secreta][f-keys].
 
+## Limpiar lo de Cloudflare
+
+Antes de Vercel la app iba a publicarse en Cloudflare, y nunca llegó a publicarse. Lo que pudo quedar se borra cuando
+quieras, en cualquier orden. **No toques nada que no sea de La Granja**: la cuenta de Cloudflare tiene otro proyecto.
+
+- En Cloudflare, **Workers & Pages**: borrá `la-granja` o `thefarm-app` si aparecen. ❓ Puede no haber nada: la
+  creación falló.
+- En Cloudflare, **My Profile** → **API Tokens**: borrá «thefarm-app build token».
+- En GitHub, **Settings** → **Applications** → **Installed GitHub Apps** → la de Cloudflare → **Configure**: sacale
+  `thefarm-app` de **Repository access**. Si la app solo tenía ese repositorio, podés desinstalarla.
+
 ## De dónde sale cada cosa
 
-- Conectar, desconectar y ver compilaciones: <https://developers.cloudflare.com/workers/ci-cd/builds/>
-- Campos, variables de compilación y `WORKERS_CI`: <https://developers.cloudflare.com/workers/ci-cd/builds/configuration/>
-- Otras ramas: <https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/>
-- Versión de Node y de npm: <https://developers.cloudflare.com/workers/ci-cd/builds/build-image/>
-- Repetir una compilación y el nombre del proyecto: <https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/>
-- Permisos en GitHub: <https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/>
-- Encabezados y caché: <https://developers.cloudflare.com/workers/static-assets/headers/>
-- Rutas de la app: <https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/>
-- Subdominio y apagar la dirección: <https://developers.cloudflare.com/workers/configuration/routing/workers-dev/>
-- Direcciones de otras versiones: <https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/>
-- Volver a una versión anterior: <https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/>
+Leídas el 2026-12-20:
 
-[c-assets]: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
-[c-builds]: https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/
-[c-limits]: https://developers.cloudflare.com/workers/platform/limits/
+- Crear el proyecto: <https://vercel.com/docs/projects/managing-projects>
+- Importar desde GitHub, el formulario y la rama de producción: <https://vercel.com/docs/git>
+- Acceso de Vercel a GitHub, comentarios y `deployment_status`: <https://vercel.com/docs/git/vercel-for-github>
+- Solo `main` (`git.deploymentEnabled`, patrones de minimatch): <https://vercel.com/docs/project-configuration/git-configuration>
+- Preset, comando, carpeta y quién le gana a quién: <https://vercel.com/docs/builds/configure-a-build>
+- `vercel.json`: redirecciones (primero los archivos que existen), encabezados y esquema: <https://vercel.com/docs/project-configuration/vercel-json>
+- Vite en Vercel y la redirección de las rutas: <https://vercel.com/docs/frameworks/frontend/vite>
+- Variables del proyecto: <https://vercel.com/docs/environment-variables>
+- `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_REF` y la casilla que las prende: <https://vercel.com/docs/environment-variables/system-environment-variables>
+- Versión de Node (`engines.node`): <https://vercel.com/docs/functions/runtimes/node-js/node-js-versions>
+- Versión de npm (la que trae Node 24: npm 11): <https://vercel.com/docs/package-managers>
+- Caché: <https://vercel.com/docs/caching/cache-control-headers>. Da `public, max-age=0, must-revalidate` como valor por
+  defecto, pero hablando de funciones; para archivos estáticos no lo dice.
+- Protección: <https://vercel.com/docs/deployment-protection>
+- Direcciones: <https://vercel.com/docs/deployments/generated-urls>
+- Volver a compilar: <https://vercel.com/docs/deployments/managing-deployments>
+- Volver atrás: <https://vercel.com/docs/instant-rollback>
+- Límites: <https://vercel.com/docs/limits>, <https://vercel.com/docs/plans/hobby>
+
+[v-projects]: https://vercel.com/docs/projects/managing-projects#creating-a-project
+[v-github-access]: https://vercel.com/docs/git/vercel-for-github#grant-the-vercel-github-app-access-to-the-repository
+[v-git]: https://vercel.com/docs/git#deploying-a-git-repository
+[v-git-ref]: https://vercel.com/docs/git#creating-a-deployment-from-a-git-reference
+[v-github-silence]: https://vercel.com/docs/git/vercel-for-github#silence-github-comments
+[v-env]: https://vercel.com/docs/environment-variables#environments
+[v-system-env]: https://vercel.com/docs/environment-variables/system-environment-variables#enable-system-environment-variables
+[v-protection]: https://vercel.com/docs/deployment-protection#standard-protection
+[v-redeploy]: https://vercel.com/docs/deployments/managing-deployments#redeploy-a-project
+[v-urls]: https://vercel.com/docs/deployments/generated-urls
+[v-build]: https://vercel.com/docs/builds/configure-a-build#build-command
+[v-rollback]: https://vercel.com/docs/instant-rollback#how-to-roll-back-deployments
+[v-rollback-undo]: https://vercel.com/docs/instant-rollback#undo-a-rollback
+[v-pause]: https://vercel.com/docs/projects/managing-projects#pausing-a-project
+[v-delete]: https://vercel.com/docs/projects/managing-projects#deleting-a-project
+[v-hobby]: https://vercel.com/docs/plans/hobby
+[v-limits]: https://vercel.com/docs/limits
 [f-quotas]: https://firebase.google.com/docs/firestore/quotas
 [f-auth]: https://firebase.google.com/docs/auth/limits
 [f-keys]: https://firebase.google.com/docs/projects/api-keys

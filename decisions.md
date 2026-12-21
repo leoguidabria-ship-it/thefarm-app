@@ -283,3 +283,60 @@
 **Por qué**: C24 busca colores literales en todo `src/`, también en un `.svg`, y los SVG los llevan. Reemplazar un solo archivo cambia la animación. C24 pasa a ignorar los archivos binarios (`grep -I`): el video tiene bytes que parecen `#abc`; los colores de un `.svg` siguen contando. Los comentarios y las decisiones anteriores que dicen «spec 005» para Actividad, CSV, instalación y abrir sin señal hablan hoy de la spec 006 (decisión de la spec 005, que no reescribe las viejas).
 **La invalidaría**: que se quiera el logo como vector en la app.
 
+## 2026-12-20 · [publicación] La app se publica en Vercel, plan Hobby
+
+**Qué se decide**: la publicación pasa de Cloudflare Workers a Vercel, plan Hobby. Se sacan `wrangler.jsonc`, `public/_headers`, la dependencia `wrangler`, `npm run deploy` y `evals/published-local.mjs`. Decidido por Leo (D10, spec 004c).
+**Por qué**: Cloudflare falló tres veces al crear el proyecto y la dirección iba a llevar el subdominio de la cuenta, que es el de otro proyecto. En Vercel cada proyecto tiene su dirección propia.
+**Reemplaza a**: 2026-12-19 · «Solo publica Cloudflare desde main, y mira la app compilada antes de hacerlo», en lo que tiene de Cloudflare.
+**La invalidaría**: que Vercel deje de dar un plan gratuito que alcance, o que Leo vuelva a Cloudflare.
+
+## 2026-12-20 · [publicación] La puerta corre al final de la compilación de Vercel y mira las variables que pone Vercel
+
+**Qué se decide**: `npm run build:vercel` compila y después corre `scripts/check-publishable.mjs`, que rechaza sin `VERCEL=1`, con `VERCEL_ENV` distinto de `production`, con `VERCEL_GIT_COMMIT_REF` distinto de `main`, con la versión de pruebas, sin alguna de las cuatro variables de Firebase o sin `vercel.json`. `publishableOnly` de `vite.config.ts` corta con `VERCEL=1`. C59 y C60 lo verifican.
+**Por qué**: Vercel no tiene un comando de publicación aparte: publica lo que deja la compilación, así que la única forma de frenar es que la compilación falle. Mirar `VERCEL_ENV` además de la rama cubre una compilación de `main` que se mande a mano como vista previa. Se descartó `ignoreCommand` (Ignored Build Step): corre antes de compilar, así que no puede mirar lo compilado.
+**Reemplaza a**: 2026-12-19 · «Solo publica Cloudflare desde main, y mira la app compilada antes de hacerlo».
+**La invalidaría**: que haga falta publicar desde una computadora, o que Vercel cambie el nombre de esas variables.
+
+## 2026-12-20 · [publicación] `vercel.json` fija el preset, el comando y la carpeta, además de lo que pide la spec
+
+**Qué se decide**: `vercel.json` lleva `"framework": "vite"`, `"buildCommand": "npm run build:vercel"` y `"outputDirectory": "dist"`. El formulario de Vercel se llena igual, pero lo del repositorio le gana.
+**Por qué**: según la documentación de Vercel, esas tres claves pisan lo cargado en el panel. Así un error al tipear el comando en el formulario no saltea la puerta. Validado contra el esquema publicado de `vercel.json`.
+**La invalidaría**: que haga falta compilar distinto según el entorno desde el panel.
+
+## 2026-12-20 · [publicación] Solo `main` compila: `{"main": true, "**": false}`
+
+**Qué se decide**: `git.deploymentEnabled` es `{"main": true, "**": false}`. C57 lo comprueba con el minimatch que trae Node (`path.matchesGlob`).
+**Por qué**: la documentación dice que las reglas son patrones de minimatch, que una rama sin regla publica y que si coincide con varias alcanza con un `true`. En minimatch `*` no cruza la barra: `feature/x` o `dependabot/…` no coincidirían con `*` y se publicarían. `**` alcanza a todas; `main` coincide con las dos reglas y publica por su `true`. No hay en la documentación un ejemplo con exactamente esta forma. Se descartó `"deploymentEnabled": false` con publicaciones a mano: deja de publicar `main` solo.
+**La invalidaría**: que la primera rama que no es `main` genere una versión en Vercel, o que Vercel lea los patrones con otras opciones de minimatch.
+
+## 2026-12-20 · [publicación] Un archivo de `/assets/` que no existe da 404; las demás rutas devuelven la app
+
+**Qué se decide**: la única redirección es `/((?!assets/).*)` → `/index.html`. Lo que existe se sirve antes de mirar las redirecciones. C57 lo lee en el archivo y C58 lo prueba servido.
+**Por qué**: `/assets/` es donde Vite pone el código con hash; ahí una ruta que no existe es siempre un archivo que falta, nunca una pantalla. Contestar con la app guardaba HTML en lugar de código. La forma `/((?!…).*)` es la de los ejemplos de la documentación de Vercel. Se descartó excluir toda ruta con extensión: los tokens de grupo hoy no tienen puntos, pero la regla dependería de eso.
+**La invalidaría**: que la app sume rutas propias bajo `/assets/`, o que Vite cambie la carpeta del código.
+
+## 2026-12-20 · [publicación] Sin `Cache-Control` propio en Vercel; se comprueba en la dirección publicada
+
+**Qué se decide**: `vercel.json` no pone `Cache-Control`. `evals/published.mjs` exige, contra lo publicado, que la app no quede guardada sin preguntar (C44).
+**Por qué**: la documentación de Vercel da `public, max-age=0, must-revalidate` como valor por defecto, pero en la página de funciones; para archivos estáticos no lo dice, y la spec pide no agregar uno sin fuente. Con `/assets/` dando 404 ya se cumple la condición que invalidaba la decisión del 2026-12-19, así que un caché largo para `/assets/*` vuelve a ser posible; queda como mejora aparte.
+**Reemplaza a**: 2026-12-19 · «Los archivos publicados se revalidan siempre, también los que tienen hash».
+**La invalidaría**: que C44 falle contra la dirección publicada, o que la carga se sienta lenta.
+
+## 2026-12-20 · [pruebas] C43, C44 y C58 corren en esta máquina con un servidor de Node que aplica `vercel.json`
+
+**Qué se decide**: `evals/vercel-local.mjs` sirve `dist/` con un servidor `node:http` que aplica las redirecciones y los encabezados de `vercel.json`, y corre `evals/published.mjs --local` contra él. Falla si `vercel.json` usa algo que no imita. El caché y lo que la documentación no aclara se miran solo contra lo publicado.
+**Por qué**: `vercel dev` pide iniciar sesión, y en la máquina de Leo Windows bloquea los programas sin firma (Smart App Control); Node puro corre. Leer solo el archivo no prueba el orden «primero lo que existe, después la redirección», que es lo que hace que el código cargue y que C58 dé 404. Se descartó `serve` u otro servidor de npm: usan otro formato de configuración y habría que traducirlo igual.
+**La invalidaría**: que Vercel ofrezca un servidor local sin cuenta, o que el servidor y Vercel difieran en algo que C43 o C44 publicados muestren.
+
+## 2026-12-20 · [publicación] Node lo fija `engines.node` (`24.x`) y se borra `.nvmrc`
+
+**Qué se decide**: `package.json` lleva `"engines": { "node": "24.x" }`. `.nvmrc` se borra. `packageManager` queda.
+**Por qué**: Vercel lee `engines.node` y acepta solo versiones mayores; no menciona `.nvmrc`. Dos lugares con versiones distintas (`24.22.1` y `24.x`) era una regla en dos lugares. Firebase 13 pide Node 24.12 o más nuevo y Vercel usa el último 24. Con Node 24, Vercel usa npm 11, el mismo que escribe `package-lock.json`; `packageManager` no lo lee sin Corepack, pero documenta la versión.
+**Reemplaza a**: 2026-12-19 · «Node y npm quedan fijos en el repositorio».
+**La invalidaría**: que Vercel deje de ofrecer Node 24, o que una dependencia pida otra versión.
+
+## 2026-12-20 · [publicación] La primera compilación en Vercel falla a propósito
+
+**Qué se decide**: `docs/publicacion.md` hace importar el proyecto sin variables. Esa compilación falla en la puerta. Recién después se apagan los comentarios y `deployment_status` en GitHub, se cargan las variables solo para Production y se vuelve a compilar.
+**Por qué**: importar compila en el acto, antes de que exista el proyecto donde se apagan los avisos a GitHub; si esa compilación publicara, la dirección quedaría escrita en un repositorio público (D12). Además, el formulario de importación no deja claro si las variables quedan solo para Production (D8).
+**La invalidaría**: que el formulario de importación permita apagar los avisos a GitHub y elegir el entorno de cada variable.
