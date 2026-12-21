@@ -1,11 +1,13 @@
-import { Check, Copy, Download, Pencil, Power, RotateCcw, Share2 } from 'lucide-react'
+import { Check, Copy, Download, Pencil, Power, RotateCcw, Share2, Smartphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useInstalled, useInstallOffer } from '@/data/installPrompt'
 import { formatDate, todayISO } from '@/lib/dates'
 import { csvFileName, movementsCsv } from '@/lib/export'
+import { installMode } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
@@ -89,6 +91,8 @@ export function Settings() {
               Cambiar quién sos
             </Button>
           </section>
+
+          <InstallApp />
         </div>
 
         <section aria-label="Papelera" className="space-y-3">
@@ -245,6 +249,59 @@ function ExportMovements() {
         <Download /> Exportar movimientos
       </Button>
       <p className="text-[13px] text-muted-foreground">Baja un archivo para abrir en Excel o Google Sheets, con una fila por compra, menú, gasto, transferencia, ingreso y sobrante. Lo que está en la Papelera no va.</p>
+    </section>
+  )
+}
+
+/**
+ * «Instalar la app» (spec 006, punto 10): el instalador del navegador, o los pasos en iPhone y iPad, donde ningún
+ * navegador deja abrirlo desde la página. Los nombres de los botones son los de la guía de Apple (docs/publicacion.md).
+ */
+function InstallApp() {
+  const install = useInstallOffer()
+  const mode = installMode({ installed: useInstalled(), offered: install !== null, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints })
+  if (mode === 'ninguna') return null
+  return (
+    <section aria-label="Instalar la app" className="space-y-2">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Instalar la app</h3>
+      {install ? (
+        <>
+          <Button variant="secondary" className="w-full" onClick={install}>
+            <Smartphone /> Instalar La Granja
+          </Button>
+          <p className="text-[13px] text-muted-foreground">Queda con su ícono, como cualquier app, y abre sin señal.</p>
+        </>
+      ) : mode === 'otro' ? (
+        <p className="text-sm text-muted-foreground">
+          Este navegador no ofrece instalarla desde acá. Si ya la instalaste, abrila desde su ícono. Si no, buscá «Instalar» en el menú del navegador, o entrá con Chrome.
+        </p>
+      ) : (
+        <>
+          <p>Queda con su ícono, como cualquier app, y abre sin señal. Se agrega a mano:</p>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>Copiá el enlace del grupo, arriba en esta pantalla. Lo vas a pegar al final.</li>
+            {mode === 'safari' ? (
+              <li>
+                Tocá <strong>Compartir</strong>, el cuadrado con la flecha. Si no lo ves, está adentro del botón de los tres puntos.
+              </li>
+            ) : (
+              <li>
+                Tocá <strong>Compartir</strong> en el menú de este navegador. Si no aparece el paso que sigue, abrí el enlace en Safari y hacelo desde ahí.
+              </li>
+            )}
+            <li>
+              Bajá por la lista y tocá <strong>Agregar a Inicio</strong>. En algunos iPhone dice «Agregar a pantalla de inicio».
+            </li>
+            <li>
+              Dejá prendido <strong>Abrir como app web</strong>, si aparece, y tocá <strong>Agregar</strong>.
+            </li>
+            <li>
+              Abrí La Granja desde el ícono y pegá el enlace en <strong>Abrir con un enlace</strong>.
+            </li>
+          </ol>
+          <p className="text-[13px] text-muted-foreground">La app instalada no ve lo que hiciste en el navegador: la primera vez te pregunta de nuevo quién sos.</p>
+        </>
+      )}
     </section>
   )
 }
