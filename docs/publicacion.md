@@ -2,7 +2,7 @@
 
 La app se publica en Vercel, en el plan Hobby (gratuito). Vercel mira el repositorio de GitHub y hace todo solo.
 
-**Estado:** preparado, todavía sin publicar.
+**Estado:** publicada desde el 2026-12-21. C43, C44 y C58 pasaron contra la dirección real.
 
 ❓ marca lo que no se pudo comprobar sin una cuenta. Las pantallas de Vercel están en inglés y cambian seguido: los
 nombres de abajo son los de su documentación al 2026-12-20. Cada paso lleva el enlace a la página de donde sale.

@@ -7,7 +7,7 @@ depends_on: [004, 005]
 
 **Aprobada por Leo en Gate 1 el 2026-12-20.**
 
-**Avance:** implementada el 2026-12-20 en la rama `spec-004c-vercel`, con `evals/run.sh` en 60 pasan · 0 fallan (C56–C62 incluidos; C43, C44 y C58 contra un servidor local que aplica `vercel.json`). C43, C44 y C46 esperan a la app publicada: los corre Leo después de conectar Vercel (`docs/publicacion.md`). Lo que decidió el agente está en `decisions.md`, entradas del 2026-12-20 de `[publicación]` y `[pruebas]`.
+**Avance:** implementada el 2026-12-20 en la rama `spec-004c-vercel`, con `evals/run.sh` en 60 pasan · 0 fallan (C56–C62 incluidos; C43, C44 y C58 contra un servidor local que aplica `vercel.json`). Leo la aprobó en Gate 2 el 2026-12-20 (merge ef06d2b, 60 en verde sobre `main`). Publicada el 2026-12-21: contra la dirección real pasaron C43, C44 (los encabezados también llegan a los enlaces de grupo) y C58, y Vercel manda `public, max-age=0, must-revalidate`. C46 pasó con R5–R8 de Leo en dos celulares reales. Lo que decidió el agente está en `decisions.md`, entradas del 2026-12-20 de `[publicación]` y `[pruebas]`.
 
 Con esta parte, La Granja se publica en Vercel en lugar de Cloudflare. La app no cambia: cambian las piezas que la
 publican, la guía de `docs/publicacion.md` y los chequeos. Al terminar, Leo conecta Vercel y la app queda en internet en
