@@ -10,7 +10,8 @@ const ENTRADA_VISTA = [manana.getFullYear(), String(manana.getMonth() + 1).padSt
 // Los flujos corren contra la app compilada para el emulador, que tiene que estar prendido: usar
 // `npm run test:e2e`, que lo levanta y lo apaga. El proyecto «celular» es el de la spec 002 (375 × 812,
 // sin cambios); «computadora» suma los flujos K y la revisión de accesibilidad de la spec 003;
-// «compartido», los flujos S entre dos equipos de la spec 004; «entrada», los flujos W de la spec 005.
+// «compartido», los flujos S entre dos equipos de la spec 004; «entrada», los flujos W de la spec 005;
+// «actividad», los flujos N de la spec 006.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
@@ -27,6 +28,7 @@ export default defineConfig({
     { name: 'celular', testMatch: 'flujos.spec.ts' },
     { name: 'computadora', testMatch: ['computadora.spec.ts', 'accesibilidad.spec.ts'], use: { viewport: { width: 1280, height: 800 } } },
     { name: 'compartido', testMatch: 'compartido.spec.ts' },
+    { name: 'actividad', testMatch: 'actividad.spec.ts' },
     { name: 'entrada', testMatch: 'entrada.spec.ts', use: { storageState: { cookies: [], origins: [] } } },
   ],
   webServer: {

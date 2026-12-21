@@ -111,11 +111,17 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8
-  local stat added
-  stat=$(git diff --numstat 31acb49 -- src/types/domain.ts | cut -f1,2 | tr '\t' ' ')
-  added=$(git diff 31acb49 -- src/types/domain.ts | grep -E "^\+ ")
-  { [ "$stat" = "1 0" ] && [ "$added" = "+  deletedAt?: number | null;" ]; } && ok "C17 el contrato cambió solo en la línea de D8" || { ko "C17 el contrato cambió solo en la línea de D8"; ev "numstat=$stat línea=$added"; }
+c17() { # El contrato cambió solo en la línea de D8; desde la spec 006 suma tipos al final, sin tocar los de antes
+  local cur old stat added extra
+  cur=$(mktemp); old=$(mktemp)
+  # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
+  tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{exit} {a[NR]=$0} END{n=NR; while(n>0 && a[n]=="") n--; for(i=1;i<=n;i++) print a[i]}' > "$cur"
+  git show 31acb49:src/types/domain.ts | tr -d '\r' > "$old"
+  stat=$(git diff --no-index --numstat "$old" "$cur" 2>/dev/null | cut -f1,2 | tr '\t' ' ')
+  added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
+  extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
+  rm -f "$cur" "$old"
+  { [ "$stat" = "1 0" ] && [ "$added" = "+  deletedAt?: number | null;" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en la línea de D8 (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en la línea de D8"; ev "numstat=$stat línea=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -276,6 +282,64 @@ c55() { # ARCHITECTURE.md describe lo nuevo
 }
 
 c47; c48; c49; c50; c51; c52; c53; c54; c55
+
+# --- Spec 006 · Actividad y exportar (parte A) ----------------------------------------------------
+# C71 corre acá contra el emulador. Contra el proyecto real lo corre Leo con `npm.cmd run check:rules`, después de pegar
+# las reglas (docs/publicacion.md, «Las reglas de Firebase»). R15-R17 las marca Leo con dos celulares: no tienen chequeo.
+
+# vt_ids <carpeta> <id>...: corre Vitest en esa carpeta y falla si alguna prueba con esos ids no está o no pasó.
+vt_ids() {
+  local dir="$1"; shift
+  npx vitest run "$dir" --reporter=json --outputFile=evals/vitest.json > /dev/null 2>&1
+  node -e "const r=require('./evals/vitest.json');const t=r.testResults.flatMap(f=>f.assertionResults);const ids=process.argv.slice(1);const miss=ids.filter(id=>!t.some(x=>x.title.startsWith(id+' ')&&x.status==='passed'));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log(ids.length+'/'+ids.length)" "$@" 2>&1
+  local rc=$?
+  rm -f evals/vitest.json
+  return $rc
+}
+c63() { # Cada cambio deja su línea
+  local out; pw_json; out=$(pw_ids N01 N02 N03 N04 N05); local rc=$?
+  [ $rc -eq 0 ] && ok "C63 cada cambio deja su línea, con quién, qué y monto (N01-N05: $out)" || { ko "C63 cada cambio deja su línea"; ev "$out"; }
+}
+c64() { # El registro viaja con el cambio
+  local out; pw_json; out=$(pw_ids N06 N07 N08); local rc=$?
+  [ $rc -eq 0 ] && ok "C64 el registro viaja con el cambio: choque, sin señal y reglas viejas (N06-N08: $out)" || { ko "C64 el registro viaja con el cambio"; ev "$out"; }
+}
+c65() { # Las reglas cuidan el registro
+  local out; out=$(vt_ids rules-test X09 X10 X11 X12); local rc=$?
+  [ $rc -eq 0 ] && ok "C65 las reglas cuidan el registro (X09-X12: $out)" || { ko "C65 las reglas cuidan el registro"; ev "$out"; }
+}
+c66() { # Actividad lee poco
+  local out; pw_json; out=$(pw_ids N09); local rc=$?
+  [ $rc -eq 0 ] && ok "C66 Actividad lee el registro solo abierta, de a 50 (N09)" || { ko "C66 Actividad lee poco"; ev "$out"; }
+}
+c67() { # Cinco secciones que entran
+  local out; pw_json; out=$(pw_ids N10 G19 G03 G06 G07 G15); local rc=$?
+  [ $rc -eq 0 ] && ok "C67 cinco secciones que entran a 360 px, Actividad en la barra lateral y axe en verde (N10, G19 y los de siempre)" || { ko "C67 cinco secciones que entran"; ev "$out"; }
+}
+c68() { # El archivo está bien armado
+  local out; out=$(vt_ids src/lib H01 H02 H03 H04 H05 H06); local rc=$?
+  [ $rc -eq 0 ] && ok "C68 el archivo está bien armado (H01-H06: $out)" || { ko "C68 el archivo está bien armado"; ev "$out"; }
+}
+c69() { # El archivo cuadra con la app
+  local out; out=$(vt_ids src/lib H07 H08); local rc=$?
+  [ $rc -eq 0 ] && ok "C69 la suma de lo pagado es el «Total del grupo» (H07-H08: $out)" || { ko "C69 el archivo cuadra con la app"; ev "$out"; }
+}
+c70() { # El archivo se baja
+  local out; pw_json; out=$(pw_ids N11); local rc=$?
+  [ $rc -eq 0 ] && ok "C70 «Exportar movimientos» baja la-granja-<grupo>-<aaaa-mm-dd>.csv (N11)" || { ko "C70 el archivo se baja"; ev "$out"; }
+}
+c71() { # Las reglas cuidan el registro, con la misma prueba que se corre contra el proyecto real
+  local out; out=$(node evals/published-rules.mjs --emulator 2>&1)
+  printf '%s' "$out" | grep -q "^PASS C71" && ok "C71 leer el registro sin sesión, editar una línea y borrarla se rechazan (emulador; el proyecto real lo corre Leo)" || { ko "C71 las reglas cuidan el registro"; ev "$out"; }
+}
+c73() { # La documentación dice lo nuevo
+  local w missing="" n
+  for w in "activity_log" "Actividad" "Exportar movimientos" "watchActivity" "src/lib/export.ts"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  n=$(grep -cE "^## 20[0-9]{2}-[0-9]{2}-[0-9]{2} · \[(actividad|exportar)\]" decisions.md)
+  { [ -z "$missing" ] && [ "$n" -ge 5 ]; } && ok "C73 ARCHITECTURE.md describe lo nuevo y decisions.md tiene $n decisiones de la spec 006" || { ko "C73 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 006: $n"; }
+}
+
+c63; c64; c65; c66; c67; c68; c69; c70; c71; c73
 rm -f evals/playwright.json
 
 # --- Spec 004 · publicación, partes B y C ---------------------------------------------------------
@@ -354,6 +418,11 @@ c61() { # Sigue todo en verde
 }
 
 c43; c44; c58; c45; c56; c57; c59; c60; c62; c61
+
+c72() { # Sigue todo en verde
+  [ "$failed" -eq 0 ] && ok "C72 sigue todo en verde (ningún FAIL antes de este)" || ko "C72 sigue todo en verde"
+}
+c72
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]
