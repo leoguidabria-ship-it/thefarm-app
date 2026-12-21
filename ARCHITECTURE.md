@@ -23,7 +23,7 @@ Playwright. Scripts de `package.json`:
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
 `playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: instalación como app ni Actividad (spec 006). La app está publicada en Vercel desde el 2026-12-21.
+No hay todavía: instalación como app ni abrir sin señal desde cero (spec 006, parte B). La app está publicada en Vercel desde el 2026-12-21.
 
 ## Capas
 
@@ -37,7 +37,8 @@ No hay todavía: instalación como app ni Actividad (spec 006). La app está pub
 ## Contrato de datos — `src/types/domain.ts`
 
 Copia de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md` más una línea: `deletedAt?: number | null` en
-`LeftoverResolution` (spec 002, D8). Plata:
+`LeftoverResolution` (spec 002, D8). Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
+Actividad) con `ActivityAction` y `ActivitySubject`; los tipos de antes no cambian (C17). Plata:
 `MoneyString` (entero en la unidad mínima, serializado). Cantidades: `MilliQty` (entero en
 milésimas; 1000 = 1).
 
@@ -78,9 +79,9 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 
 | Archivo | Qué hace |
 |---|---|
-| `GroupStore.ts` | La interfaz, `GroupSnapshot` (el grupo con sus participantes, compras, menús, sobrantes y gastos), `GroupState` y `SaveResult` |
+| `GroupStore.ts` | La interfaz, `GroupSnapshot` (el grupo con sus participantes, compras, menús, sobrantes y gastos), `GroupState`, `SaveResult`, `ActivityFeed` y `ACTIVITY_PAGE` (50) |
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
-| `firestoreGroupStore.ts` | La implementación: oyentes, escrituras, choque |
+| `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
 | `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida). Las claves `thefarm/…` no se leen ni se tocan |
 | `same.ts` | Igualdad de contenido entre dos documentos |
@@ -103,6 +104,16 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
   no guardan si ya no es igual a lo último que conoce el equipo. `screens/forms/useGuardedSave.tsx` muestra «Ver lo
   nuevo» y «Guardar lo mío».
 - **Borrar y restaurar** cambian solo `deletedAt`.
+- **Actividad** (`groups/{token}/activity_log/{id}`, spec 006): cada escritura de la interfaz lleva su línea en el
+  mismo `writeBatch` (D5), armada con `src/lib/activity.ts`: cuándo (`at`, reloj del equipo, `nextTimestamp`), quién
+  (`getMe` de este equipo, o `null`), qué acción, qué clase de cosa, su id, el título y el monto tal como quedaron. El
+  choque devuelve antes de escribir, así que no deja línea; sin señal, la línea queda pendiente con el cambio y viaja
+  con él en `outbox.ts`. Crear el grupo no deja línea. «Marcar como pagado» es `markPaid`; quien se suma desde «¿Quién
+  sos?» usa `addParticipant(…, { joining: true })` y la línea es suya. Borrar y restaurar anotan el monto que tenía en
+  la lista. Desactivar y reactivar también dejan línea.
+- **Leer la Actividad** (`watchActivity`, D7): ningún oyente del registro mientras no está abierta. Abierta, escucha
+  las últimas 50 por `at` descendente; «Ver más» trae las 50 anteriores una vez (`getDocs` con `startAfter`), sin
+  escucharlas. Usa el índice de un solo campo: no hace falta crear índices en Firebase.
 
 ### Proyecto real y emulador
 
@@ -116,8 +127,9 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 ### Reglas — `firestore.rules`
 
 Con sesión y el token: leer, crear y editar. Nunca listar grupos ni borrar. Validan la forma básica de cada
-documento, sin leer otros. No miran los montos que van adentro de listas. `activity_log` se rechaza hasta la
-spec 006. Publicarlas en el proyecto real es un paso manual.
+documento, sin leer otros. No miran los montos que van adentro de listas. `activity_log` se lee y se crea con todos
+sus campos y ninguno más; nunca se edita ni se borra. Publicarlas en el proyecto real es un paso manual, y desde la
+spec 006 va antes de publicar la app (`docs/publicacion.md`, «Las reglas de Firebase»).
 
 ## Publicación
 
@@ -138,9 +150,34 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `money.ts` | Leer montos (pesos enteros, calculadora `+ - ×`), cantidades y porcentajes; `unitPriceFromTotal` (precio por unidad a partir del total pagado); mostrar `$ 12.500`, `+$ 17.500`, `1,5 kg`. ARS sin centavos; los centavos de un reparto se muestran redondeados al peso (medio hacia arriba, sobre el valor absoluto) |
 | `ids.ts` | Token del grupo (16 bytes, base64url, 22 caracteres), ids de documentos y `nextTimestamp` (estrictamente creciente) |
 | `dates.ts` | `todayISO`, validación y formato de fechas: se guardan `YYYY-MM-DD` y se muestran siempre `30/12/2026` |
-| `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `menuDetails` |
+| `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `menuDetails`, `countedEntries` (los movimientos que el motor cuenta) |
+| `titles.ts` | Cómo se llama cada cosa en las listas, los avisos y la Actividad: `menuTitle`, `entryTitle` (una transferencia es `Ana → Beto`) |
+| `activity.ts` | Actividad: lo que guarda cada línea (`purchaseActivity`, `menuActivity`, …), su texto (`activitySentence`, `activityLine`: «Ana editó la compra «Súper Día» · $ 12.500 · 14:32»; sin quién, «Alguien») y `groupActivityByDay` («Hoy», «Ayer», `30/12/2026`) |
+| `export.ts` | «Exportar movimientos»: `movementsCsv` y `csvFileName` (abajo) |
 | `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
 | `sorting.ts` | Orden de las listas (D15) y qué va a la papelera |
+
+### El archivo de movimientos — `src/lib/export.ts`
+
+Una fila por compra, menú, gasto, transferencia, ingreso y sobrante, ordenadas por fecha y carga. No va lo de la
+Papelera ni un movimiento con un reparto que el motor ignora.
+
+| Columna | Qué lleva |
+|---|---|
+| Fecha | `dd/mm/aaaa`. Un sobrante no tiene fecha: va el día en que se resolvió |
+| Tipo | Compra, Menú, Gasto, Transferencia, Ingreso o Sobrante |
+| Descripción | El título; en un menú, `Cena · Asado`; en un sobrante, el ítem |
+| Quién | Quién pagó, mandó o recibió la plata. Vacío en menús y sobrantes |
+| Para quiénes | Entre quiénes se reparte, quién recibe la transferencia, los comensales o a quién se asigna el sobrante |
+| Pagado | Compras y gastos. Su suma es el «Total del grupo» (C69) |
+| Transferido · Recibido · Consumido | Transferencias · ingresos · menús y sobrantes |
+
+- Formato (spec 006, D8): `;`, UTF-8 con BOM, `CRLF`, pesos enteros sin `$` ni puntos. Una celda que empieza con `=`,
+  `+`, `-`, `@`, tabulación o retorno de carro lleva `'` adelante; con `;`, comillas o saltos va entre comillas.
+- Redondeo: cada monto al peso, medio hacia arriba, como `formatMoney`. En «Pagado», los pesos que se pierden al
+  redondear fila por fila van a las filas con más centavos (resto mayor), para que la suma dé el total redondeado.
+- Nombre: `la-granja-<grupo sin tildes ni signos>-<aaaa-mm-dd>.csv`. Ajustes lo baja con un `Blob` y un enlace con
+  `download`, sin el menú de compartir.
 
 El motor respeta `deletedAt` en `LeftoverResolution` (D8): un sobrante marcado no entra en `computeAssignments` ni en
 los saldos.
@@ -176,8 +213,9 @@ Una capa por encima de la app (`role="dialog"`, `aria-modal`) con dos momentos: 
 
 ## Pantallas — `src/screens/`
 
-Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras` y
-`ajustes`. `GroupLayout` abre el grupo (y muestra su estado o el aviso sin conexión), pregunta «¿Quién sos?» si este equipo no lo sabe y dibuja la
+Rutas (`src/App.tsx`): `/` Inicio; `/g/:token` es Balances (índice) y de ahí cuelgan `menus`, `compras`,
+`ajustes` y `actividad`. Las secciones son cinco: Menús, Compras, Balances, Ajustes y Actividad, la quinta (spec 006,
+D2); en la barra de abajo van en cinco columnas iguales. `GroupLayout` abre el grupo (y muestra su estado o el aviso sin conexión), pregunta «¿Quién sos?» si este equipo no lo sabe y dibuja la
 navegación. El corte es 1024 px (`lg:` y `useIsDesktop`): debajo, columna y barra inferior; desde ahí, barra
 lateral fija (logo, nombre del grupo en hasta dos renglones, secciones, Inicio), Compras y Menús con la lista
 a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y Ajustes en dos columnas.
@@ -185,7 +223,8 @@ a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y A
 Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
 abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
 centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
-Papelera y «Compartir grupo» (menú del celular o copiar el enlace): secciones de Ajustes. Texto en español rioplatense.
+Papelera, «Compartir grupo» (menú del celular o copiar el enlace) y «Exportar movimientos»: secciones de Ajustes.
+`screens/Activity.tsx` muestra la Actividad agrupada por día, lo más nuevo arriba, con «Ver más». Texto en español rioplatense.
 
 El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
 
@@ -198,6 +237,8 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
+- `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
+  arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
 - `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740) y el flujo extra `G01` (el panel no se corre al escribir), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
@@ -210,13 +251,15 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
 - `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) está en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
 - Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
-- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
-- Playwright tiene cuatro proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido` y `entrada` (parte de un navegador vacío).
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada) y C56–C62 (la publicación en Vercel). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, y `X09`–`X12` del registro de Actividad, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
+- `e2e/actividad.spec.ts`: flujos `N01`–`N11` de la spec 006 y el extra `G19` (accesibilidad de Actividad y Ajustes). Mira el servidor con la API del emulador como administrador (`Bearer owner`). `N08` pone en el emulador las reglas de `c878f7d` (las de antes) y las restaura. `N09` cuenta las consultas que viajan en el canal `Listen` de Firestore.
+- Playwright tiene cinco proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad` y `entrada` (parte de un navegador vacío).
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) y C63–C73 (spec 006, parte A). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca. `entrada-video.mjs` mide el video de la entrada (C51–C53) con `ffmpeg` y `ffprobe`, que tienen que estar en el PATH.
 - `evals/published.mjs <dirección>` (C43, C44, C58) se corre contra lo publicado. En esta máquina lo corre
   `evals/vercel-local.mjs`: un servidor en Node puro, en un puerto libre, que sirve `dist/` aplicando lo que usa
   `vercel.json` (primero los archivos, después las redirecciones; falla si `vercel.json` usa algo que no imita). Ahí no
   se mira el caché. `evals/vercel-config.mjs` (C57) lee `vercel.json`: rutas, encabezados y qué ramas publican, con el
-  minimatch de Node. `evals/publicacion-doc.mjs` (C62) revisa `docs/publicacion.md`. `evals/published-rules.mjs` (C45) recibe
-  `--emulator` o `--real`; un error que no sea un rechazo de las reglas no cuenta como pase.
+  minimatch de Node. `evals/publicacion-doc.mjs` (C62) revisa `docs/publicacion.md`. `evals/published-rules.mjs` (C45 y C71) recibe
+  `--emulator` o `--real`; un error que no sea un rechazo de las reglas no cuenta como pase. C71 exige además que con
+  sesión se pueda leer el registro: con las reglas de antes de la spec 006, falla.

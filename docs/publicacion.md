@@ -28,7 +28,7 @@ En Vercel se publica lo que deja la compilación. Por eso la compilación (`npm 
 ## Antes de conectar
 
 - El logo se puede usar: Leo lo confirmó el 2026-12-20.
-- Corré `npm run check:rules` (abajo, «Las reglas de Firebase») y fijate que pase.
+- Corré `npm.cmd run check:rules` (abajo, «Las reglas de Firebase») y fijate que pase.
 - Tené a mano tu `.env.local`: de ahí salen los cuatro valores.
 - **No conectes Vercel a un `main` sin `vercel.json`**: se publicaría sin encabezados y los enlaces de grupo darían error.
 
@@ -115,19 +115,44 @@ Falta la prueba con dos celulares: las preguntas R5 a R8 de la spec 004, y R13 y
 
 ### Las reglas de Firebase
 
-```
-npm run check:rules
-```
+**Con la spec 006 (Actividad) las reglas cambian, y hay que pegarlas antes de publicar.** Cada cambio guarda su línea
+de Actividad en el mismo envío. Con las reglas de antes, Firebase rechaza el envío entero: **nadie puede guardar nada**
+hasta que estén puestas. Las reglas nuevas no rompen la versión que está publicada: pegarlas primero es seguro.
 
-Prueba las reglas puestas en tu proyecto real, con los datos de `.env.local`. Corrélo cada vez que las cambies.
+En este orden, antes de sumar la rama de la spec 006 a `main`:
+
+1. En la consola de Firebase, abrí el proyecto de La Granja → **Firestore Database** → pestaña **Rules**
+   ([Firebase][f-rules-console]). ❓ Los nombres son los de la documentación; el agente no los vio en la consola.
+2. Borrá todo lo que hay en el editor y pegá el contenido entero de `firestore.rules` de la rama `spec-006a-actividad`.
+3. **Publish**. Tarda hasta un minuto en valer en todos lados ([Firebase][f-rules-console]).
+4. Desde la carpeta del proyecto (la que tiene `.env.local`), corré el chequeo de la rama, que todavía no está en
+   `main`. `<rama>` es la carpeta donde está la copia de la rama:
+
+   ```
+   node <rama>/evals/published-rules.mjs --real
+   ```
+
+   Ya sumada la rama, el mismo chequeo es `npm.cmd run check:rules`.
+
+5. Tienen que salir `PASS C45` y `PASS C71`. Recién ahí se suma la rama a `main` y se publica.
+
+Si `C71` dice que «con sesión, leer el registro tiene que estar permitido», las reglas puestas todavía son las de
+antes: repetí los pasos 1 a 3.
 
 | Dice | Qué significa |
 |---|---|
 | `PASS C45` | Rechazan leer sin sesión, listar grupos y borrar |
-| `FAIL C45` | Las reglas puestas no son las del repositorio. Pegá de nuevo `firestore.rules` en la consola |
+| `PASS C71` | Están las reglas del registro de Actividad: rechazan leerlo sin sesión, y editar o borrar una línea |
+| `FAIL C45` o `FAIL C71` | Las reglas puestas no son las del repositorio. Pegá de nuevo `firestore.rules` en la consola |
 | `NO SE PUDO COMPROBAR` | No dice nada de las reglas: falta internet, configuración o cuota. Arreglalo y repetí |
 
-No toca grupos reales ni escribe documentos. Crea un usuario anónimo y lo borra; si no pudo borrarlo, avisa.
+`npm.cmd run check:rules` prueba las reglas puestas en tu proyecto real, con los datos de `.env.local`. Corrélo cada vez
+que las cambies. No toca grupos reales ni escribe documentos: editar una línea va con la condición de que exista, así
+que aunque las reglas la dejaran pasar no se guarda nada. Crea un usuario anónimo y lo borra; si no pudo borrarlo,
+avisa.
+
+Si hubiera que volver a la versión anterior de la app (abajo), las reglas nuevas pueden quedarse: la versión anterior
+guarda igual con ellas.
 
 ## Volver a la versión anterior
 
@@ -169,11 +194,11 @@ Los datos siguen en Firebase. Quien tuviera la app abierta puede seguir usándol
 | Si se pasa un límite | Esa parte se corta hasta que pasen 30 días | [Vercel][v-hobby] |
 | Publicaciones | 100 por día, una compilación a la vez, 45 minutos como máximo cada una | [Vercel][v-limits] |
 | Firestore, lecturas | 50.000 por día | [Firebase][f-quotas] |
-| Firestore, escrituras | 20.000 por día | [Firebase][f-quotas] |
+| Firestore, escrituras | 20.000 por día. Desde la spec 006 cada cambio gasta una más: la línea de Actividad | [Firebase][f-quotas] |
 | Firestore, datos guardados | 1 GiB | [Firebase][f-quotas] |
 | Equipos nuevos que entran | 100 por hora desde una misma conexión | [Firebase][f-auth] |
 
-Lo que se puede agotar primero son las lecturas de Firestore.
+Lo que se puede agotar primero son las lecturas de Firestore. Actividad lee solo mientras está abierta, de a 50 líneas.
 
 ## Si algún día restringís la clave de Firebase por sitio
 
@@ -241,6 +266,7 @@ Leídas el 2026-12-20:
 [v-hobby]: https://vercel.com/docs/plans/hobby
 [v-limits]: https://vercel.com/docs/limits
 [f-quotas]: https://firebase.google.com/docs/firestore/quotas
+[f-rules-console]: https://firebase.google.com/docs/rules/manage-deploy#edit_and_update_your_rules
 [f-auth]: https://firebase.google.com/docs/auth/limits
 [f-keys]: https://firebase.google.com/docs/projects/api-keys
 [mdn]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
