@@ -21,9 +21,9 @@ Playwright. Scripts de `package.json`:
 | `npm run check:rules` | Prueba las reglas puestas en el proyecto real (C45) |
 
 `tsconfig.app.json` cubre `src/` (alias `@/` = `src/`); `tsconfig.node.json` cubre `vite.config.ts`,
-`playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
+`pwa/plugin.ts`, `playwright.config.ts`, `e2e/` y `rules-test/`. La configuración de Vitest vive en `vite.config.ts`.
 
-No hay todavía: instalación como app ni abrir sin señal desde cero (spec 006, parte B). La app está publicada en Vercel desde el 2026-12-21.
+La app está publicada en Vercel desde el 2026-12-21. Se instala como app y abre sin señal desde la spec 006, parte B («La app guardada en el equipo»).
 
 ## Capas
 
@@ -84,6 +84,8 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
 | `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida). Las claves `thefarm/…` no se leen ni se tocan |
+| `savedApp.ts` | Pide que la app se guarde en el equipo y decide cuándo pasar a una versión nueva («La app guardada en el equipo») |
+| `installPrompt.ts` | Guarda el aviso de instalación del navegador desde el arranque: `useInstallOffer`, `useInstalled` |
 | `same.ts` | Igualdad de contenido entre dos documentos |
 | `StoreContext.tsx`, `openStore.ts` | `StoreProvider`, `useStore`, `useGroupState(token)`, `useRecent`; abrir los datos al arrancar |
 
@@ -115,6 +117,26 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
   las últimas 50 por `at` descendente; «Ver más» trae las 50 anteriores una vez (`getDocs` con `startAfter`), sin
   escucharlas. Usa el índice de un solo campo: no hace falta crear índices en Firebase.
 
+### La app guardada en el equipo — `pwa/`
+
+La página, el código, los estilos, la letra y los logos quedan guardados después de la primera visita (1,5 MB; el video de
+la entrada no). `/` y `/g/<token>` abren sin señal; los datos los pone la copia de Firestore.
+
+| Pieza | Qué hace |
+|---|---|
+| `pwa/plugin.ts` | En la compilación: `manifest.webmanifest`, los `<meta name="theme-color">` y `sw.js`, que es `pwa/sw.js` con `VERSION` y `ARCHIVOS` (ruta → SHA-256) arriba. `VERSION` sale del contenido: sin cambios, `sw.js` es idéntico |
+| `pwa/sw.js` | Guarda cada versión en `caches` como `lagranja-app-<versión>`, entera y comprobada, o no la usa. Contesta toda dirección de la app con la página guardada como `/`. No toca otros sitios (Firebase) ni guarda direcciones de grupos |
+| `src/data/savedApp.ts` | `saveApp()` lo registra cuando la entrada ya no baja el video. `watchVersions()` mira si entró una versión nueva |
+| `pwa/salida.js` | La salida de emergencia: con `SALIDA_DE_EMERGENCIA=1` reemplaza a `sw.js`, borra lo guardado y se da de baja, sin tocar datos (`docs/publicacion.md`) |
+| `pwa/theme.mjs` | Lee `--background` de `src/index.css` para el manifiesto, la barra y los íconos |
+| `scripts/icons.mjs` | Genera los PNG de `public/` a partir de `icon.svg` |
+
+- **Versión nueva**: la apertura que la encuentra la baja y sigue con la de antes; la siguiente, o recargar, la usa. Entra
+  sin esperar (`skipWaiting`); se guardan también las dos versiones anteriores, para las pantallas que las usan.
+- **Volver a la app** después de 10 s o más: busca una versión nueva; si ya entró, se recarga, salvo con un formulario abierto
+  (`[role="dialog"]`, `dialog[open]`, `[data-form-panel]`) o un campo escrito.
+- En desarrollo (`npm run dev`) no se guarda nada. `npm run review` y `npm run preview` sí: un cambio se ve en la segunda carga.
+
 ### Proyecto real y emulador
 
 | Compilación | Salida | Proyecto |
@@ -140,7 +162,7 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 |---|---|
 | `vercel.json` | Preset `vite`, compila con `npm run build:vercel` y publica `dist/`. Una ruta que no es un archivo devuelve `index.html` con 200, salvo bajo `/assets/`, que da 404. `noindex`, `no-referrer`, no incrustable y `nosniff` en todas las rutas. Solo `main` compila (`git.deploymentEnabled`). Sin `Cache-Control` propio |
 | `vite.config.ts`, `publishableOnly` | Con `VERCEL=1`, corta la compilación si falta una `VITE_FIREBASE_*` o si el modo es `emulator` |
-| `scripts/check-publishable.mjs` | Al final de la compilación mira `dist/`: que esté en Vercel, en producción y en `main`, que tenga los cuatro valores, que no nombre al emulador y que exista `vercel.json`. Si falla, no se publica |
+| `scripts/check-publishable.mjs` | Al final de la compilación mira `dist/`: que esté en Vercel, en producción y en `main`, que tenga los cuatro valores, que no nombre al emulador, que exista `vercel.json` y que estén el manifiesto, `sw.js` y todo lo que `sw.js` guarda, sin diferencias. Si falla, no se publica |
 | `engines.node`, `packageManager` | Node 24 en Vercel (`24.x`), que trae npm 11. `packageManager` documenta npm 11.17.0; Vercel no lo lee sin Corepack |
 
 ## Lógica de apoyo — `src/lib/` (además del motor)
@@ -155,6 +177,8 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `activity.ts` | Actividad: lo que guarda cada línea (`purchaseActivity`, `menuActivity`, …), su texto (`activitySentence`, `activityLine`: «Ana editó la compra «Súper Día» · $ 12.500 · 14:32»; sin quién, «Alguien») y `groupActivityByDay` («Hoy», «Ayer», `30/12/2026`) |
 | `export.ts` | «Exportar movimientos»: `movementsCsv` y `csvFileName` (abajo) |
 | `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
+| `groupLink.ts` | `groupTokenFrom`: el token que hay en un enlace, en un mensaje o suelto |
+| `install.ts` | `installMode`: qué muestra «Instalar la app» en cada equipo |
 | `sorting.ts` | Orden de las listas (D15) y qué va a la papelera |
 
 ### El archivo de movimientos — `src/lib/export.ts`
@@ -223,7 +247,8 @@ a la izquierda y el detalle a la derecha (`DetailColumnContext`), y Balances y A
 Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
 abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
 centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
-Papelera, «Compartir grupo» (menú del celular o copiar el enlace) y «Exportar movimientos»: secciones de Ajustes.
+Papelera, «Compartir grupo» (menú del celular o copiar el enlace), «Exportar movimientos» e «Instalar la app» (el botón del navegador, los pasos en iPhone y iPad, nada si ya está instalada): secciones de Ajustes.
+Inicio tiene «Abrir con un enlace»: la app instalada en un iPhone no comparte la memoria de Safari y los enlaces se abren en Safari.
 `screens/Activity.tsx` muestra la Actividad agrupada por día, lo más nuevo arriba, con «Ver más». Texto en español rioplatense.
 
 El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
@@ -253,11 +278,13 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
 - `rules-test/firestore.rules.test.ts`: `X01`–`X08`, y `X09`–`X12` del registro de Actividad, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
 - `e2e/actividad.spec.ts`: flujos `N01`–`N11` de la spec 006 y el extra `G19` (accesibilidad de Actividad y Ajustes). Mira el servidor con la API del emulador como administrador (`Bearer owner`). `N08` pone en el emulador las reglas de `c878f7d` (las de antes) y las restaura. `N09` cuenta las consultas que viajan en el canal `Listen` de Firestore.
-- Playwright tiene cinco proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad` y `entrada` (parte de un navegador vacío).
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) y C63–C73 (spec 006, parte A). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+- `e2e/instalar.spec.ts`: flujos `P01`–`P15` de la spec 006, parte B. Compila cinco versiones (`e2e/build-version.mjs`) en `node_modules/.tmp/instalar/` y las sirve con `evals/vercel-server.mjs`; publicar es cambiar la carpeta. `src/lib/install.test.ts`: `I01`–`I03`.
+- Playwright tiene seis proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad`, `entrada` (parte de un navegador vacío) e `instalar`. Solo los dos últimos dejan guardar la app (`serviceWorkers`).
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) y C63–C82 (spec 006). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca. `entrada-video.mjs` mide el video de la entrada (C51–C53) con `ffmpeg` y `ffprobe`, que tienen que estar en el PATH.
-- `evals/published.mjs <dirección>` (C43, C44, C58) se corre contra lo publicado. En esta máquina lo corre
-  `evals/vercel-local.mjs`: un servidor en Node puro, en un puerto libre, que sirve `dist/` aplicando lo que usa
+- `evals/published-app.mjs <dirección>` repite C75 y C76 contra lo publicado, con Firebase cortado. `evals/pwa-dist.mjs` (C74) mira `dist/`.
+- `evals/published.mjs <dirección>` (C43, C44, C58, C77) se corre contra lo publicado. En esta máquina lo corre
+  `evals/vercel-local.mjs`, con `evals/vercel-server.mjs`: un servidor en Node puro, en un puerto libre, que sirve `dist/` aplicando lo que usa
   `vercel.json` (primero los archivos, después las redirecciones; falla si `vercel.json` usa algo que no imita). Ahí no
   se mira el caché. `evals/vercel-config.mjs` (C57) lee `vercel.json`: rutas, encabezados y qué ramas publican, con el
   minimatch de Node. `evals/publicacion-doc.mjs` (C62) revisa `docs/publicacion.md`. `evals/published-rules.mjs` (C45 y C71) recibe

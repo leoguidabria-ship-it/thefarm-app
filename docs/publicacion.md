@@ -15,6 +15,8 @@ nombres de abajo son los de su documentación al 2026-12-20. Cada paso lleva el 
 - Las otras ramas no se compilan ni se publican: lo dice `vercel.json` (`git.deploymentEnabled`).
 - Se publican solo los archivos de la app. Los datos están en Firebase y no los toca ninguna publicación.
 - Las reglas de Firebase **no** se publican con esto: se pegan a mano en la consola de Firebase.
+- Desde la parte B de la spec 006, la app queda guardada en cada equipo que la abre. Publicar no la borra: la reemplaza
+  la próxima vez que se abre (abajo, «Cómo llega una versión nueva a los equipos»).
 
 En Vercel se publica lo que deja la compilación. Por eso la compilación (`npm run build:vercel`) termina con una puerta,
 `scripts/check-publishable.mjs`. Si falla, la compilación falla y sigue en pie la versión anterior. Falla:
@@ -23,7 +25,8 @@ En Vercel se publica lo que deja la compilación. Por eso la compilación (`npm 
 - en una versión que no es la de producción;
 - en una rama que no es `main`;
 - con la versión de pruebas;
-- si falta alguna de las cuatro variables de Firebase.
+- si falta alguna de las cuatro variables de Firebase;
+- si falta el manifiesto, `sw.js` o algo de lo que la app guarda en los equipos.
 
 ## Antes de conectar
 
@@ -99,6 +102,7 @@ node evals/published.mjs https://<dirección>
 | `PASS C43` | La app responde, también con el enlace de un grupo |
 | `PASS C44` | Los encabezados están en la raíz y en un grupo, y el navegador no se queda con una versión vieja |
 | `PASS C58` | Un archivo de código que no existe da 404 y no la app |
+| `PASS C77` | `sw.js`, que maneja las versiones, llega bien y el navegador pregunta siempre por él. Dice qué versión está publicada |
 
 Si `C44` falla, contalo antes de seguir. Hay dos cosas que la documentación de Vercel no dice y se ven recién acá:
 
@@ -110,6 +114,20 @@ Después mirá estas cosas:
 - Abrí la dirección en el celular y creá un grupo.
 - ❓ En GitHub, abrí el tilde verde que queda al lado del último cambio **sin haber iniciado sesión**. El repositorio es
   público: fijate que ahí no aparezca la dirección. Si aparece, contalo antes de seguir.
+
+Y con la app en un navegador de prueba, que no llega a Firebase ni escribe nada:
+
+```
+node evals/published-app.mjs https://<dirección>
+```
+
+| Dice | Qué significa |
+|---|---|
+| `PASS C75` | La app publicada abre sin señal |
+| `PENDIENTE C76` | Quedó guardada la versión de hoy en este equipo. Volvé a correrlo después de publicar un cambio |
+| `PASS C76` | La versión nueva llegó sin recargar la pantalla, y la segunda apertura la usa |
+
+La versión guardada queda en `node_modules/.tmp/app-publicada`: `npm ci` la borra y hay que empezar de nuevo.
 
 Falta la prueba con dos celulares: las preguntas R5 a R8 de la spec 004, y R13 y R14 de la 005 (la animación).
 
@@ -154,7 +172,54 @@ avisa.
 Si hubiera que volver a la versión anterior de la app (abajo), las reglas nuevas pueden quedarse: la versión anterior
 guarda igual con ellas.
 
+## Cómo llega una versión nueva a los equipos
+
+La app queda guardada en cada equipo para abrir sin señal. Lo maneja `sw.js`.
+
+- La **primera vez** que alguien abre la app después de publicar, ve la versión de antes. La nueva se baja sola.
+- La **segunda vez** ve la nueva. Alcanza con cerrar y abrir, o con recargar.
+- En el celular, la app que quedó abierta en segundo plano también cuenta: volver a ella después de 10 segundos es abrirla.
+- Si hay un formulario abierto o algo a medio escribir, la pantalla no se recarga. La nueva entra en la próxima apertura.
+- Sin señal, o si la bajada se corta, sigue la que estaba.
+
+Para apurarla en un equipo: abrir la app con señal, esperar unos segundos, cerrarla y abrirla de nuevo.
+
+## La salida de emergencia
+
+Es una versión especial de `sw.js` que, en cada equipo, borra la app guardada y deja de guardarla. Desde ahí la app se abre
+siempre de internet, como antes de la spec 006. **No borra datos**: quedan los grupos, quién sos, la sesión y lo que
+todavía no se subió.
+
+**Cuándo.** Si la app guardada quedó mal y publicar el arreglo no alcanza. Un error común de la app no la necesita: se
+publica el arreglo y llega solo.
+
+1. **Settings** → **Environment Variables**: agregá `SALIDA_DE_EMERGENCIA` con el valor `1`, **solo para Production**
+   ([Vercel][v-env]).
+2. **Deployments** → los tres puntos de la última compilación de `main` → **Redeploy** → **Redeploy**. Una variable
+   nueva vale recién al volver a compilar ([Vercel][v-redeploy]).
+
+Al final de la compilación dice «SALIDA DE EMERGENCIA». `node evals/published.mjs https://<dirección>` tiene que decir
+`PASS C77 … ESTÁ PUBLICADA LA SALIDA DE EMERGENCIA`.
+
+**Qué pasa en cada equipo.** Hay que abrir la app dos veces con señal. En la primera, el navegador baja la salida, que
+borra lo guardado, aunque la pantalla guardada no arranque. La segunda ya sale de internet. Un equipo que no la abre queda
+como estaba hasta que la abra. No hay forma de avisarle ni de hacerlo desde acá.
+
+**Cuánto dejarla.** Lo que haga falta: la app anda igual, solo que no abre sin señal. Para volver a la normalidad, con el
+arreglo ya en `main`:
+
+1. **Settings** → **Environment Variables**: borrá `SALIDA_DE_EMERGENCIA` ([Vercel][v-env-manage]).
+2. **Redeploy**, como arriba. Cada equipo vuelve a guardar la app al abrirla ([Vercel][v-redeploy]).
+
+Probado en Chromium, en esta máquina (`e2e/instalar.spec.ts`, P08 y P09): con cambios sin subir, con un formulario abierto y
+con la app guardada rota a propósito. ❓ Sin probar en un iPhone.
+
 ## Volver a la versión anterior
+
+**No vuelvas a una versión de antes de la parte B de la spec 006: usá la salida de emergencia.** Esas versiones no tienen
+`sw.js`, así que los equipos que ya guardaron la app **se quedan en la versión que querés sacar**. Entre versiones que lo
+tienen, volver atrás funciona, y a los equipos les llega como cualquier otra.
+
 
 1. En la página del proyecto, en el recuadro de la versión de producción, **Instant Rollback**
    ([Vercel][v-rollback]).
@@ -167,7 +232,7 @@ Es instantáneo y los datos no cambian. En el plan gratuito solo se puede volver
 1. En el mismo recuadro, **Manage** → elegí la versión nueva → **Confirm**. Desde ahí vuelve a publicarse sola
    ([Vercel][v-rollback-undo]).
 
-Si alguien tenía la app abierta, puede hacer falta que la recargue. No hay que borrar nada del navegador.
+A cada equipo le llega como una versión nueva: se ve la segunda vez que se abre. No hay que borrar nada del navegador.
 
 ## Bajar la app
 
@@ -183,7 +248,8 @@ Para sacarla del todo:
 1. **Settings** → **General** → **Delete Project** → **Delete**, y confirmá con el nombre. No se puede deshacer
    ([Vercel][v-delete]).
 
-Los datos siguen en Firebase. Quien tuviera la app abierta puede seguir usándola hasta cerrarla.
+Los datos siguen en Firebase. **Los equipos que guardaron la app la siguen abriendo**, y sigue llegando a Firebase, aunque la
+dirección no conteste. Para sacarla de verdad, publicá antes la salida de emergencia y dale unos días.
 
 ## Límites del plan gratuito
 
@@ -248,12 +314,26 @@ Leídas el 2026-12-20:
 - Volver atrás: <https://vercel.com/docs/instant-rollback>
 - Límites: <https://vercel.com/docs/limits>, <https://vercel.com/docs/plans/hobby>
 
+Leídas el 2026-12-21, para la app instalada:
+
+- Agregarla en iPhone: [guía de Apple para iOS 26 y 27][a-webapp]. **Compartir** → **Agregar a Inicio** → **Abrir como app
+  web** → **Agregar**. La spec dice «Agregar a pantalla de inicio»; Ajustes nombra los dos.
+- En iOS 16.4 o más nuevo se puede también desde el menú de compartir de Chrome, Edge y Firefox; antes, solo desde
+  Safari: [MDN][mdn-install].
+- Qué pide Chrome para ofrecer el instalador: nombre, íconos de 192 y 512, `start_url` y `display`: [MDN][mdn-install].
+- Instalarla en Android a mano: [ayuda de Chrome][c-install].
+- El navegador busca un `sw.js` nuevo cada vez que se abre la app: [web.dev][w-lifecycle].
+- Un `sw.js` que no llega como código se rechaza y sigue el anterior; darse de baja vale desde la próxima apertura:
+  [especificación][w3c-sw], «Update» y «Unregister».
+- Safari borra lo guardado por un sitio tras siete días de uso sin tocarlo; a la app instalada no: [WebKit][webkit-7].
+
 [v-projects]: https://vercel.com/docs/projects/managing-projects#creating-a-project
 [v-github-access]: https://vercel.com/docs/git/vercel-for-github#grant-the-vercel-github-app-access-to-the-repository
 [v-git]: https://vercel.com/docs/git#deploying-a-git-repository
 [v-git-ref]: https://vercel.com/docs/git#creating-a-deployment-from-a-git-reference
 [v-github-silence]: https://vercel.com/docs/git/vercel-for-github#silence-github-comments
 [v-env]: https://vercel.com/docs/environment-variables#environments
+[v-env-manage]: https://vercel.com/docs/environment-variables/managing-environment-variables
 [v-system-env]: https://vercel.com/docs/environment-variables/system-environment-variables#enable-system-environment-variables
 [v-protection]: https://vercel.com/docs/deployment-protection#standard-protection
 [v-redeploy]: https://vercel.com/docs/deployments/managing-deployments#redeploy-a-project
@@ -269,4 +349,10 @@ Leídas el 2026-12-20:
 [f-rules-console]: https://firebase.google.com/docs/rules/manage-deploy#edit_and_update_your_rules
 [f-auth]: https://firebase.google.com/docs/auth/limits
 [f-keys]: https://firebase.google.com/docs/projects/api-keys
+[a-webapp]: https://support.apple.com/es-lamr/guide/iphone/iphea86e5236/ios
+[mdn-install]: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable
+[c-install]: https://support.google.com/chrome/answer/9658361?hl=es-419&co=GENIE.Platform%3DAndroid
+[w-lifecycle]: https://web.dev/articles/service-worker-lifecycle
+[w3c-sw]: https://w3c.github.io/ServiceWorker/
+[webkit-7]: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
 [mdn]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
