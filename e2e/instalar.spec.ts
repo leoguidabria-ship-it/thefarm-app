@@ -319,8 +319,10 @@ test('P07 varias versiones seguidas y volver atrás: se usa siempre la publicada
   for (const [dir, text] of [[V1, null], [V2, 'Segunda'], [V3, 'Tercera'], [V4, 'Cuarta'], [V3, 'Tercera']] as const) {
     published.dir = dir
     await p.goto(`${base}/`)
-    await expectSaved(p, dir)
+    // En este orden: al volver a una versión, lo suyo ya estaba guardado de antes y `expectSaved` solo no espera a que
+    // entre. Que pase a ser lo último guardado dice que empezó a entrar; después, `expectSaved` espera a que termine.
     await expect.poll(async () => (await caches(p)).at(-1)).toBe(cacheOf(dir))
+    await expectSaved(p, dir)
     await p.reload()
     await shown(p, text)
     await expect.poll(async () => (await caches(p)).length).toBeLessThanOrEqual(3)
