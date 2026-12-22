@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
+import { isIOS } from '../src/lib/install.ts'
 import { backgrounds } from './theme.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
@@ -10,6 +11,14 @@ const sha256 = (content: string | Uint8Array) => createHash('sha256').update(con
 
 /** Lo que no se guarda: el video (la entrada sigue sin él) y los íconos que copia el sistema al instalar. */
 const NOT_SAVED = /\.(mp4|png)$/
+
+/**
+ * La etiqueta del manifiesto la agrega la página, antes de que cargue la app, en todos lados menos en iPhone y iPad: así
+ * el ícono de iPhone guarda la dirección en la que se está (`/g/<token>/instalar?soy=…`) y no `start_url` (spec 008,
+ * punto 4). No va escrita en el HTML para sacarla después: Chrome, por ejemplo, se queda con el manifiesto que ya leyó.
+ * La regla de qué es un iPhone es la de la app: se copia su función.
+ */
+const DECLARE_MANIFEST = `if (!(${isIOS})(navigator.userAgent, navigator.maxTouchPoints)) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }))`
 
 function manifest() {
   const { light } = backgrounds()
@@ -48,7 +57,7 @@ export function installable(): Plugin {
       return [
         { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: light }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: dark }, injectTo: 'head' },
-        ...(building ? [{ tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' }, injectTo: 'head' as const }] : []),
+        ...(building ? [{ tag: 'script', children: DECLARE_MANIFEST, injectTo: 'head' as const }] : []),
       ]
     },
     generateBundle: {

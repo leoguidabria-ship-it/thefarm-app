@@ -321,7 +321,9 @@ Leídas el 2026-12-20:
 Leídas el 2026-12-21, para la app instalada:
 
 - Agregarla en iPhone: [guía de Apple para iOS 26 y 27][a-webapp]. **Compartir** → **Agregar a Inicio** → **Abrir como app
-  web** → **Agregar**. La spec dice «Agregar a pantalla de inicio»; Ajustes nombra los dos.
+  web** → **Agregar**. La app muestra tres pasos (**Compartir**, **Agregar a Inicio**, **Agregar**) y nombra también
+  «Agregar a pantalla de inicio». El ícono abre la dirección desde la que se agregó (spec 008).
+- Desde iOS 26 todo sitio agregado a Inicio abre como app: [WebKit][webkit-26] (leída el 2026-12-22).
 - En iOS 16.4 o más nuevo se puede también desde el menú de compartir de Chrome, Edge y Firefox; antes, solo desde
   Safari: [MDN][mdn-install].
 - Qué pide Chrome para ofrecer el instalador: nombre, íconos de 192 y 512, `start_url` y `display`: [MDN][mdn-install].
@@ -360,3 +362,4 @@ Leídas el 2026-12-21, para la app instalada:
 [w3c-sw]: https://w3c.github.io/ServiceWorker/
 [webkit-7]: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
 [mdn]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
+[webkit-26]: https://webkit.org/blog/17333/webkit-features-in-safari-26-0/

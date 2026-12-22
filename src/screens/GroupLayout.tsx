@@ -1,16 +1,19 @@
 import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Outlet, useMatch, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { isStandalone } from '@/data/installPrompt'
 import { useGroupState, useStore } from '@/data/StoreContext'
 import type { GroupSnapshot, GroupStatus } from '@/data/GroupStore'
+import { installPath } from '@/lib/install'
 import { cn } from '@/lib/utils'
 import { GroupContext, type GroupCtx } from './GroupContext'
 import { WhatsAppLink } from './Share'
+import { useInstallEntry } from './useInstallEntry'
 
 // El tablero va primero (spec 007, D3).
 const TABS = [
@@ -34,6 +37,9 @@ export function GroupLayout() {
 
   const meId = store.getMe(token)
   const inviting = useMatch('/g/:token/invitar') !== null
+  const installing = useMatch('/g/:token/instalar') !== null
+  const atHome = useMatch('/g/:token') !== null
+  const soy = useSearchParams()[0].get('soy')
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const adminId = data?.group.adminId
   // Un `adminId` que ya no está activo (lo desactivó una versión de antes) es como no tener: si no, nadie podría manejarlo.
@@ -56,8 +62,18 @@ export function GroupLayout() {
     }
   }, [data, pending, online, meId, store, token, admin, headerSlot])
 
+  // El ícono del iPhone (spec 008, puntos 4 y 5): `soy` vale solo en la app instalada, para una persona activa, y nunca
+  // pisa lo que este equipo ya eligió.
+  const fromIcon = !ctx && installing && isStandalone() && data?.participants.some((p) => p.id === soy && p.active) === true
+  useEffect(() => {
+    if (fromIcon && soy) store.setMe(token, soy)
+  }, [fromIcon, soy, store, token])
+
+  const entry = useInstallEntry(inviting ? 'invitar' : installing ? 'instalar' : atHome ? 'inicio' : 'otro', ctx !== null)
+
   if (!data) return <NotReady token={token} status={state.status} />
   if (!ctx) {
+    if (fromIcon) return null // ya se sabe quién es: sin mostrar «¿Quién sos?» ni un instante
     return (
       <>
         <ConnectionNotice online={online} rejected={rejected} />
@@ -66,7 +82,13 @@ export function GroupLayout() {
     )
   }
 
-  if (inviting) {
+  // Instalada, la dirección del ícono es la puerta del grupo: se pasa a Balances sin dejarla en el historial.
+  if (installing && isStandalone()) return <Navigate to={`/g/${token}`} replace />
+  if (entry === 'ofrecer') return <Navigate to={installPath(token, ctx.meId)} replace />
+  if (entry === 'esperar') return <p className="mx-auto max-w-md px-4 py-10 text-muted-foreground">Abriendo el grupo…</p>
+
+  // Sin navegación: «Invitá al grupo» y la pantalla de instalar.
+  if (inviting || installing) {
     return (
       <GroupContext.Provider value={ctx}>
         <ConnectionNotice online={online} rejected={rejected} />

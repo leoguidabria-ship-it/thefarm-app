@@ -2,6 +2,7 @@
 //   lagranja/me/{token}     quién sos en ese grupo
 //   lagranja/recent         grupos recientes del equipo
 //   lagranja/entrada        el último día en que se tocó la flecha de la bienvenida (spec 005)
+//   lagranja/instalar       `vista` si ya se ofreció instalarla; `pendiente` si el navegador avisó tarde (spec 008)
 // Las claves `thefarm/…` son de antes de compartir los datos: no se leen ni se tocan (spec 004, D2).
 import type { RecentGroup } from './GroupStore'
 
@@ -9,6 +10,27 @@ const RECENT_KEY = 'lagranja/recent'
 const ME_PREFIX = 'lagranja/me/'
 const MAX_RECENT = 20
 const ENTRY_KEY = 'lagranja/entrada'
+const INSTALL_KEY = 'lagranja/instalar'
+
+export type InstallOfferState = 'vista' | 'pendiente' | null
+
+/** Si en este equipo ya se mostró la pantalla de instalar. Sin poder leerlo, se da por vista: no insistir. */
+export function readInstallOffer(): InstallOfferState {
+  try {
+    return window.localStorage.getItem(INSTALL_KEY) as InstallOfferState
+  } catch {
+    return 'vista'
+  }
+}
+
+export function writeInstallOffer(state: InstallOfferState) {
+  try {
+    if (state === null) window.localStorage.removeItem(INSTALL_KEY)
+    else window.localStorage.setItem(INSTALL_KEY, state)
+  } catch {
+    // Sin almacenamiento: no hay nada que recordar.
+  }
+}
 
 /** El último día (`YYYY-MM-DD`) en que se entró por la bienvenida, o null. */
 export function readEntryDay(): string | null {

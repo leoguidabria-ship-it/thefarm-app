@@ -1,4 +1,4 @@
-// Qué muestra «Instalar la app» en Ajustes (spec 006, punto 10). Pura: lo que lee del equipo se lo pasa quien la llama.
+// Qué se ofrece para instalar la app (spec 006, punto 10; spec 008). Puro: lo que lee del equipo se lo pasa quien llama.
 
 export type InstallEnv = {
   /** Se está usando la app instalada, o se acaba de instalar. */
@@ -15,13 +15,32 @@ export type InstallEnv = {
  */
 export type InstallMode = 'ninguna' | 'boton' | 'safari' | 'ios' | 'otro'
 
+/**
+ * iPhone o iPad. `pwa/plugin.ts` copia el texto de esta función dentro de la página para no declarar ahí el manifiesto:
+ * no puede usar nada de afuera de ella.
+ */
+export function isIOS(userAgent: string, maxTouchPoints: number): boolean {
+  // Un iPad se presenta como una Mac; ninguna Mac tiene pantalla táctil.
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
+}
+
 export function installMode(env: InstallEnv): InstallMode {
   if (env.installed) return 'ninguna'
   if (env.offered) return 'boton'
-  // Un iPad se presenta como una Mac; ninguna Mac tiene pantalla táctil.
-  const ios = /iPhone|iPad|iPod/.test(env.userAgent) || (/Macintosh/.test(env.userAgent) && env.maxTouchPoints > 1)
-  if (!ios) return 'otro'
+  if (!isIOS(env.userAgent, env.maxTouchPoints)) return 'otro'
   // Los demás navegadores agregan su nombre, y los que van adentro de otra app no dicen «Safari».
   const other = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|Instagram|FBAN|FBAV/.test(env.userAgent) || !/Safari\//.test(env.userAgent)
   return other ? 'ios' : 'safari'
 }
+
+/** El navegador de un celular o una tableta: la app solo se ofrece sola ahí (spec 008, punto 1). */
+export const isPhone = (env: InstallEnv) => isIOS(env.userAgent, env.maxTouchPoints) || /Android/.test(env.userAgent)
+
+/** Se puede mostrar la pantalla de instalar: en iPhone y iPad siempre; en Android, con el instalador del navegador. */
+export function canOfferScreen(env: InstallEnv): boolean {
+  const mode = installMode(env)
+  return isPhone(env) && (mode === 'boton' || mode === 'safari' || mode === 'ios')
+}
+
+/** La dirección que guarda el ícono del iPhone: la pantalla de instalar, con quién sos (spec 008, punto 4). */
+export const installPath = (token: string, meId: string) => `/g/${token}/instalar?soy=${encodeURIComponent(meId)}`

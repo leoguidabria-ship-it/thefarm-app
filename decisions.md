@@ -532,3 +532,33 @@
 **Qué se decide**: `src/assets/entrada.mp4` lleva siete fotos del grupo y ninguna de banco. La primera es la pileta, en color y por más de un segundo. Dura 7,3 s.
 **Por qué**: Leo pasó las fotos y pidió sacar los paisajes de banco y empezar por la pileta. En la versión anterior esa foto ya era la primera, pero en dorado y a oscuras no se reconocía. Las personas que aparecen están de acuerdo (Leo, 2026-12-22).
 **La invalidaría**: que alguien que aparece pida salir, o fotos nuevas.
+
+## 2026-12-22 · [instalar] En iPhone y iPad la página no declara el manifiesto: la etiqueta la agrega un script en los demás equipos
+
+**Qué se decide**: `index.html` compilado no lleva `<link rel="manifest">` escrito. Un script en el `<head>`, que copia `isIOS` de `src/lib/install.ts`, lo agrega en todos lados menos en iPhone y iPad.
+**Por qué**: sin manifiesto, el ícono del iPhone guarda la dirección en la que se está. Se descartó dejar la etiqueta escrita y sacarla con un script: Chrome, probado con la etiqueta ya sacada, seguía informando el manifiesto, así que no hay forma de comprobar que un iPhone no lo haya leído. Agregada por script, Chrome la toma igual y no encuentra errores para instalar (P19); en iPhone nunca existe. `sw.js` no cambia.
+**La invalidaría**: que un navegador de Android o de computadora deje de ofrecer instalarla, o que R27 muestre que el iPhone igual abre en `/`.
+
+## 2026-12-22 · [instalar] `soy` vale solo en la app instalada y nunca pisa lo que el equipo ya eligió
+
+**Qué se decide**: `soy` se aplica si la app está abierta desde su ícono, la persona existe y está activa, y el equipo no tiene a nadie elegido. La pantalla de instalar reescribe la dirección con el `soy` de este equipo.
+**Por qué**: el ícono abre la misma dirección cada vez; quien cambia de nombre en Ajustes lo perdería en cada apertura. Y quien recibe la dirección de otro se llevaría su nombre en el ícono.
+**La invalidaría**: que se quiera cambiar de persona instalando un ícono nuevo sobre una app que ya tiene a alguien elegido.
+
+## 2026-12-22 · [instalar] La pantalla se ofrece al entrar y cuenta como ofrecida apenas se muestra
+
+**Qué se decide**: se decide al entrar al grupo y no se vuelve a decidir con la app abierta. Entrar por una sección que no es Balances no la muestra en esa apertura. Queda `vista` al mostrarse, sin esperar a «Ahora no». Ofrecerla es solo en iPhone, iPad y Android.
+**Por qué**: en iPhone, quien sigue los tres pasos nunca toca «Ahora no»: si contara recién ahí, volvería a aparecer. Aparecer en medio del uso taparía un formulario o el tablero.
+**La invalidaría**: que la gente la cierre sin querer y no encuentre la opción en Ajustes.
+
+## 2026-12-22 · [instalar] El aviso de Android que llega tarde se guarda y se espera en la apertura siguiente
+
+**Qué se decide**: si el instalador del navegador llega con la app ya en uso, queda `pendiente`; la apertura siguiente lo espera hasta 2 s antes de Balances. Si no llega, se borra.
+**Por qué**: con los datos ya en el equipo, Balances puede ganarle siempre al aviso, y quien venía usando la app no la vería nunca. Cambiar la pantalla cuando ya se ve interrumpe.
+**La invalidaría**: que en un Android real el aviso tarde más de 2 s, o que la espera se note.
+
+## 2026-12-22 · [pruebas] La instalación se comprueba con el Chrome instalado en la máquina
+
+**Qué se decide**: P19 abre `channel: 'chrome'` con un perfil propio en `node_modules/.tmp/`.
+**Por qué**: el navegador sin ventana de Playwright contesta «sin errores de instalación» aun sin manifiesto, y el Chromium completo de Playwright no arranca en esta máquina.
+**La invalidaría**: que se corran las pruebas en una máquina sin Chrome, o que el navegador de Playwright informe esos errores.

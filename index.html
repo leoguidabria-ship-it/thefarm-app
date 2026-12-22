@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- En iPhone y iPad no se declara el manifiesto (pwa/plugin.ts): en iOS anteriores a 26, esto hace que el ícono abra
+         como app. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="La Granja" />
     <title>La Granja</title>
     <!-- La vista previa al compartir el enlace (spec 007): igual para todos los grupos. La imagen la suma pwa/preview.ts. -->
     <meta name="description" content="Las cuentas del finde: compras, menús y quién le paga a quién." />

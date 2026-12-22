@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupTokenFrom } from './groupLink'
-import { installMode } from './install'
+import { canOfferScreen, installMode, installPath } from './install'
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_'
 const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
@@ -20,6 +20,19 @@ describe('Instalar la app', () => {
     expect(installMode(env(CHROME_IOS, { maxTouchPoints: 5 }))).toBe('ios')
     expect(installMode(env(DENTRO_DE_OTRA_APP, { maxTouchPoints: 5 }))).toBe('ios')
     for (const ua of [ANDROID, SAFARI, CHROME_IOS, MAC]) expect(installMode(env(ua, { installed: true, offered: true }))).toBe('ninguna')
+  })
+})
+
+describe('Instalar en pocos toques', () => {
+  it('I04 la pantalla solo se puede mostrar en un celular que pueda instalarla', () => {
+    expect(canOfferScreen(env(ANDROID, { offered: true }))).toBe(true)
+    expect(canOfferScreen(env(ANDROID))).toBe(false)
+    expect(canOfferScreen(env(SAFARI))).toBe(true)
+    expect(canOfferScreen(env(CHROME_IOS))).toBe(true)
+    expect(canOfferScreen(env(MAC, { maxTouchPoints: 5 }))).toBe(true)
+    expect(canOfferScreen(env(MAC, { offered: true })), 'una computadora con instalador').toBe(false)
+    expect(canOfferScreen(env(SAFARI, { installed: true }))).toBe(false)
+    expect(installPath(TOKEN, 'abc')).toBe(`/g/${TOKEN}/instalar?soy=abc`)
   })
 })
 
