@@ -562,9 +562,3 @@
 **Qué se decide**: P19 abre `channel: 'chrome'` con un perfil propio en `node_modules/.tmp/`.
 **Por qué**: el navegador sin ventana de Playwright contesta «sin errores de instalación» aun sin manifiesto, y el Chromium completo de Playwright no arranca en esta máquina.
 **La invalidaría**: que se corran las pruebas en una máquina sin Chrome, o que el navegador de Playwright informe esos errores.
-
-## 2026-12-22 · [entrada] El enlace de un grupo va directo a «¿Quién sos?», sin la entrada
-
-**Qué se decide**: en el navegador, si se abre la dirección de un grupo en el que este equipo no eligió a nadie, no hay entrada ni se pide el video. No cuenta como vista. Instalada, no cambia.
-**Por qué**: pedido de Leo (2026-12-22): «Cuando el administrador comparte el link a un contacto para que se una al grupo, deberia aparecer directamente la pantalla de "quien sos"». Es una excepción a D6 de la spec 005.
-**La invalidaría**: que Leo quiera que el invitado vea la animación antes de elegir su nombre.
