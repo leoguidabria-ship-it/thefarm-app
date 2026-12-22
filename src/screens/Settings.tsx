@@ -410,7 +410,7 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
             {p.name}
             {isMe ? ' (vos)' : ''}
             {p.active ? '' : ' · desactivado'}
-            {admin?.id === p.id ? <span className="font-normal whitespace-nowrap text-muted-foreground"> · administra</span> : null}
+            {admin?.id === p.id ? <span className="font-normal text-muted-foreground"> · administra</span> : null}
           </p>
           {canManage ? (
             <div className="flex shrink-0">
