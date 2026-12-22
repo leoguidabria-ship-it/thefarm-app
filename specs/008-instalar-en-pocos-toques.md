@@ -105,3 +105,57 @@ Desde iOS 26 todo sitio agregado a Inicio abre como app, sin manifiesto
 |---|---|
 | App Store y Google Play | Si Leo quiere que se baje de una tienda |
 | Actualizar Figma | Si Leo lo quiere al día |
+
+## Avance
+
+2026-12-22 · Construido en la rama `spec-008-instalar`. Falta el Gate 2, publicar, `node evals/published.mjs <url>` y
+`node evals/published-app.mjs <url>`, y que Leo marque R27–R28; recién ahí se archiva.
+
+`bash evals/run.sh`: **103 pasan · 0 fallan**.
+
+| Criterio | Resultado | Con qué |
+|---|---|---|
+| C98 | PASS | P16, P17, P18, I04 |
+| C99 | PASS | P18 (llama al instalador simulado), P19 (Chrome instalado en la máquina: sin errores de instalación) |
+| C100 | PASS | P20 |
+| C101 | PASS | P21 (iPhone y iPad; equipo vacío; historial; sin señal) |
+| C102 | PASS | P22 |
+| C103 | PASS | P23 |
+| C104 | PASS | 103 pasan · 0 fallan, con C74–C80 |
+| C105 | PASS | `ARCHITECTURE.md` y 5 decisiones en `decisions.md` |
+
+Probados rompiendo a propósito, y vuelto atrás:
+
+| Criterio | Qué se rompió | Qué falló |
+|---|---|---|
+| C98 | La pantalla se ofrece aunque ya se haya visto | P16: al recargar no llega a Balances |
+| C101 | El manifiesto se declara también en iPhone | P21: 1 manifiesto en vez de 0 |
+| C102 | `soy` vale también en el navegador | P22: no pregunta «¿Quién sos?» |
+
+### Cómo quedó lo delegado
+
+- **Manifiesto:** la etiqueta no va escrita en el HTML; la agrega un script en todos lados menos en iPhone y iPad. Sacarla
+  después de escrita no sirve: Chrome, con la etiqueta ya sacada, seguía informando el manifiesto. `sw.js` no cambió. No se
+  dio la condición de parada: Chrome no encuentra errores de instalación (P19).
+- **Dibujos:** `Share` y `SquarePlus` de lucide, y un rótulo «Agregar» propio.
+
+### Pruebas anteriores que cambiaron
+
+| Qué | Cambio | Por qué |
+|---|---|---|
+| P11 | El botón de Ajustes se llama «Instalar», no «Instalar La Granja» | Punto 6: Ajustes muestra lo mismo que la pantalla |
+| P12 | En iPhone y iPad espera «Ver los tres pasos» y ningún paso en Ajustes, en vez de cinco pasos; arranca con la pantalla ya vista | Punto 6 y C101: los pasos están en la dirección que guarda el ícono. Sigue comprobando axe, el ancho y que instalada no hay sección |
+| C74 (`evals/pwa-dist.mjs`) | Busca el script que declara el manifiesto, y que no haya etiqueta escrita | Punto 4 |
+
+Las demás pruebas que pasan por «¿Quién sos?» no cambiaron: simulan una computadora, donde la pantalla no aparece.
+
+### Lo que no se comprobó
+
+- Ningún iPhone ni iPad: que el ícono guarde `/g/<token>/instalar?soy=<id>` (R27), también cuando se llega sin recargar la
+  página; que en iOS anteriores a 26 abra como app; los nombres y el lugar de los botones de Apple.
+- Ningún Android: el aviso real del navegador, cuánto tarda y la confirmación al tocar «Instalar» (R28). Se simuló.
+- El Chromium completo de Playwright no arranca en esta máquina (`spawn UNKNOWN`; causa sin averiguar): P19 usa el Chrome
+  instalado, con un perfil propio.
+- Contra la app publicada, nada.
+
+Capturas, con nombres inventados: `docs/design/2026-12-22-instalar/`.
