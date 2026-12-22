@@ -466,3 +466,57 @@
 **Qué se decide**: `playwright.config.ts` pone `serviceWorkers: 'block'` y lo prenden solo los proyectos `instalar` (flujos P) y `entrada` (C80). Los flujos P compilan cinco versiones (`e2e/build-version.mjs`) y las sirven con `evals/vercel-server.mjs`, que salió de `vercel-local.mjs`. `evals/published-app.mjs` repite C75 y C76 contra lo publicado, sin dejar que el navegador llegue a Firebase.
 **Por qué**: con la app guardada, una prueba podría pasar con archivos de otra versión. Servir con las reglas de `vercel.json` es lo que muestra el caso peligroso: 200 y HTML para un archivo que falta. Cortar Firebase evita crear usuarios anónimos en el proyecto real.
 **La invalidaría**: que Playwright cambie cómo aísla lo guardado entre navegadores.
+
+## 2026-12-22 · [tablero] Las tarjetas llevan un borde suave; lo que se toca, uno con contraste 3:1
+
+**Qué se decide**: `--border` es `#c9d7e8` en claro y `#2b4668` en oscuro; `--input` es `#5d7a9c` y `#5d84ae`. El botón de WhatsApp es verde (`#137a43`, `#1c8448`) con texto blanco, y el globo del mensaje tiene sus dos colores. `evals/theme-contrast.mjs` mide todos.
+**Por qué**: El borde de 2 px azul marino en todo era lo que hacía pesada la pantalla. Una tarjeta no se toca y no necesita 3:1; un campo o un botón sí. El verde de la marca de WhatsApp no llega a 4,5:1 con texto blanco: va uno más oscuro.
+**La invalidaría**: que R22 diga que las tarjetas no se distinguen del fondo.
+
+## 2026-12-22 · [tablero] Un grupo sin nada cargado muestra una sola tarjeta que invita a cargar
+
+**Qué se decide**: sin compras, gastos ni menús vivos, Balances muestra «Todavía no hay nada cargado» y «Cargar la primera compra», y nada más.
+**Por qué**: Cinco tarjetas en cero no dicen qué hacer. Lo borrado no cuenta: un grupo que mandó todo a la Papelera vuelve a invitar, y la Papelera sigue en Ajustes.
+**La invalidaría**: que alguien necesite ver a los participantes antes de cargar lo primero.
+
+## 2026-12-22 · [tablero] En la computadora, «Sin asignar» va debajo de las tres columnas
+
+**Qué se decide**: a 1024 px o más el orden es quién paga y montos, las tres columnas, y después «Sin asignar» y los sobrantes. En el celular, «Sin asignar» va arriba de las deudas, como dice la spec. Los avisos van arriba en los dos.
+**Por qué**: «Sin asignar» crece con cada producto sin repartir y empujaría el tablero fuera de la pantalla, que es lo que C86 no admite. En el celular se desplaza igual.
+**La invalidaría**: que se pida ver «Sin asignar» sin desplazar en la computadora.
+
+## 2026-12-22 · [administrador] El cambio de administrador se anota como una edición de participante
+
+**Qué se decide**: `action: edit`, `subject: participant`, con el nombre de quien queda. Si actúa esa misma persona, la línea dice «Ana tomó la administración del grupo»; si no, «Ana le pasó la administración del grupo a Beto».
+**Por qué**: Las reglas publicadas solo aceptan una lista cerrada de acciones y de cosas, y la app no edita participantes de ninguna otra forma que deje un `edit`. Con la versión de antes la línea se lee «Ana editó a Beto»; como `edit` de grupo se leería como un cambio de nombre.
+**La invalidaría**: que otra pantalla empiece a editar participantes con `edit`, por ejemplo su peso.
+
+## 2026-12-22 · [administrador] Un administrador desactivado cuenta como ninguno
+
+**Qué se decide**: si `adminId` no es un participante activo, el grupo se comporta como uno sin administrador y ofrece «Ser administrador».
+**Por qué**: Una versión de antes de la app puede desactivar a cualquiera. Sin esto, nadie podría invitar ni manejar el grupo. La app nueva no deja desactivarse a uno mismo.
+**La invalidaría**: que haya cuentas y el administrador sea un candado.
+
+## 2026-12-22 · [administrador] Quien administra elige a quién pasarle la administración y confirma
+
+**Qué se decide**: «Pasar la administración» abre la lista de participantes activos; al elegir uno pide confirmar. No hay forma de dejar el grupo sin administrador.
+**Por qué**: Después de pasarla no se puede recuperar solo: un toque de más no puede alcanzar.
+**La invalidaría**: que se pida volver un grupo a «sin administrador».
+
+## 2026-12-22 · [tablero] La imagen de la vista previa usa `VERCEL_PROJECT_PRODUCTION_URL`
+
+**Qué se decide**: `pwa/preview.ts` arma `https://<variable>/og.png` al compilar. Sin la variable no hay `og:image` y la compilación termina igual.
+**Por qué**: Vercel la documenta disponible al compilar y al ejecutar, con el dominio de producción más corto, sin `https://`, también en las vistas previas, y pensada para armar direcciones de imágenes Open Graph ([Variables del sistema](https://vercel.com/docs/environment-variables/system-environment-variables), leída el 2026-12-22). Depende de la casilla «Enable access to System Environment Variables», que la puerta de publicación ya necesita.
+**La invalidaría**: que Vercel cambie el nombre o el formato de la variable; `evals/published.mjs` lo ve como C93.
+
+## 2026-12-22 · [pruebas] C17 admite `adminId` y C28 cuida que no vuelva Archivo
+
+**Qué se decide**: C17 espera dos líneas de diferencia con el contrato de `31acb49` (`deletedAt` y `adminId`); C28 busca Archivo donde buscaba Figtree.
+**Por qué**: La spec 007 cambia las dos cosas (D1, D8). Cada chequeo sigue mirando lo mismo: que el contrato no cambie de más y que no quede una letra que no se usa.
+**La invalidaría**: que otra spec vuelva a tocar el contrato o la letra.
+
+## 2026-12-22 · [tablero] En el celular, «Cargar» va en la cabecera de Balances
+
+**Qué se decide**: el botón «Cargar» está en la cabecera, entre el nombre del grupo y WhatsApp. En la computadora es «Cargar compra o gasto», arriba a la derecha. El boceto no lo muestra en el celular.
+**Por qué**: en el cuerpo de la pantalla desplazaría los montos y «Quién paga ahora», que son lo primero que se pide ver, y al final habría que desplazarse para cargar.
+**La invalidaría**: que R23 diga que no se encuentra cómo cargar, o que un nombre de grupo largo quede ilegible al lado de los dos botones.

@@ -3,6 +3,7 @@
 // Al final, los extra G12–G16: lo que los S no miran.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { crearGrupo, enBalances, olvidarGrupo } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -28,19 +29,6 @@ const ir = (p: Page, name: 'Menús' | 'Compras' | 'Balances' | 'Ajustes') => p.g
 const tarjeta = (p: Page, name: string | RegExp) => p.getByRole('button', { name })
 const guardar = (p: Page) => p.getByRole('button', { name: 'Guardar', exact: true }).click()
 const choque = (p: Page, titulo: string) => p.getByRole('dialog', { name: `${titulo} cambió mientras lo editabas` })
-
-async function crearGrupo(p: Page, nombre: string, gente: string[]) {
-  await p.goto('/')
-  await p.getByRole('button', { name: 'Crear un grupo' }).click()
-  await p.getByLabel('Nombre del grupo').fill(nombre)
-  for (const [i, n] of gente.entries()) {
-    if (i >= 2) await p.getByRole('button', { name: 'Sumar otro participante' }).click()
-    await p.getByLabel(`Participante ${i + 1}`).fill(n)
-  }
-  await p.getByRole('button', { name: 'Crear grupo' }).click()
-  await p.getByRole('button', { name: gente[0] }).click()
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
-}
 
 async function llenarTicket(p: Page, titulo: string, it: { producto: string; categoria: 'Comida' | 'Súper'; unidad: 'u' | 'kg'; qty: string; precio: string }) {
   await ir(p, 'Compras')
@@ -82,16 +70,15 @@ async function cambiarPrecioDelVacio(p: Page, precio: string) {
 const enLaLista = (p: Page, texto: string | RegExp) => p.locator('[data-testid="group-main"] li').filter({ hasText: texto })
 
 test('S01 Beto abre el enlace de Ana, dice quién es y entra', async () => {
-  await crearGrupo(ana, 'Finde compartido', ['Ana', 'Beto', 'Caro'])
-  groupUrl = ana.url()
+  groupUrl = await crearGrupo(ana, 'Finde compartido', ['Ana', 'Beto', 'Caro'])
   await beto.goto(groupUrl)
   await expect(beto.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
   await expect(beto.getByRole('listitem')).toHaveText(['Ana', 'Beto', 'Caro'])
   await beto.getByRole('button', { name: 'Beto' }).click()
-  await expect(beto.getByText('Tu saldo neto')).toBeVisible()
-  await beto.getByRole('link', { name: 'Volver al inicio' }).click()
-  await beto.getByRole('link', { name: 'Finde compartido' }).click()
-  await expect(beto.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(beto)
+  await beto.goto('/')
+  await expect(beto).toHaveURL(groupUrl)
+  await enBalances(beto)
 })
 
 test('S02 lo que carga Ana le aparece a Beto', async () => {
@@ -196,7 +183,7 @@ async function equipoNuevo(browser: Browser) {
   const equipo = await browser.newContext(CELULAR)
   const p = await equipo.newPage()
   await p.goto('/')
-  await expect(p.getByRole('button', { name: 'Crear un grupo' })).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Abrir el grupo' })).toBeVisible()
   return { equipo, p }
 }
 
@@ -224,11 +211,11 @@ test('S08 un grupo que no existe y un grupo real abierto por primera vez sin se�
   await otro.equipo.close()
 })
 
-test('S09 «Compartir grupo» copia el enlace y lo confirma', async () => {
+test('S09 «Copiar el enlace» copia el enlace y lo confirma', async () => {
   await equipoAna.grantPermissions(['clipboard-read', 'clipboard-write'])
   await ana.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }))
   await ir(ana, 'Ajustes')
-  await ana.getByRole('button', { name: 'Compartir grupo' }).click()
+  await ana.getByRole('button', { name: 'Copiar el enlace' }).click()
   await expect(ana.getByText('Enlace copiado')).toBeVisible()
   expect(await ana.evaluate(() => navigator.clipboard.readText())).toBe(groupUrl)
 })
@@ -248,10 +235,11 @@ test('G12 lo guardado con las claves viejas no se toca ni aparece', async ({ bro
   }
   await p.evaluate((v) => Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x)), viejas)
   await p.reload()
-  await expect(p.getByText('Todavía no abriste ningún grupo')).toBeVisible()
-  await crearGrupo(p, 'Grupo nuevo', ['Ana', 'Beto'])
-  await p.getByRole('link', { name: 'Volver al inicio' }).click()
-  await expect(p.getByRole('link', { name: 'Grupo nuevo' })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
+  const nuevo = await crearGrupo(p, 'Grupo nuevo', ['Ana', 'Beto'])
+  await p.goto('/')
+  await expect(p).toHaveURL(nuevo)
+  await expect(p.getByRole('heading', { name: 'Grupo nuevo' })).toBeVisible()
   await expect(p.getByText('Grupo viejo')).toHaveCount(0)
   const quedaron = await p.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('thefarm/'))))
   expect(quedaron).toEqual(viejas)
@@ -367,7 +355,7 @@ test('G15 accesibilidad de lo nuevo, en claro y oscuro, a 375 y 1280', async ({ 
   expect(problemas).toEqual([])
 })
 
-test('G16 el ícono al lado del enlace lo copia, aunque el celular tenga menú de compartir', async () => {
+test('G16 «Copiar el enlace», al lado de WhatsApp, lo copia aunque el celular tenga menú de compartir', async () => {
   await ana.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new Error('no se usa')), configurable: true })
     return navigator.clipboard.writeText('otra cosa')
@@ -379,7 +367,7 @@ test('G16 el ícono al lado del enlace lo copia, aunque el celular tenga menú d
     const compartir = ana.getByRole('region', { name: 'Compartir' })
     await expect(compartir.getByText(groupUrl)).toBeVisible()
     await expect(compartir.getByText('Enlace copiado')).toHaveCount(0)
-    const copiar = compartir.getByRole('button', { name: 'Copiar enlace' })
+    const copiar = compartir.getByRole('button', { name: 'Copiar el enlace' })
     const caja = await copiar.boundingBox()
     expect(Math.min(caja?.width ?? 0, caja?.height ?? 0)).toBeGreaterThanOrEqual(44)
     await copiar.click()

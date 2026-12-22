@@ -15,6 +15,13 @@ const PAIRS = [
   ['--primary-text', '--background', 4.5],
   ['--primary-text', '--card', 4.5],
   ['--sidebar-ring', '--sidebar', 3],
+  // Spec 007: el borde de lo que se toca, el botón de WhatsApp y el globo del mensaje.
+  ['--input', '--background', 3],
+  ['--input', '--card', 3],
+  ['--whatsapp', '--background', 3],
+  ['--whatsapp', '--card', 3],
+  ['--whatsapp-foreground', '--whatsapp', 4.5],
+  ['--bubble-foreground', '--bubble', 4.5],
 ]
 
 const lum = (hex) => {

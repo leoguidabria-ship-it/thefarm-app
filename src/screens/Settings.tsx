@@ -1,5 +1,5 @@
-import { Check, Copy, Download, Pencil, Power, RotateCcw, Share2, Smartphone } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Download, Pencil, Power, RotateCcw, Smartphone } from 'lucide-react'
+import { useState } from 'react'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
@@ -11,12 +11,14 @@ import { installMode } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
+import { cn } from '@/lib/utils'
 import type { Participant } from '@/types/domain'
 import { useGroup } from './GroupContext'
 import { FeedRow } from './Purchases'
+import { ShareButtons, useInvite } from './Share'
 
 export function Settings() {
-  const { data, store, token, meId, nameOf } = useGroup()
+  const { data, store, token, meId, nameOf, admin, canManage } = useGroup()
   // null = sin tocar: muestra el nombre actual aunque lo cambie otra persona.
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const groupName = nameDraft ?? data.group.name
@@ -51,39 +53,48 @@ export function Settings() {
       {/* En la computadora: el grupo y la gente a la izquierda, la papelera a la derecha. */}
       <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,32rem)] lg:items-start lg:gap-10 lg:space-y-0">
         <div className="space-y-8">
-          <ShareGroup />
+          {canManage ? <ShareGroup /> : null}
 
-          <section aria-label="Grupo" className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grupo</h3>
-            <Field label="Nombre del grupo">
-              <Input value={groupName} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
-            </Field>
-            <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
-              Guardar nombre
-            </Button>
-          </section>
+          {/* Un grupo de antes: primero, para que quien lo armó lo encuentre (spec 007, punto 19). */}
+          {admin ? null : <Administrator />}
+
+          {canManage ? (
+            <section aria-label="Grupo" className="space-y-3">
+              <h3 className="text-sm font-semibold">Grupo</h3>
+              <Field label="Nombre del grupo">
+                <Input value={groupName} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
+              </Field>
+              <Button variant="secondary" className="w-full" onClick={saveGroupName} disabled={groupName.trim() === data.group.name}>
+                Guardar nombre
+              </Button>
+            </section>
+          ) : null}
 
           <section aria-label="Participantes" className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Participantes</h3>
-            <ul className="space-y-2">
+            <h3 className="text-sm font-semibold">Participantes</h3>
+            <ul className="surface divide-y overflow-clip">
               {data.participants.map((p) => (
                 <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
               ))}
             </ul>
-            <div className="space-y-2 rounded-xl border border-dashed p-3">
-              <Field label="Sumar un participante">
-                <Input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
-              </Field>
-              <Button variant="secondary" className="w-full" onClick={addParticipant}>
-                Sumar participante
-              </Button>
-            </div>
+            {canManage ? (
+              <div className="space-y-2 rounded-xl border border-dashed p-3">
+                <Field label="Sumar un participante">
+                  <Input value={newName} onChange={(e) => setNewName(e.target.value)} autoComplete="off" />
+                </Field>
+                <Button variant="secondary" className="w-full" onClick={addParticipant}>
+                  Sumar participante
+                </Button>
+              </div>
+            ) : null}
           </section>
+
+          {admin ? <Administrator /> : null}
 
           <ExportMovements />
 
           <section aria-label="Quién sos" className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Quién sos</h3>
+            <h3 className="text-sm font-semibold">Quién sos</h3>
             <p>
               En este equipo sos <strong>{nameOf(meId)}</strong>.
             </p>
@@ -96,7 +107,7 @@ export function Settings() {
         </div>
 
         <section aria-label="Papelera" className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Papelera</h3>
+          <h3 className="text-sm font-semibold">Papelera</h3>
           {trash.length === 0 && trashMenus.length === 0 ? (
             <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">La papelera está vacía. Lo que borres de Compras o Menús aparece acá y se puede restaurar.</p>
           ) : null}
@@ -167,60 +178,118 @@ export function Settings() {
 }
 
 /**
- * El enlace es la llave del grupo (D5): con el menú de compartir del celular o, si no hay, copiándolo.
- * El enlace está siempre a la vista, con su botón de copiar al lado.
+ * El enlace es la llave del grupo (spec 004, D5): quien lo tiene entra. Queda a la vista, además de los dos botones,
+ * para copiarlo a mano si el equipo no deja.
  */
 function ShareGroup() {
-  const { data, token } = useGroup()
-  const [note, setNote] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  const url = `${window.location.origin}/g/${token}`
-
-  // La tilde dura un momento y vuelve el ícono de copiar.
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 2_000)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      setNote('Enlace copiado. Pegalo donde quieras compartirlo.')
-    } catch {
-      setNote('No se pudo copiar solo. Mantené apretado el enlace y copialo.')
-    }
-  }
-
-  const share = async () => {
-    setNote(null)
-    if (typeof navigator.share === 'function') {
-      try {
-        return await navigator.share({ title: data.group.name, text: `Sumate a «${data.group.name}» en La Granja`, url })
-      } catch (e) {
-        // Cerró el menú sin elegir: no hay nada que decir. Cualquier otra falla sigue con la copia.
-        if (e instanceof DOMException && e.name === 'AbortError') return
-      }
-    }
-    await copy()
-  }
-
+  const { url } = useInvite()
   return (
     <section aria-label="Compartir" className="space-y-2">
-      <Button className="w-full" onClick={share}>
-        <Share2 /> Compartir grupo
-      </Button>
+      <h3 className="text-sm font-semibold">Invitar al grupo</h3>
+      <ShareButtons />
       <p className="text-[13px] text-muted-foreground">Quien tenga el enlace puede ver y editar todo el grupo, sin crear cuenta.</p>
-      <div className="flex items-center gap-1 rounded-lg bg-secondary py-1 pl-3 pr-1 text-sm text-secondary-foreground">
-        <p className="min-w-0 flex-1 select-all break-all">{url}</p>
-        <button type="button" aria-label="Copiar enlace" title="Copiar enlace" onClick={copy} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent hover:text-accent-foreground">
-          {copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
-        </button>
-      </div>
-      <p aria-live="polite" className="text-sm font-medium">
-        {note}
-      </p>
+      <p className="select-all rounded-lg bg-secondary px-3 py-2 text-[13px] break-all text-secondary-foreground">{url}</p>
+    </section>
+  )
+}
+
+/**
+ * Quién administra el grupo (spec 007, puntos 17 y 19). Ofrece «Ser administrador» si no hay nadie y «Pasar la
+ * administración» a quien ya lo es.
+ */
+function Administrator() {
+  const { store, token, meId, active, admin, isAdmin } = useGroup()
+  const [dialog, setDialog] = useState<'claim' | 'pass' | null>(null)
+  const [next, setNext] = useState<Participant | null>(null)
+  const close = () => {
+    setDialog(null)
+    setNext(null)
+  }
+  const give = async (id: string) => {
+    await store.setAdmin(token, id)
+    close()
+  }
+  const others = active.filter((p) => p.id !== meId)
+
+  return (
+    <section aria-label="Administrador" className="space-y-2">
+      <h3 className="text-sm font-semibold">Administrador</h3>
+      {admin === null ? (
+        <>
+          <p>Este grupo no tiene administrador.</p>
+          <Button variant="outline" className="w-full" onClick={() => setDialog('claim')}>
+            Ser administrador
+          </Button>
+        </>
+      ) : isAdmin ? (
+        <>
+          <p>Administrás este grupo: invitás y manejás la gente.</p>
+          {others.length > 0 ? (
+            <Button variant="outline" className="w-full" onClick={() => setDialog('pass')}>
+              Pasar la administración
+            </Button>
+          ) : null}
+        </>
+      ) : (
+        <p>
+          Administra el grupo <strong>{admin.name}</strong>.
+        </p>
+      )}
+
+      {dialog === 'claim' ? (
+        <FormDrawer
+          open
+          onClose={close}
+          title="¿Ser administrador?"
+          footer={
+            <>
+              <Button variant="outline" className="flex-1" onClick={close}>
+                Cancelar
+              </Button>
+              <Button className="flex-1" onClick={() => give(meId)}>
+                Ser administrador
+              </Button>
+            </>
+          }
+        >
+          <p className="text-muted-foreground">Desde ahí solo vos invitás, cambiás el nombre del grupo y sumás, renombrás o desactivás gente. Cargar, editar y borrar sigue siendo de todos.</p>
+        </FormDrawer>
+      ) : null}
+      {dialog === 'pass' ? (
+        <FormDrawer
+          open
+          onClose={close}
+          title="Pasar la administración"
+          footer={
+            next ? (
+              <>
+                <Button variant="outline" className="flex-1" onClick={close}>
+                  Cancelar
+                </Button>
+                <Button className="flex-1" onClick={() => give(next.id)}>
+                  Pasar
+                </Button>
+              </>
+            ) : undefined
+          }
+        >
+          {next ? (
+            <p className="text-muted-foreground">
+              ¿Pasarle la administración a <strong>{next.name}</strong>? Vas a dejar de poder invitar y manejar el grupo.
+            </p>
+          ) : (
+            <ul className="space-y-2 pb-2">
+              {others.map((p) => (
+                <li key={p.id}>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => setNext(p)}>
+                    {p.name}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </FormDrawer>
+      ) : null}
     </section>
   )
 }
@@ -244,7 +313,7 @@ function ExportMovements() {
   }
   return (
     <section aria-label="Exportar" className="space-y-2">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Exportar</h3>
+      <h3 className="text-sm font-semibold">Exportar</h3>
       <Button variant="secondary" className="w-full" onClick={download}>
         <Download /> Exportar movimientos
       </Button>
@@ -258,12 +327,13 @@ function ExportMovements() {
  * navegador deja abrirlo desde la página. Los nombres de los botones son los de la guía de Apple (docs/publicacion.md).
  */
 function InstallApp() {
+  const { canManage } = useGroup()
   const install = useInstallOffer()
   const mode = installMode({ installed: useInstalled(), offered: install !== null, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints })
   if (mode === 'ninguna') return null
   return (
     <section aria-label="Instalar la app" className="space-y-2">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Instalar la app</h3>
+      <h3 className="text-sm font-semibold">Instalar la app</h3>
       {install ? (
         <>
           <Button variant="secondary" className="w-full" onClick={install}>
@@ -279,7 +349,7 @@ function InstallApp() {
         <>
           <p>Queda con su ícono, como cualquier app, y abre sin señal. Se agrega a mano:</p>
           <ol className="list-decimal space-y-1.5 pl-5">
-            <li>Copiá el enlace del grupo, arriba en esta pantalla. Lo vas a pegar al final.</li>
+            {canManage ? <li>Copiá el enlace del grupo, arriba en esta pantalla. Lo vas a pegar al final.</li> : <li>Tené a mano el enlace que te mandaron por WhatsApp. Lo vas a pegar al final.</li>}
             {mode === 'safari' ? (
               <li>
                 Tocá <strong>Compartir</strong>, el cuadrado con la flecha. Si no lo ves, está adentro del botón de los tres puntos.
@@ -296,7 +366,7 @@ function InstallApp() {
               Dejá prendido <strong>Abrir como app web</strong>, si aparece, y tocá <strong>Agregar</strong>.
             </li>
             <li>
-              Abrí La Granja desde el ícono y pegá el enlace en <strong>Abrir con un enlace</strong>.
+              Abrí La Granja desde el ícono y pegá el enlace en <strong>Entrá a tu grupo</strong>.
             </li>
           </ol>
           <p className="text-[13px] text-muted-foreground">La app instalada no ve lo que hiciste en el navegador: la primera vez te pregunta de nuevo quién sos.</p>
@@ -307,7 +377,7 @@ function InstallApp() {
 }
 
 function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; onError: (m: string | null) => void }) {
-  const { data, store, token } = useGroup()
+  const { data, store, token, admin, canManage } = useGroup()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(p.name)
 
@@ -321,9 +391,9 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
   }
 
   return (
-    <li aria-label={p.name} className="surface p-3">
+    <li aria-label={p.name} className="pl-3.5 pr-1">
       {editing ? (
-        <div className="space-y-2">
+        <div className="space-y-2 py-3 pr-2.5">
           <Input aria-label={`Nuevo nombre de ${p.name}`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>
@@ -335,26 +405,23 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2">
-          <p className={p.active ? 'font-medium' : 'font-medium text-muted-foreground'}>
+        <div className="flex min-h-11 items-center justify-between gap-1">
+          <p className={cn('min-w-0 py-1 text-[15px] leading-tight font-medium wrap-anywhere', !p.active && 'text-muted-foreground')}>
             {p.name}
             {isMe ? ' (vos)' : ''}
             {p.active ? '' : ' · desactivado'}
+            {admin?.id === p.id ? <span className="font-normal whitespace-nowrap text-muted-foreground"> · administra</span> : null}
           </p>
-          <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)} aria-label={`Renombrar a ${p.name}`}>
-              <Pencil /> Renombrar
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isMe && p.active}
-              onClick={() => store.updateParticipant(token, p.id, { active: !p.active })}
-              aria-label={`${p.active ? 'Desactivar' : 'Reactivar'} a ${p.name}`}
-            >
-              <Power /> {p.active ? 'Desactivar' : 'Reactivar'}
-            </Button>
-          </div>
+          {canManage ? (
+            <div className="flex shrink-0">
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2" onClick={() => setEditing(true)} aria-label={`Renombrar a ${p.name}`}>
+                <Pencil /> Renombrar
+              </Button>
+              <Button variant="ghost" size="sm" className="gap-1.5 px-2" disabled={isMe && p.active} onClick={() => store.updateParticipant(token, p.id, { active: !p.active })} aria-label={`${p.active ? 'Desactivar' : 'Reactivar'} a ${p.name}`}>
+                <Power /> {p.active ? 'Desactivar' : 'Reactivar'}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </li>

@@ -22,6 +22,24 @@ export function purchasesFeed(purchases: Purchase[], entries: GeneralExpense[]):
   return all.sort(byRecent)
 }
 
+/** Las últimas compras del tablero (spec 007, punto 10): compras y gastos, sin transferencias ni ingresos. */
+export function latestSpending(purchases: Purchase[], entries: GeneralExpense[], count = 3): FeedEntry[] {
+  return purchasesFeed(
+    purchases,
+    entries.filter((e) => e.type === 'expense'),
+  ).slice(0, count)
+}
+
+/** El primer menú de hoy en adelante (spec 007, punto 11). `today` como `YYYY-MM-DD`. */
+export function nextMenu(menus: Menu[], today: string): Menu | null {
+  return sortMenus(menus).find((m) => m.date >= today) ?? null
+}
+
+/** Hay algo cargado y fuera de la papelera: si no, Balances invita a cargar la primera compra. */
+export function hasMovements(data: { purchases: Purchase[]; menus: Menu[]; generalExpenses: GeneralExpense[] }): boolean {
+  return [...data.purchases, ...data.menus, ...data.generalExpenses].some((x) => !x.deletedAt)
+}
+
 /** Lo borrado de compras, gastos, transferencias e ingresos, lo más reciente arriba. */
 export function trashFeed(purchases: Purchase[], entries: GeneralExpense[]): FeedEntry[] {
   const all: FeedEntry[] = [

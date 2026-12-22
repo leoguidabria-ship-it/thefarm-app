@@ -13,6 +13,7 @@ export interface Group {
   currency: string; // ej. "ARS"
   centlessMode: boolean; // true por defecto para ARS
   createdAt: number;
+  adminId?: string; // participantId de quien invita y maneja el grupo; un grupo de antes no lo tiene (spec 007, D8)
 }
 
 export interface Participant {

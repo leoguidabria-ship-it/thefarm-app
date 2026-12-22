@@ -1,0 +1,487 @@
+// Flujos T de la spec 007: el tablero, la letra y las listas, el administrador y la invitación, y un solo grupo. Cada
+// prueba usa equipos nuevos. El de sin señal (T19) está en instalar.spec.ts, que es donde la app se guarda.
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { crearGrupo, enBalances, llenarCrear, olvidarGrupo } from './crear'
+
+const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-lagranja/databases/(default)/documents'
+const SIETE = ['Ana', 'Beto', 'Caro', 'Dani', 'Emi', 'Fede', 'Gabi']
+const COMPU = { viewport: { width: 1280, height: 800 } }
+
+const abiertos: { close: () => Promise<void> }[] = []
+test.afterEach(async () => {
+  for (const c of abiertos.splice(0)) await c.close()
+})
+async function equipo(browser: Browser, options: BrowserContextOptions = {}): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, ...options })
+  abiertos.push(ctx)
+  return ctx.newPage()
+}
+
+const token = (url: string) => url.split('/g/')[1].split('/')[0]
+const seccion = (p: Page, name: string) => p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name })
+const region = (p: Page, name: string) => p.getByRole('region', { name, exact: true })
+const guardar = (p: Page) => p.getByRole('button', { name: 'Guardar', exact: true }).click()
+/** Un día contado desde hoy, como lo escribe el campo de fecha. */
+const dia = (desdeHoy: number) => {
+  const d = new Date(Date.now() + desdeHoy * 24 * 3600 * 1000)
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
+
+async function cargar(p: Page, tipo: 'Gasto' | 'Compra de despensa') {
+  await seccion(p, 'Compras').click()
+  await p.getByRole('button', { name: 'Cargar' }).click()
+  await p.getByRole('button', { name: tipo, exact: true }).click()
+}
+
+async function gasto(p: Page, titulo: string, monto: string, paga: string, fecha: string) {
+  await cargar(p, 'Gasto')
+  await p.getByLabel('Título', { exact: true }).fill(titulo)
+  await p.getByLabel('Monto').fill(monto)
+  await p.getByLabel('Quién pagó').selectOption({ label: paga })
+  await p.getByLabel('Fecha').fill(fecha)
+  await guardar(p)
+  await expect(p.getByRole('button', { name: new RegExp(titulo) })).toBeVisible()
+}
+
+/** Un ticket de un ítem (2 unidades): lo que no vaya a un menú queda en «Sin asignar». */
+async function compra(p: Page, lugar: string, producto = 'Hielo') {
+  await cargar(p, 'Compra de despensa')
+  await p.getByLabel('¿Dónde compraste?').fill(lugar)
+  await p.getByRole('button', { name: 'Sumar ítem' }).click()
+  const panel = p.getByRole('dialog', { name: 'Sumar ítem' })
+  await panel.getByLabel('Producto').fill(producto)
+  await panel.getByRole('button', { name: 'Súper', exact: true }).click()
+  await panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'u', exact: true }).click()
+  await panel.getByLabel('Cantidad', { exact: true }).fill('2')
+  await panel.getByRole('button', { name: 'Por unidad', exact: true }).click()
+  await panel.getByLabel('Precio por unidad').fill('1500')
+  await panel.getByRole('button', { name: 'Listo', exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  await guardar(p)
+  await expect(p.getByRole('button', { name: new RegExp(lugar) })).toBeVisible()
+}
+
+/** Un menú de todos, que se lleva esas unidades de un producto ya comprado. */
+async function menu(p: Page, titulo: string, fecha: string, producto = 'Hielo', unidades = '2') {
+  await seccion(p, 'Menús').click()
+  await p.getByRole('button', { name: 'Armar un menú' }).click()
+  await p.getByLabel('Fecha').fill(fecha)
+  await p.getByRole('group', { name: 'Tipo de comida' }).getByRole('button', { name: 'Cena' }).click()
+  await p.getByLabel('Título (opcional)').fill(titulo)
+  await p.getByRole('group', { name: 'Comensales' }).getByRole('button', { name: 'Todos' }).click()
+  await p.getByRole('button', { name: 'Agregar ítem' }).click()
+  await p.getByRole('group', { name: 'Elegir ítem' }).getByRole('button', { name: new RegExp(producto) }).click()
+  await p.getByRole('group', { name: producto }).getByLabel('Cantidad usada').fill(unidades)
+  await guardar(p)
+  await expect(p.locator(`[data-date="${fecha}"]`)).toContainText(titulo)
+}
+
+async function borrar(p: Page, donde: 'Compras' | 'Menús', nombre: RegExp) {
+  await seccion(p, donde).click()
+  await p.getByRole('button', { name: nombre }).click()
+  await p.getByRole('button', { name: 'Borrar' }).click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+}
+
+async function balances(p: Page) {
+  await seccion(p, 'Balances').click()
+  await enBalances(p)
+}
+
+/** Siete personas y seis deudas: paga Ana por todos, y por eso las otras seis le deben. */
+async function sieteConSeisDeudas(p: Page): Promise<string> {
+  const url = await crearGrupo(p, 'Finde de siete', SIETE)
+  await compra(p, 'Almacén')
+  await gasto(p, 'Alquiler', '70000', 'Ana (vos)', dia(-2))
+  await gasto(p, 'Nafta', '7000', 'Beto', dia(-1))
+  await gasto(p, 'Leña', '1400', 'Caro', dia(0))
+  await menu(p, 'Asado', dia(1))
+  await balances(p)
+  await expect(region(p, 'Deudas').getByRole('button', { name: /Marcar como pagado/ }).first()).toBeVisible()
+  return url
+}
+
+/** Le saca el administrador a un grupo, como los que ya existían. */
+async function sinAdministrador(url: string) {
+  const res = await fetch(`${DOCS}/groups/${token(url)}?updateMask.fieldPaths=adminId`, { method: 'PATCH', headers: { authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {} }) })
+  expect(res.ok).toBe(true)
+}
+const adminEnElServidor = async (url: string): Promise<string | undefined> => {
+  const res = await fetch(`${DOCS}/groups/${token(url)}`, { headers: { authorization: 'Bearer owner' } })
+  return ((await res.json()) as { fields: { adminId?: { stringValue: string } } }).fields.adminId?.stringValue
+}
+
+/** El enlace de WhatsApp lleva un solo parámetro, el mensaje de la spec, con un solo enlace: el del grupo. */
+async function invitacionCorrecta(href: string | null, grupo: string, url: string) {
+  const u = new URL(href ?? '')
+  expect(u.origin + u.pathname).toBe('https://wa.me/')
+  expect([...u.searchParams.keys()]).toEqual(['text'])
+  const texto = u.searchParams.get('text') ?? ''
+  expect(texto).toBe(`Te sumo a «${grupo}» en La Granja 🌞\nAcá cargamos las compras y vemos quién le paga a quién. Tocá el enlace y elegí tu nombre:\n${url}`)
+  expect(texto.match(/https?:\/\/\S+/g)).toEqual([url])
+}
+
+test('T11 la letra de títulos, texto y botones es Figtree, sin estirar y sin pedirla afuera', async ({ browser }) => {
+  const p = await equipo(browser)
+  const pedidos: string[] = []
+  p.on('request', (r) => pedidos.push(r.url()))
+  await crearGrupo(p, 'Finde con letra', ['Ana', 'Beto'])
+  await gasto(p, 'Nafta', '9000', 'Ana (vos)', dia(0))
+  await balances(p)
+  const letras = () =>
+    p.evaluate(() =>
+      Array.from(document.querySelectorAll('h1, h2, h3, p, button, a, strong, input, label'))
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => {
+          const s = getComputedStyle(el)
+          return `${s.fontFamily.split(',')[0].replaceAll('"', '')} ${s.fontStretch}`
+        }),
+    )
+  for (const ruta of ['', '/ajustes', '/invitar']) {
+    if (ruta) await p.goto(`${p.url().replace(/\/(ajustes|invitar)$/, '')}${ruta}`)
+    await expect(p.getByRole('heading').first()).toBeVisible()
+    const vistas = await letras()
+    expect(vistas.length).toBeGreaterThan(5)
+    expect([...new Set(vistas)]).toEqual(['Figtree Variable 100%'])
+  }
+  expect(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Figtree Variable"')))).toBe(true)
+  // Todo sale de la app o del emulador.
+  expect(pedidos.filter((u) => !/^(data:|blob:|https?:\/\/(localhost|127\.0\.0\.1)[:/])/.test(u))).toEqual([])
+})
+
+test('T12 con 7 personas las listas son compactas y ninguna tarjeta tiene sombra', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  const url = await sieteConSeisDeudas(p)
+  const altos = async (filas: ReturnType<Page['locator']>) => (await filas.all()).length && Promise.all((await filas.all()).map(async (f) => Math.round((await f.boundingBox())!.height * 10) / 10))
+  const sombras = () => p.evaluate(() => Array.from(document.querySelectorAll('body *')).filter((el) => getComputedStyle(el).boxShadow !== 'none').map((el) => el.outerHTML.slice(0, 80)))
+  const entre = (vistos: unknown, cuantos: number, hasta: number) => {
+    const lista = vistos as number[]
+    expect(lista).toHaveLength(cuantos)
+    for (const alto of lista) {
+      expect(alto).toBeGreaterThanOrEqual(44)
+      expect(alto).toBeLessThanOrEqual(hasta)
+    }
+  }
+  for (const [width, height] of [
+    [375, 812],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await p.goto(url)
+    await enBalances(p)
+    if (width === 375) await region(p, 'Deudas').getByRole('button', { name: 'Ver las 6' }).click()
+    entre(await altos(region(p, 'Saldos').locator('li')), 7, 48)
+    entre(await altos(region(p, 'Deudas').locator('li')), 6, 60)
+    entre(await altos(region(p, 'Últimas compras').locator('li')), 3, 60)
+    expect(await sombras()).toEqual([])
+    await p.goto(`${url}/ajustes`)
+    await expect(region(p, 'Participantes')).toBeVisible()
+    entre(await altos(region(p, 'Participantes').locator('li')), 7, 60)
+    expect(await sombras()).toEqual([])
+  }
+  // Lo que se toca de «Pagado» mide 44 px, aunque el botón se vea chico.
+  await p.setViewportSize({ width: 375, height: 812 })
+  await p.goto(url)
+  const pagado = region(p, 'Deudas').getByRole('button', { name: /^Marcar como pagado/ }).first()
+  await expect(pagado).toContainText('Pagado')
+  const caja = (await pagado.boundingBox())!
+  expect(Math.min(caja.width, caja.height)).toBeGreaterThanOrEqual(44)
+})
+
+test('T13 Balances es la primera sección en las dos barras y la que abre el enlace; a 360 entran las cinco', async ({ browser }) => {
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde del orden', ['Ana', 'Beto'])
+  const orden = ['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes']
+  await p.setViewportSize({ width: 360, height: 640 })
+  await p.goto(url)
+  await enBalances(p)
+  await expect(p.getByTestId('bottom-nav').getByRole('link')).toHaveText(orden)
+  await expect(p.getByTestId('bottom-nav').getByRole('link', { name: 'Balances' })).toHaveAttribute('aria-current', 'page')
+  for (const link of await p.getByTestId('bottom-nav').getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 })
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+
+  await p.setViewportSize(COMPU.viewport)
+  await expect(p.getByTestId('sidebar').getByRole('navigation').getByRole('link')).toHaveText(orden)
+  await expect(p.getByTestId('sidebar').getByRole('link', { name: 'Balances' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('T14 a 1280 × 800, con 7 personas y 6 deudas, el tablero entra sin desplazar', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser, COMPU)
+  await sieteConSeisDeudas(p)
+  const entero = async () => {
+    expect(await p.evaluate(() => window.scrollY)).toBe(0)
+    for (const nombre of ['Quién paga ahora', 'Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú']) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
+    await expect(region(p, 'Deudas').getByRole('listitem')).toHaveCount(6)
+  }
+  await entero()
+  // Con «Sin asignar», que va abajo, sigue entrando.
+  await compra(p, 'Coto', 'Carbón')
+  await balances(p)
+  await expect(region(p, 'Sin asignar')).toBeAttached()
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await entero()
+})
+
+test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, sin la Papelera; en el celular, 3 deudas y «Ver las 6»', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  await sieteConSeisDeudas(p)
+  await compra(p, 'Verdulería', 'Tomate')
+  await menu(p, 'Ya pasó', dia(-1), 'Tomate', '1')
+  await menu(p, 'Tirado', dia(0), 'Tomate', '1')
+  await borrar(p, 'Menús', /Tirado/)
+  await gasto(p, 'Fiambre', '700', 'Ana (vos)', dia(0))
+  await gasto(p, 'Borrado', '700', 'Ana (vos)', dia(0))
+  await borrar(p, 'Compras', /Borrado/)
+  await balances(p)
+
+  const importes = await region(p, 'Saldos').locator('li strong').allInnerTexts()
+  const numeros = importes.map((t) => BigInt(t.replace(/[−–]/g, '-').replace(/[^\d-]/g, '') || '0'))
+  expect(numeros).toHaveLength(7)
+  expect(numeros).toEqual([...numeros].sort((a, b) => (a === b ? 0 : a > b ? -1 : 1)))
+  await expect(region(p, 'Saldos').locator('li').first()).toContainText('Ana')
+
+  const ultimas = region(p, 'Últimas compras').getByRole('listitem')
+  await expect(ultimas).toHaveCount(3)
+  await expect(ultimas).toContainText(['Fiambre', 'Verdulería', 'Leña'])
+  await expect(ultimas.nth(2)).toContainText(`Caro · ${dia(0).slice(8)}/${dia(0).slice(5, 7)}`)
+  await expect(region(p, 'Próximo menú')).toContainText('Cena · Asado')
+  await expect(region(p, 'Próximo menú')).toContainText('comen 7')
+  await expect(p.getByText(/Borrado|Tirado|Ya pasó/)).toHaveCount(0)
+
+  const deudas = region(p, 'Deudas')
+  await expect(deudas.getByRole('listitem')).toHaveCount(3)
+  await deudas.getByRole('button', { name: 'Ver las 6' }).click()
+  await expect(deudas.getByRole('listitem')).toHaveCount(6)
+  await deudas.getByRole('button', { name: 'Ver menos' }).click()
+  await expect(deudas.getByRole('listitem')).toHaveCount(3)
+
+  await ultimas.first().getByRole('link').click()
+  await expect(p.getByRole('heading', { name: 'Compras', exact: true })).toBeVisible()
+  await balances(p)
+  await region(p, 'Próximo menú').getByRole('link').click()
+  await expect(p.getByRole('heading', { name: 'Menús', exact: true })).toBeVisible()
+  await balances(p)
+  // «Cargar» abre la misma elección que en Compras.
+  await p.getByRole('button', { name: 'Cargar', exact: true }).click()
+  await expect(p.getByRole('dialog', { name: '¿Qué querés cargar?' }).getByRole('button')).toContainText(['Compra de despensa', 'Gasto', 'Transferencia', 'Ingreso'])
+})
+
+test('T16 quien crea queda administrador y lo invita por WhatsApp con un solo enlace', async ({ browser }) => {
+  const p = await equipo(browser)
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await llenarCrear(p, 'Finde & asado', ['Ana', 'Beto'])
+  const url = p.url().replace(/\/invitar$/, '')
+  await expect(p.getByRole('heading', { name: '¿Quién sos?' })).toHaveCount(0)
+  const boton = p.getByRole('link', { name: 'Compartir por WhatsApp' })
+  await expect(boton).toHaveAttribute('target', '_blank')
+  await invitacionCorrecta(await boton.getAttribute('href'), 'Finde & asado', url)
+  await p.getByRole('button', { name: 'Copiar el enlace' }).click()
+  await expect(p.getByRole('status').or(p.getByText('Enlace copiado')).first()).toContainText('Enlace copiado')
+  expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(url)
+
+  // El mismo mensaje arriba en el celular, en Ajustes y en la barra lateral.
+  await p.getByRole('link', { name: 'Ir a Balances' }).click()
+  await enBalances(p)
+  await invitacionCorrecta(await p.locator('header').getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href'), 'Finde & asado', url)
+  // Un grupo recién creado invita a cargar la primera compra, sin tarjetas vacías.
+  await expect(region(p, 'Saldos')).toHaveCount(0)
+  await p.getByRole('button', { name: 'Cargar la primera compra' }).click()
+  await expect(p.getByRole('dialog', { name: '¿Qué querés cargar?' })).toBeVisible()
+  await p.goto(`${url}/ajustes`)
+  await invitacionCorrecta(await region(p, 'Compartir').getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href'), 'Finde & asado', url)
+  await p.setViewportSize(COMPU.viewport)
+  await invitacionCorrecta(await p.getByTestId('sidebar').getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href'), 'Finde & asado', url)
+})
+
+test('T17 quien no administra no invita ni maneja el grupo, y sí carga, edita y borra una compra', async ({ browser }) => {
+  const ana = await equipo(browser)
+  const url = await crearGrupo(ana, 'Finde de dos', ['Ana', 'Beto'])
+  const beto = await equipo(browser)
+  await beto.goto(url)
+  await expect(beto.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
+  await expect(beto.getByText('¿No estás en la lista? Pedile a Ana que te sume')).toBeVisible()
+  await expect(beto.getByRole('textbox')).toHaveCount(0)
+  await expect(beto.getByRole('button', { name: 'Sumarme' })).toHaveCount(0)
+  await beto.getByRole('button', { name: 'Beto' }).click()
+  await enBalances(beto)
+
+  const sinInvitar = () => expect(beto.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveCount(0)
+  await sinInvitar()
+  await beto.goto(`${url}/invitar`)
+  await expect(beto).toHaveURL(url)
+  await beto.setViewportSize(COMPU.viewport)
+  await enBalances(beto)
+  await sinInvitar()
+  await beto.setViewportSize({ width: 375, height: 812 })
+
+  await seccion(beto, 'Ajustes').click()
+  await expect(region(beto, 'Participantes').getByRole('listitem')).toContainText(['Ana · administra', 'Beto (vos)'])
+  await expect(region(beto, 'Administrador')).toContainText('Administra el grupo Ana')
+  await sinInvitar()
+  await expect(region(beto, 'Compartir')).toHaveCount(0)
+  await expect(region(beto, 'Grupo')).toHaveCount(0)
+  for (const nombre of [/Copiar el enlace/, /Guardar nombre/, /Sumar participante/, /Renombrar/, /Desactivar/, /Reactivar/, /administraci/i, /Ser administrador/]) {
+    await expect(beto.getByRole('button', { name: nombre })).toHaveCount(0)
+  }
+  await expect(beto.getByLabel('Nombre del grupo')).toHaveCount(0)
+  await expect(beto.getByLabel('Sumar un participante')).toHaveCount(0)
+
+  await compra(beto, 'Coto')
+  await beto.getByRole('button', { name: /Coto/ }).click()
+  await beto.getByLabel('¿Dónde compraste?').fill('Coto del centro')
+  await guardar(beto)
+  await expect(beto.getByRole('button', { name: /Coto del centro/ })).toBeVisible()
+  await borrar(beto, 'Compras', /Coto del centro/)
+  await expect(beto.getByRole('button', { name: /Coto del centro/ })).toHaveCount(0)
+})
+
+test('T18 un grupo sin administrador funciona como antes, se puede tomar y pasar la administración', async ({ browser }) => {
+  const ana = await equipo(browser)
+  const url = await crearGrupo(ana, 'Finde de antes', ['Ana', 'Beto'])
+  await sinAdministrador(url)
+  const beto = await equipo(browser)
+  await beto.goto(url)
+  await expect(beto.getByLabel('¿No estás en la lista? Sumate con tu nombre')).toBeVisible()
+  await beto.getByRole('button', { name: 'Beto' }).click()
+  await enBalances(beto)
+
+  await seccion(ana, 'Ajustes').click()
+  await expect(region(ana, 'Administrador')).toContainText('Este grupo no tiene administrador')
+  for (const equipoDe of [ana, beto]) {
+    await seccion(equipoDe, 'Ajustes').click()
+    await expect(region(equipoDe, 'Compartir')).toBeVisible()
+    await expect(equipoDe.getByLabel('Nombre del grupo')).toBeVisible()
+    await expect(equipoDe.getByRole('button', { name: 'Sumar participante' })).toBeVisible()
+    await expect(equipoDe.getByRole('button', { name: 'Renombrar a Ana' })).toBeVisible()
+  }
+
+  // Pide confirmar: cancelar no cambia nada.
+  await ana.getByRole('button', { name: 'Ser administrador' }).click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click()
+  expect(await adminEnElServidor(url)).toBeUndefined()
+  await ana.getByRole('button', { name: 'Ser administrador' }).click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Ser administrador' }).click()
+  await expect(region(ana, 'Administrador')).toContainText('Administrás este grupo')
+  await expect(region(beto, 'Administrador')).toContainText('Administra el grupo Ana')
+  await expect(region(beto, 'Compartir')).toHaveCount(0)
+  await expect.poll(() => adminEnElServidor(url)).toBeDefined()
+  const deAna = await adminEnElServidor(url)
+
+  await ana.getByRole('button', { name: 'Pasar la administración' }).click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Beto' }).click()
+  await ana.getByRole('dialog').getByRole('button', { name: 'Pasar', exact: true }).click()
+  await expect(region(ana, 'Administrador')).toContainText('Administra el grupo Beto')
+  await expect(region(ana, 'Compartir')).toHaveCount(0)
+  await expect(region(beto, 'Administrador')).toContainText('Administrás este grupo')
+  await expect(region(beto, 'Compartir')).toBeVisible()
+  await expect.poll(() => adminEnElServidor(url)).not.toBe(deAna)
+  // Las dos líneas llegaron a Actividad: las reglas las aceptaron.
+  await seccion(beto, 'Actividad').click()
+  await expect(beto.getByText('Ana tomó la administración del grupo')).toBeVisible()
+  await expect(beto.getByText('Ana le pasó la administración del grupo a Beto')).toBeVisible()
+  await expect(beto.getByText(/no se pudo guardar/i)).toHaveCount(0)
+})
+
+test('T20 en un equipo hay un solo grupo: se abre solo, el último gana, y si no existe se puede volver a entrar', async ({ browser }) => {
+  const p = await equipo(browser)
+  const soloEntrar = async () => {
+    await expect(p.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
+    await expect(p.getByLabel('Enlace del grupo')).toBeVisible()
+    await expect(p.getByRole('button', { name: /Crear/ })).toHaveCount(0)
+    await expect(p.locator('a[href="/crear"]')).toHaveCount(0)
+  }
+  const sinInicio = async () => {
+    await expect(p.getByText(/Recientes|Crear un grupo/)).toHaveCount(0)
+    await expect(p.locator('a[href="/"], a[href="/crear"]')).toHaveCount(0)
+  }
+  await p.goto('/')
+  await soloEntrar()
+
+  const primero = await crearGrupo(p, 'El primero', ['Ana', 'Beto'])
+  await p.goto('/')
+  await expect(p).toHaveURL(primero)
+  await enBalances(p)
+  await sinInicio()
+  await p.setViewportSize(COMPU.viewport)
+  await sinInicio()
+  await p.setViewportSize({ width: 375, height: 812 })
+
+  const segundo = await crearGrupo(p, 'El segundo', ['Caro', 'Dani'])
+  await p.goto('/')
+  await expect(p).toHaveURL(segundo)
+  await p.goto(primero)
+  await enBalances(p)
+  await p.goto('/')
+  await expect(p).toHaveURL(primero)
+
+  // El último grupo del equipo ya no existe.
+  const falso = 'NoExisteNoExisteNo0000'
+  await p.evaluate((t) => {
+    const lista = JSON.parse(localStorage.getItem('lagranja/recent') ?? '[]') as unknown[]
+    localStorage.setItem('lagranja/recent', JSON.stringify([{ token: t, name: 'Fantasma' }, ...lista]))
+  }, falso)
+  await p.goto('/')
+  await expect(p.getByText('El grupo que tenías en este equipo ya no existe')).toBeVisible()
+  await soloEntrar()
+  await expect(p).toHaveURL(/\/$/)
+  expect(await p.evaluate(() => localStorage.getItem('lagranja/recent'))).not.toContain(falso)
+
+  // Un enlace cortado, que este equipo no tenía, sigue diciendo que no existe.
+  await olvidarGrupo(p)
+  await p.goto(`/g/${falso}`)
+  await expect(p.getByRole('heading', { name: 'Este grupo no existe' })).toBeVisible()
+  await p.getByRole('link', { name: 'Ir al inicio' }).click()
+  await soloEntrar()
+})
+
+for (const esquema of ['light', 'dark'] as const) {
+  for (const [width, height] of [
+    [375, 812],
+    [1280, 800],
+  ]) {
+    test(`T21 accesibilidad · ${width} · ${esquema === 'light' ? 'claro' : 'oscuro'}`, async ({ browser }) => {
+      test.setTimeout(90_000)
+      const opciones = { viewport: { width, height }, colorScheme: esquema, reducedMotion: 'reduce' as const }
+      const p = await equipo(browser, opciones)
+      const problemas: string[] = []
+      const revisar = async (nombre: string, q: Page = p) => {
+        await q.evaluate(() => document.fonts.ready)
+        await q.waitForTimeout(300)
+        const r = await new AxeBuilder({ page: q }).analyze()
+        for (const v of r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')) problemas.push(`${nombre}: ${v.id} → ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`)
+      }
+      await p.goto('/')
+      await expect(p.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
+      await revisar('Entrá a tu grupo')
+      await p.goto('/crear')
+      await expect(p.getByRole('button', { name: 'Crear grupo' })).toBeVisible()
+      await revisar('/crear')
+      await llenarCrear(p, 'Finde accesible', ['Ana', 'Beto', 'Caro'])
+      const url = p.url().replace(/\/invitar$/, '')
+      await revisar('Invitación')
+      await p.getByRole('link', { name: 'Ir a Balances' }).click()
+      await enBalances(p)
+      await revisar('Balances sin nada')
+      await gasto(p, 'Nafta', '9000', 'Ana (vos)', dia(0))
+      await compra(p, 'Coto')
+      await menu(p, 'Asado', dia(1), 'Hielo', '1')
+      await balances(p)
+      await expect(p.getByTestId('who-pays')).toBeVisible()
+      await revisar('Balances')
+      await seccion(p, 'Ajustes').click()
+      await expect(region(p, 'Administrador')).toBeVisible()
+      await revisar('Ajustes del administrador')
+      const otro = await equipo(browser, opciones)
+      await otro.goto(url)
+      await otro.getByRole('button', { name: 'Beto' }).click()
+      await seccion(otro, 'Ajustes').click()
+      await expect(region(otro, 'Administrador')).toContainText('Administra el grupo Ana')
+      await revisar('Ajustes de quien no administra', otro)
+      expect(problemas).toEqual([])
+    })
+  }
+}

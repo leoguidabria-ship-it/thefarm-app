@@ -1,6 +1,6 @@
-import { ChevronLeft, History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
+import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Outlet, useParams } from 'react-router'
+import { Link, NavLink, Outlet, useMatch, useNavigate, useParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
@@ -10,14 +10,15 @@ import { useGroupState, useStore } from '@/data/StoreContext'
 import type { GroupSnapshot, GroupStatus } from '@/data/GroupStore'
 import { cn } from '@/lib/utils'
 import { GroupContext, type GroupCtx } from './GroupContext'
+import { WhatsAppLink } from './Share'
 
+// El tablero va primero (spec 007, D3).
 const TABS = [
-  { to: 'menus', label: 'Menús', icon: UtensilsCrossed, end: false },
-  { to: 'compras', label: 'Compras', icon: ShoppingCart, end: false },
   { to: '.', label: 'Balances', icon: Scale, end: true },
-  { to: 'ajustes', label: 'Ajustes', icon: SettingsIcon, end: false },
-  // Quinta sección (spec 006, D2).
+  { to: 'compras', label: 'Compras', icon: ShoppingCart, end: false },
+  { to: 'menus', label: 'Menús', icon: UtensilsCrossed, end: false },
   { to: 'actividad', label: 'Actividad', icon: History, end: false },
+  { to: 'ajustes', label: 'Ajustes', icon: SettingsIcon, end: false },
 ] as const
 
 export function GroupLayout() {
@@ -32,6 +33,11 @@ export function GroupLayout() {
   }, [store, token, groupName])
 
   const meId = store.getMe(token)
+  const inviting = useMatch('/g/:token/invitar') !== null
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const adminId = data?.group.adminId
+  // Un `adminId` que ya no está activo (lo desactivó una versión de antes) es como no tener: si no, nadie podría manejarlo.
+  const admin = data?.participants.find((p) => p.id === adminId && p.active) ?? null
   const ctx = useMemo<GroupCtx | null>(() => {
     if (!data || !meId || !data.participants.some((p) => p.id === meId)) return null
     return {
@@ -43,23 +49,36 @@ export function GroupLayout() {
       meId,
       active: data.participants.filter((p) => p.active),
       nameOf: (id) => data.participants.find((p) => p.id === id)?.name ?? 'Alguien',
+      admin,
+      isAdmin: admin?.id === meId,
+      canManage: admin === null || admin.id === meId,
+      headerSlot,
     }
-  }, [data, pending, online, meId, store, token])
+  }, [data, pending, online, meId, store, token, admin, headerSlot])
 
-  if (!data) return <NotReady status={state.status} />
+  if (!data) return <NotReady token={token} status={state.status} />
   if (!ctx) {
     return (
       <>
         <ConnectionNotice online={online} rejected={rejected} />
-        <WhoAreYou token={token} data={data} />
+        <WhoAreYou token={token} data={data} adminName={admin?.name ?? null} />
       </>
+    )
+  }
+
+  if (inviting) {
+    return (
+      <GroupContext.Provider value={ctx}>
+        <ConnectionNotice online={online} rejected={rejected} />
+        <Outlet />
+      </GroupContext.Provider>
     )
   }
 
   return (
     <GroupContext.Provider value={ctx}>
       {/* Computadora (desde 1024 px): barra lateral fija con el grupo y las secciones (D2). */}
-      <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r-2 bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:flex">
+      <aside aria-label="Barra lateral" data-testid="sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:flex">
         <div className="px-5 pb-6 pt-6">
           <img src={logoOnDark} alt="La Granja, new year weekend" width={996} height={728} className="h-auto w-40" />
           {/* «Finde en la chacra» entra en un renglón (K10); uno más largo ocupa dos y se corta. */}
@@ -85,18 +104,15 @@ export function GroupLayout() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/" aria-label="Volver al inicio" className="mx-3 mb-5 mt-auto flex min-h-11 items-center gap-2 rounded-btn px-3 text-sm font-medium text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground">
-          <ChevronLeft className="size-4" /> Inicio
-        </Link>
+        {ctx.isAdmin ? <WhatsAppLink className="mx-3 mb-5 mt-auto" /> : null}
       </aside>
 
       <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none">
         <div className="sticky top-0 z-30">
-          <header className="flex items-center gap-1 border-b bg-background/95 px-2 backdrop-blur lg:hidden">
-            <Link to="/" aria-label="Volver al inicio" className="grid size-11 place-items-center rounded-lg hover:bg-accent">
-              <ChevronLeft />
-            </Link>
-            <h1 className="truncate text-lg font-semibold">{data.group.name}</h1>
+          <header className="flex min-h-14 items-center gap-2 bg-background/95 px-4 pt-1 backdrop-blur lg:hidden">
+            <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{data.group.name}</h1>
+            <div ref={setHeaderSlot} className="contents" />
+            {ctx.isAdmin ? <WhatsAppLink iconOnly /> : null}
           </header>
           <ConnectionNotice online={online} rejected={rejected} className="lg:px-10" />
         </div>
@@ -124,12 +140,21 @@ export function GroupLayout() {
 }
 
 const NOT_READY: Record<Exclude<GroupStatus, 'ready' | 'loading'>, { title: string; body: string }> = {
-  missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a alguien del grupo que te lo comparta de nuevo desde Ajustes.' },
+  missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a quien te invitó que te lo mande de nuevo.' },
   offline: { title: 'Falta conexión para abrir este grupo', body: 'Es la primera vez que lo abrís en este equipo y hay que traerlo de internet. Dejá esta pantalla abierta: entra solo cuando vuelva la señal.' },
 }
 
 /** Todavía no hay grupo para mostrar: se está abriendo, no existe o falta conexión. */
-function NotReady({ status }: { status: GroupStatus }) {
+function NotReady({ token, status }: { token: string; status: GroupStatus }) {
+  const store = useStore()
+  const navigate = useNavigate()
+  // El grupo de este equipo dejó de existir: se saca de los recientes y se pasa a «Entrá a tu grupo» (spec 007, punto 24).
+  useEffect(() => {
+    if (status !== 'missing' || !store.listRecent().some((r) => r.token === token)) return
+    store.forgetRecent(token)
+    navigate('/', { replace: true, state: { gone: true } })
+  }, [status, store, token, navigate])
+
   const text = status === 'missing' || status === 'offline' ? NOT_READY[status] : null
   return (
     <main aria-live="polite" className="mx-auto max-w-md space-y-4 px-4 py-10">
@@ -149,7 +174,7 @@ function NotReady({ status }: { status: GroupStatus }) {
 }
 
 /** La primera vez que se abre un grupo en este equipo (D10). */
-function WhoAreYou({ token, data }: { token: string; data: GroupSnapshot }) {
+function WhoAreYou({ token, data, adminName }: { token: string; data: GroupSnapshot; adminName: string | null }) {
   const store = useStore()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -178,15 +203,19 @@ function WhoAreYou({ token, data }: { token: string; data: GroupSnapshot }) {
           </li>
         ))}
       </ul>
-      <div className="space-y-2 border-t pt-4">
-        <Field label="¿No estás en la lista? Sumate con tu nombre">
-          <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        </Field>
-        <ErrorNote message={error} />
-        <Button variant="secondary" className="w-full" onClick={join}>
-          Sumarme
-        </Button>
-      </div>
+      {adminName ? (
+        <p className="border-t pt-4 text-muted-foreground">¿No estás en la lista? Pedile a {adminName} que te sume.</p>
+      ) : (
+        <div className="space-y-2 border-t pt-4">
+          <Field label="¿No estás en la lista? Sumate con tu nombre">
+            <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          </Field>
+          <ErrorNote message={error} />
+          <Button variant="secondary" className="w-full" onClick={join}>
+            Sumarme
+          </Button>
+        </div>
+      )}
     </main>
   )
 }

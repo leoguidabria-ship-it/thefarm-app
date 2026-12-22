@@ -11,6 +11,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { crearGrupo, enBalances } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -122,14 +123,7 @@ async function borrarYRestaurar(p: Page, abrir: () => Promise<void>, enPapelera:
 // ---- C63 -----------------------------------------------------------------------------------------
 
 test('N01 crear, editar, borrar y restaurar una compra deja cuatro líneas', async () => {
-  await ana.goto('/')
-  await ana.getByRole('button', { name: 'Crear un grupo' }).click()
-  await ana.getByLabel('Nombre del grupo').fill('Finde con registro')
-  await ana.getByLabel('Participante 1').fill('Ana')
-  await ana.getByLabel('Participante 2').fill('Beto')
-  await ana.getByRole('button', { name: 'Crear grupo' }).click()
-  await ana.getByRole('button', { name: 'Ana' }).click()
-  groupUrl = ana.url()
+  groupUrl = await crearGrupo(ana, 'Finde con registro', ['Ana', 'Beto'])
 
   await ir(ana, 'Actividad')
   await expect(ana.getByText('Todavía no hay actividad')).toBeVisible()
@@ -224,10 +218,13 @@ test('N05 sumar, renombrar y desactivar participantes, cambiar el nombre del gru
   await ana.getByLabel('Nombre del grupo').fill('Finde con registro largo')
   await ana.getByRole('button', { name: 'Guardar nombre' }).first().click()
 
+  // Sumarse solo vale en un grupo sin administrador (spec 007, punto 18): se le saca, como a un grupo de antes.
+  const res = await fetch(`${DOCS}/groups/${token()}?updateMask.fieldPaths=adminId`, { method: 'PATCH', headers: { authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {} }) })
+  expect(res.ok).toBe(true)
   await beto.goto(groupUrl)
   await beto.getByLabel('¿No estás en la lista? Sumate con tu nombre').fill('Dani')
   await beto.getByRole('button', { name: 'Sumarme' }).click()
-  await expect(beto.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(beto)
 
   await hayLinea(ana, 'Ana sumó a Caro al grupo')
   await hayLinea(ana, 'Ana le cambió el nombre a alguien del grupo: ahora es «Carolina»')
@@ -323,14 +320,7 @@ test('N09 el registro no se lee hasta abrir Actividad; trae 50 y «Ver más» tr
   })
   const delRegistro = () => lecturas.filter((b) => b.includes('activity_log') && b.includes('addTarget'))
 
-  await p.goto('/')
-  await p.getByRole('button', { name: 'Crear un grupo' }).click()
-  await p.getByLabel('Nombre del grupo').fill('Grupo con mucha actividad')
-  await p.getByLabel('Participante 1').fill('Ana')
-  await p.getByLabel('Participante 2').fill('Beto')
-  await p.getByRole('button', { name: 'Crear grupo' }).click()
-  await p.getByRole('button', { name: 'Ana' }).click()
-  const otro = p.url().split('/g/')[1]
+  const otro = (await crearGrupo(p, 'Grupo con mucha actividad', ['Ana', 'Beto'])).split('/g/')[1]
   await cargarMovimiento(p, 'Gasto', 'Nafta', '9000')
   for (const s of ['Menús', 'Balances', 'Ajustes', 'Compras'] as const) await ir(p, s)
   await p.waitForTimeout(1000)
@@ -382,7 +372,7 @@ test('N10 a 360 px la barra de abajo muestra las cinco secciones enteras; la bar
   await ana.goto(groupUrl)
   const barra = ana.getByTestId('bottom-nav')
   const links = barra.getByRole('link')
-  await expect(links).toHaveText(['Menús', 'Compras', 'Balances', 'Ajustes', 'Actividad'])
+  await expect(links).toHaveText(['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes'])
   const primera = await links.first().boundingBox()
   for (const link of await links.all()) {
     const caja = await link.boundingBox()

@@ -1,8 +1,9 @@
 // C23 de la spec 003: sin violaciones `serious` ni `critical` de axe (incluye `color-contrast`) en
-// Inicio, Compras, ticket abierto, Menús, Balances y Ajustes, a 375 × 812 y 1280 × 800, en claro y
+// «Entrá a tu grupo» (lo que era Inicio), Compras, ticket abierto, Menús, Balances y Ajustes, a 375 × 812 y 1280 × 800, en claro y
 // en oscuro.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { enBalances, llenarCrear, olvidarGrupo } from './crear'
 import { seedGroup } from './seed'
 
 test.describe.configure({ mode: 'default' })
@@ -43,9 +44,11 @@ for (const [width, height] of TAMANOS) {
       await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' })
       const problemas: string[] = []
 
+      await page.goto(`${groupUrl}/compras`)
+      await olvidarGrupo(page)
       await page.goto('/')
-      await expect(page.getByRole('heading', { name: 'La Granja' })).toBeVisible()
-      problemas.push(...(await revisar('Inicio')))
+      await expect(page.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
+      problemas.push(...(await revisar('Entrá a tu grupo')))
 
       await page.goto(`${groupUrl}/compras`)
       await expect(page.getByRole('button', { name: /Coto del 30/ })).toBeVisible()
@@ -87,8 +90,7 @@ for (const [width, height] of TAMANOS) {
         problemas.push(...(await revisar(nombre)))
       }
 
-      await page.goto('/')
-      await boton('Crear un grupo').click()
+      await page.goto('/crear')
       await page.getByRole('button', { name: 'Crear grupo' }).click()
       await ver('Crear un grupo con error')
 
@@ -153,15 +155,12 @@ test('G07 accesibilidad de «¿Quién sos?» y de la papelera con cosas', async 
   await page.goto(`${groupUrl}/menus`)
   await page.getByRole('button', { name: /Cena · Asado/ }).click()
   await page.getByRole('button', { name: 'Borrar' }).click()
-  // «¿Quién sos?» sale al crear un grupo, antes de elegir.
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Crear un grupo' }).click()
-  await page.getByLabel('Nombre del grupo').fill('Otro finde')
-  await page.getByLabel('Participante 1').fill('Ana')
-  await page.getByLabel('Participante 2').fill('Beto')
-  await page.getByRole('button', { name: 'Crear grupo' }).click()
-  await expect(page.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
+  // «¿Quién sos?» sale en un equipo que no dijo quién es: al que creó el grupo se le saca lo elegido.
+  await llenarCrear(page, 'Otro finde', ['Ana', 'Beto'])
+  await page.getByRole('link', { name: 'Ir a Balances' }).click()
+  await enBalances(page)
   const otro = page.url()
+  await page.evaluate((t) => localStorage.removeItem(`lagranja/me/${t}`), otro.split('/g/')[1])
 
   for (const [width, height] of TAMANOS) {
     for (const esquema of ESQUEMAS) {

@@ -1,6 +1,7 @@
 // Flujos F01–F15 de la spec 002: un solo escenario, en orden, sobre el mismo navegador. Se verifica
 // mirando la pantalla, nunca el almacenamiento. Participantes: Ana, Beto, Caro.
 import { expect, test, type Page } from '@playwright/test'
+import { crearGrupo, enBalances, llenarCrear, olvidarGrupo } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -50,37 +51,34 @@ async function sumarItem(p: Page, it: ItemCarga) {
   await cargarItem(p, it)
 }
 
-test('F01 crear el grupo, elegir quién sos y que no vuelva a preguntar', async () => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Crear un grupo' }).click()
-  await page.getByLabel('Nombre del grupo').fill('Finde de prueba')
-  await page.getByLabel('Participante 1').fill('Ana')
-  await page.getByLabel('Participante 2').fill('Beto')
-  await page.getByRole('button', { name: 'Sumar otro participante' }).click()
-  await page.getByLabel('Participante 3').fill('Caro')
-  await page.getByRole('button', { name: 'Crear grupo' }).click()
-
+test('F01 crear el grupo, elegir quién sos y que no vuelva a preguntar', async ({ browser }) => {
+  // Desde la spec 007 quien crea ya queda elegido: no se le pregunta, ni al volver a abrir.
+  groupUrl = await crearGrupo(page, 'Finde de prueba')
   await expect(page).toHaveURL(/\/g\/[A-Za-z0-9_-]{22}$/)
-  groupUrl = page.url()
-  await expect(page.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
-  for (const n of ['Ana', 'Beto', 'Caro']) await expect(page.getByRole('button', { name: n })).toBeVisible()
-  await page.getByRole('button', { name: 'Ana' }).click()
-  await expect(page.getByText('Tu saldo neto')).toBeVisible()
   await expect(tab('Balances')).toHaveAttribute('aria-current', 'page')
-
   await page.reload()
-  await expect(page.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(page)
   await expect(page.getByRole('heading', { name: '¿Quién sos?' })).toHaveCount(0)
+
+  // Otro equipo abre el enlace: elige su nombre y no se le vuelve a preguntar.
+  const otro = await browser.newContext({ viewport: { width: 375, height: 812 } })
+  const p = await otro.newPage()
+  await p.goto(groupUrl)
+  await expect(p.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
+  for (const n of ['Ana', 'Beto', 'Caro']) await expect(p.getByRole('button', { name: n })).toBeVisible()
+  await p.getByRole('button', { name: 'Beto' }).click()
+  await enBalances(p)
+  await p.reload()
+  await enBalances(p)
+  await expect(p.getByRole('heading', { name: '¿Quién sos?' })).toHaveCount(0)
+  await otro.close()
 })
 
-test('F02 el grupo aparece en los recientes y se abre', async () => {
-  await page.getByRole('link', { name: 'Volver al inicio' }).click()
-  await expect(page).toHaveURL(/\/$/)
-  const reciente = page.getByRole('link', { name: 'Finde de prueba' })
-  await expect(reciente).toBeVisible()
-  await reciente.click()
+test('F02 la dirección sola abre el grupo de este equipo', async () => {
+  await page.goto('/')
   await expect(page).toHaveURL(groupUrl)
-  await expect(page.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(page)
+  await expect(page.getByRole('heading', { name: 'Finde de prueba' })).toBeVisible()
 })
 
 test('F03 cargar la compra «Súper» con sus líneas y su total', async () => {
@@ -279,16 +277,7 @@ test('F15 desactivar a Caro y sumar a Dani; todo sigue tras recargar', async () 
 // ---- Ajustes de Gate 2: F16–F21, sobre un grupo nuevo ------------------------------------------
 
 async function nuevoGrupo(p: Page, nombre: string) {
-  await p.goto('/')
-  await p.getByRole('button', { name: 'Crear un grupo' }).click()
-  await p.getByLabel('Nombre del grupo').fill(nombre)
-  await p.getByLabel('Participante 1').fill('Ana')
-  await p.getByLabel('Participante 2').fill('Beto')
-  await p.getByRole('button', { name: 'Sumar otro participante' }).click()
-  await p.getByLabel('Participante 3').fill('Caro')
-  await p.getByRole('button', { name: 'Crear grupo' }).click()
-  await p.getByRole('button', { name: 'Ana' }).click()
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
+  await crearGrupo(p, nombre, ['Ana', 'Beto', 'Caro'])
 }
 
 test('F16 ticket con el total pagado de un ítem', async () => {
@@ -462,8 +451,14 @@ test('F21 ningún campo tiene texto de ejemplo adentro', async () => {
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await tab('Ajustes').click()
   await sinEjemplos()
-  await page.getByRole('link', { name: 'Volver al inicio' }).click()
-  await page.getByRole('button', { name: 'Crear un grupo' }).click()
+  await olvidarGrupo(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
+  await sinEjemplos()
+  await llenarCrear(page, 'Sin ejemplos', ['Ana', 'Beto'])
+  await sinEjemplos()
+  await page.goto('/crear')
+  await expect(page.getByRole('button', { name: 'Crear grupo' })).toBeVisible()
   await sinEjemplos()
 })
 

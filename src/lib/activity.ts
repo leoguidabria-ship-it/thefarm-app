@@ -38,6 +38,11 @@ export function participantActivity(action: ActivityAction, p: Pick<Participant,
   return { action, subject: 'participant', subjectId: p.id, label: p.name, amount: null }
 }
 
+/** Quién quedó a cargo del grupo (spec 007). Va como `edit` de participante, que las reglas de antes ya aceptan. */
+export function adminActivity(p: Pick<Participant, 'id' | 'name'>): ActivityFields {
+  return participantActivity('edit', p)
+}
+
 export function groupActivity(id: string, name: string): ActivityFields {
   return { action: 'rename', subject: 'group', subjectId: id, label: name, amount: null }
 }
@@ -72,6 +77,7 @@ export function activitySentence(e: ActivityEntry, nameOf: (id: string) => strin
   const what = `«${e.label}»`
   if (e.subject === 'group') return `${who} le cambió el nombre al grupo: ahora es ${what}`
   if (e.subject === 'participant') {
+    if (e.action === 'edit') return e.actorId === e.subjectId ? `${e.label} tomó la administración del grupo` : `${who} le pasó la administración del grupo a ${e.label}`
     if (e.action === 'create') return e.actorId === e.subjectId ? `${e.label} se sumó al grupo` : `${who} sumó a ${e.label} al grupo`
     if (e.action === 'rename') return `${who} le cambió el nombre a alguien del grupo: ahora es ${what}`
     return `${who} ${VERB[e.action]} a ${e.label}`

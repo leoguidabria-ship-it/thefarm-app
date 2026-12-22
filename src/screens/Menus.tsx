@@ -36,7 +36,7 @@ export function Menus() {
       ) : null}
       {dates.map((date) => (
         <section key={date} data-date={date} aria-label={formatDate(date)} className="space-y-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{formatDate(date)}</h3>
+          <h3 className="text-sm font-semibold">{formatDate(date)}</h3>
           {menus
             .filter((m) => m.date === date)
             .map((m) => {

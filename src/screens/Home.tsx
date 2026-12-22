@@ -1,61 +1,31 @@
-import { Link as LinkIcon, Plus, Users } from 'lucide-react'
+import { Link as LinkIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import logo from '@/assets/logo.webp'
-import { ErrorNote, Field } from '@/components/Field'
-import { FormDrawer } from '@/components/FormDrawer'
+import { ErrorNote } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NoConnectionError } from '@/data/GroupStore'
-import { useRecent, useStore } from '@/data/StoreContext'
+import { Label } from '@/components/ui/label'
+import { useRecent } from '@/data/StoreContext'
 import { groupTokenFrom } from '@/lib/groupLink'
 
-export function Home() {
+/**
+ * La dirección sola (spec 007, puntos 20 y 21): con un grupo en este equipo, se abre; sin ninguno, solo se puede
+ * entrar. `gone` llega cuando el grupo del equipo dejó de existir: ahí se muestra esto aunque queden otros de antes.
+ */
+export function Start() {
   const recent = useRecent()
-  const [open, setOpen] = useState(false)
-  return (
-    <main className="mx-auto max-w-md space-y-6 px-4 py-8 lg:max-w-lg lg:py-20">
-      <header className="space-y-4">
-        <h1>
-          <picture>
-            <source srcSet={logoOnDark} media="(prefers-color-scheme: dark)" />
-            <img src={logo} alt="La Granja, new year weekend" width={996} height={728} className="h-auto w-44 lg:w-56" />
-          </picture>
-        </h1>
-        <p className="text-muted-foreground">Las cuentas del finde: compras, menús y quién le paga a quién.</p>
-      </header>
-      <Button className="w-full" onClick={() => setOpen(true)}>
-        <Plus /> Crear un grupo
-      </Button>
-      <section aria-label="Grupos recientes" className="space-y-2">
-        <h2 className="font-stretch-normal text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recientes en este equipo</h2>
-        {recent.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no abriste ningún grupo. Creá uno para empezar, o abrí uno con su enlace.</p>
-        ) : (
-          <ul className="space-y-2">
-            {recent.map((r) => (
-              <li key={r.token}>
-                <Link to={`/g/${r.token}`} className="flex min-h-14 items-center gap-3 surface px-4 py-2">
-                  <Users className="size-5 text-primary-text" aria-hidden="true" />
-                  <span className="font-medium">{r.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <OpenWithLink />
-      <CreateGroupDrawer open={open} onClose={() => setOpen(false)} />
-    </main>
-  )
+  const gone = (useLocation().state as { gone?: boolean } | null)?.gone === true
+  if (recent[0] && !gone) return <Navigate to={`/g/${recent[0].token}`} replace />
+  return <EnterGroup gone={gone} />
 }
 
 /**
- * La app instalada en un iPhone no comparte la memoria de Safari, y los enlaces se abren en Safari: esta es la forma de
- * llegar a un grupo desde ahí (spec 006, punto 9).
+ * «Entrá a tu grupo». La app instalada en un iPhone no comparte la memoria de Safari, y los enlaces se abren en Safari:
+ * pegar el enlace es la forma de llegar a un grupo desde ahí (spec 006, punto 9).
  */
-function OpenWithLink() {
+function EnterGroup({ gone }: { gone: boolean }) {
   const navigate = useNavigate()
   const [link, setLink] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -63,83 +33,35 @@ function OpenWithLink() {
   const open = (e: FormEvent) => {
     e.preventDefault()
     const token = groupTokenFrom(link)
-    if (!token) return setError(link.trim() === '' ? 'Pegá primero el enlace del grupo' : 'Eso no es el enlace de un grupo. Copialo entero desde Ajustes, con «Compartir grupo»')
+    if (!token) return setError(link.trim() === '' ? 'Pegá primero el enlace del grupo' : 'Eso no es el enlace de un grupo. Copialo entero del mensaje de WhatsApp')
     navigate(`/g/${token}`)
   }
 
   return (
-    <form className="space-y-3 border-t pt-6" onSubmit={open} noValidate>
-      <Field label="Abrir con un enlace" hint="Pegá el enlace que te pasaron. Está en los Ajustes del grupo, en «Compartir grupo».">
-        <Input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-      </Field>
-      <ErrorNote message={error} />
-      <Button type="submit" variant="secondary" className="w-full">
-        <LinkIcon /> Abrir el grupo
-      </Button>
-    </form>
-  )
-}
-
-function CreateGroupDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const store = useStore()
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [people, setPeople] = useState(['', ''])
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const create = async () => {
-    const cleanName = name.trim()
-    const names = people.map((p) => p.trim()).filter((p) => p !== '')
-    if (cleanName === '') return setError('Poné un nombre para el grupo, por ejemplo «Finde largo»')
-    if (names.length < 2) return setError('Sumá al menos 2 participantes con su nombre')
-    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError('Hay dos participantes con el mismo nombre. Cambiá uno')
-    setError(null)
-    setBusy(true)
-    try {
-      navigate(`/g/${await store.createGroup({ name: cleanName, participantNames: names })}`)
-    } catch (e) {
-      if (!(e instanceof NoConnectionError)) throw e
-      setBusy(false)
-      setError('Para empezar en este equipo hace falta conexión. Probá de nuevo cuando tengas señal')
-    }
-  }
-
-  return (
-    <FormDrawer
-      open={open}
-      onClose={onClose}
-      title="Crear un grupo"
-      footer={
-        <>
-          <Button variant="outline" className="flex-1" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button className="flex-1" onClick={create} disabled={busy}>
-            Crear grupo
-          </Button>
-        </>
-      }
-    >
-      <Field label="Nombre del grupo" hint="Ej.: Finde largo.">
-        <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-      </Field>
-      <div className="space-y-2" role="group" aria-label="Participantes">
-        <span className="text-sm font-medium">Participantes (al menos 2)</span>
-        {people.map((p, i) => (
-          <Input
-            key={i}
-            aria-label={`Participante ${i + 1}`}
-            value={p}
-            onChange={(e) => setPeople(people.map((x, j) => (j === i ? e.target.value : x)))}
-            autoComplete="off"
-          />
-        ))}
-        <Button variant="outline" className="w-full" onClick={() => setPeople([...people, ''])}>
-          <Plus /> Sumar otro participante
-        </Button>
+    <main className="mx-auto max-w-md space-y-5 px-5 py-10 lg:py-20">
+      <picture>
+        <source srcSet={logoOnDark} media="(prefers-color-scheme: dark)" />
+        <img src={logo} alt="La Granja, new year weekend" width={996} height={728} className="h-auto w-48" />
+      </picture>
+      <div className="space-y-2 pt-2">
+        <h1 className="text-2xl font-bold">Entrá a tu grupo</h1>
+        {gone ? (
+          <p role="status" className="rounded-lg bg-warn px-3 py-2 text-sm text-warn-foreground">
+            El grupo que tenías en este equipo ya no existe.
+          </p>
+        ) : null}
+        <p className="text-muted-foreground">Tocá el enlace que te mandaron por WhatsApp. Si ya instalaste la app, pegalo acá:</p>
       </div>
-      <ErrorNote message={error} />
-    </FormDrawer>
+      <form className="space-y-3" onSubmit={open} noValidate>
+        <Label htmlFor="group-link" className="sr-only">
+          Enlace del grupo
+        </Label>
+        <Input id="group-link" value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <ErrorNote message={error} />
+        <Button type="submit" className="w-full">
+          <LinkIcon /> Abrir el grupo
+        </Button>
+      </form>
+    </main>
   )
 }
