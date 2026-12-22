@@ -49,6 +49,15 @@ export function writeEntryDay(day: string) {
   }
 }
 
+/** Quién dijo ser este equipo en ese grupo, o null. */
+export function readMe(token: string): string | null {
+  try {
+    return window.localStorage.getItem(ME_PREFIX + token)
+  } catch {
+    return null
+  }
+}
+
 export function createDevice(onMeChanged: (token: string) => void) {
   const listeners = new Set<() => void>()
   let cache: RecentGroup[] | null = null
@@ -73,7 +82,7 @@ export function createDevice(onMeChanged: (token: string) => void) {
   }
 
   return {
-    getMe: (token: string) => window.localStorage.getItem(ME_PREFIX + token),
+    getMe: readMe,
     setMe(token: string, participantId: string) {
       window.localStorage.setItem(ME_PREFIX + token, participantId)
       onMeChanged(token)

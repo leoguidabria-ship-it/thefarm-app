@@ -1,9 +1,10 @@
-// Flujos W01–W11 de la spec 005 (la entrada) y el extra G18 (el logo no salta del video a la bienvenida).
+// Flujos W01–W11 de la spec 005 (la entrada), W12 de la spec 008 (el enlace de un grupo) y el extra G18 (el logo no salta del video a la bienvenida).
 // A 375 × 812 salvo que digan otro tamaño, con el video real y sin la entrada vista: este proyecto parte de
 // un navegador vacío (ver `playwright.config.ts`). Se verifica mirando la pantalla.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { crearGrupo } from './crear'
 import { seedGroup } from './seed'
 
 const CELULAR = { width: 375, height: 812 }
@@ -314,6 +315,82 @@ test('W11 teclado y lector de pantalla: el foco queda en «Ingresar» sin Tab, E
   await u.keyboard.press('Enter')
   await expect(inicio(u)).toBeVisible()
   await ctx4.close()
+})
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
+
+test('W12 el enlace de un grupo, sin nadie elegido, va directo a «¿Quién sos?»: sin entrada ni video, y sin contarla como vista', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const vista = { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'lagranja/entrada', value: '2999-01-01' }] }] }
+  // Quien crea queda abierto: al cerrarlo en el acto, el grupo podría no llegar al servidor.
+  const nuevoGrupo = async (nombre: string) => {
+    const ctx = await browser.newContext({ viewport: CELULAR, storageState: vista })
+    const url = await crearGrupo(await ctx.newPage(), nombre, ['Ana', 'Beto'])
+    return new URL(url).pathname
+  }
+  const grupo = await nuevoGrupo('Finde')
+  const otro = await nuevoGrupo('Otro finde')
+
+  /** Un celular vacío que anota si la capa de la entrada llegó a estar en la página, aunque sea un instante. */
+  const celular = async (instalada = false) => {
+    const ctx = await browser.newContext({ viewport: CELULAR, userAgent: IPHONE, hasTouch: true })
+    if (instalada) await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await ctx.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="entrada"]')) (window as unknown as { huboEntrada: boolean }).huboEntrada = true
+      }).observe(document, { childList: true, subtree: true })
+    })
+    const p = await ctx.newPage()
+    return { ctx, p, video: contarVideo(p) }
+  }
+  const huboEntrada = (p: Page) => p.evaluate(() => (window as unknown as { huboEntrada?: boolean }).huboEntrada === true)
+  const quienSos = (p: Page) => p.getByRole('heading', { name: '¿Quién sos?' })
+  const vistaGuardada = (p: Page) => p.evaluate(() => localStorage.getItem('lagranja/entrada'))
+  const sinEntrada = async (p: Page, video: string[]) => {
+    await p.waitForTimeout(500)
+    expect(await huboEntrada(p), 'apareció la entrada').toBe(false)
+    expect(video, 'se pidió el video').toEqual([])
+    expect(await vistaGuardada(p)).toBeNull()
+  }
+
+  const { ctx, p, video } = await celular()
+  // Una dirección de adentro del grupo, también.
+  for (const ruta of [`${grupo}/compras`, grupo]) {
+    await p.goto(ruta)
+    await expect(quienSos(p)).toBeVisible()
+    await sinEntrada(p, video)
+  }
+  // Elegir el nombre no la trae de golpe: sigue la pantalla de instalar.
+  await p.getByRole('button', { name: 'Beto', exact: true }).click()
+  await expect(p.getByRole('heading', { name: 'Poné La Granja en tu celular' })).toBeVisible()
+  await sinEntrada(p, video)
+  // La próxima vez que se abre, como siempre.
+  await p.reload()
+  await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
+  expect(video.length).toBeGreaterThan(0)
+  // Con un grupo ya elegido en el equipo, el enlace de otro también va directo.
+  video.length = 0
+  await p.goto(otro)
+  await expect(quienSos(p)).toBeVisible()
+  await sinEntrada(p, video)
+  await ctx.close()
+
+  // Un grupo que no existe y uno al que no se llega: el aviso de siempre, sin animación adelante.
+  const roto = await celular()
+  await roto.p.goto('/g/AbCdEfGhIjKlMnOpQrStUv')
+  await expect(roto.p.getByRole('heading', { name: 'Este grupo no existe' })).toBeVisible({ timeout: 15_000 })
+  await sinEntrada(roto.p, roto.video)
+  await roto.ctx.route(/127\.0\.0\.1:8080/, (r) => r.abort())
+  await roto.p.goto(grupo)
+  await expect(roto.p.getByRole('heading', { name: 'Falta conexión para abrir este grupo' })).toBeVisible({ timeout: 20_000 })
+  await sinEntrada(roto.p, roto.video)
+  await roto.ctx.close()
+
+  // Instalada no cambia nada.
+  const app = await celular(true)
+  await app.p.goto(grupo)
+  await expect(app.p.getByTestId('entrada')).toHaveAttribute('data-fase', 'video')
+  await app.ctx.close()
 })
 
 /** Rectángulo de las letras blancas (los tres canales por encima de 225) en una captura, solo por encima de `hasta` px. */

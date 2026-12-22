@@ -575,6 +575,11 @@ c100() { t007 C100 "en iPhone son tres pasos con su dibujo, sin copiar ni pegar"
 c101() { t007 C101 "el ícono del iPhone abre en el grupo con tu nombre: sin manifiesto, y en un equipo vacío no pregunta nada" P21; }
 c102() { t007 C102 "\`soy\` no hace pasar por otro" P22; }
 c103() { t007 C103 "axe sin problemas serios en la pantalla de instalar y en Ajustes, claro y oscuro a 375" P23; }
+c106() { # El enlace de un grupo va directo a «¿Quién sos?»
+  local out u rc; pw_json; out=$(pw_ids W12); rc=$?
+  u=$(vt_ids src/lib V05) || rc=1
+  [ $rc -eq 0 ] && ok "C106 el enlace de un grupo, sin nadie elegido, va directo a «¿Quién sos?»: sin entrada ni video (W12, V05)" || { ko "C106 el enlace va directo a «¿Quién sos?»"; ev "$out $u"; }
+}
 c105() { # La documentación dice lo nuevo
   local w missing="" n
   for w in "/g/<token>/instalar" "soy" "useInstallEntry" "lagranja/instalar" "isIOS"; do grep -qF -- "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
@@ -582,7 +587,7 @@ c105() { # La documentación dice lo nuevo
   { [ -z "$missing" ] && [ "$n" -ge 4 ]; } && ok "C105 ARCHITECTURE.md dice lo nuevo y decisions.md tiene $n decisiones de la spec 008" || { ko "C105 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 008: $n"; }
 }
 
-c98; c99; c100; c101; c102; c103; c105
+c98; c99; c100; c101; c102; c103; c105; c106
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

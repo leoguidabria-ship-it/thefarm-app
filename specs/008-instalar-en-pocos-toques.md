@@ -41,6 +41,10 @@ Describe `main` en el commit `a856d1d`. Quien implemente corre primero `git log 
 6. **Ajustes** muestra lo mismo que la pantalla del punto 1. Se van los pasos de copiar y pegar el enlace.
 7. **«Entrá a tu grupo» no cambia:** pegar el enlace sigue andando para quien instaló antes, y si el iPhone abriera el ícono
    en `/`.
+8. **El enlace de un grupo va directo a «¿Quién sos?»** (sumado el 2026-12-22, D5). En el navegador, si se abre la
+   dirección de un grupo (`/g/<token>` o una de adentro) y este equipo no eligió a nadie para ese grupo, no hay entrada ni
+   se pide el video. No cuenta como vista: la animación aparece la próxima vez que se abra la app, con la regla de siempre.
+   Instalada, para quien ya eligió, para `/`, `/crear` y la computadora, no cambia nada.
 
 ## Decisiones cerradas
 
@@ -49,6 +53,9 @@ Describe `main` en el commit `a856d1d`. Quien implemente corre primero `git log 
 - **D2 · Se ofrece una sola vez.** Un cartel fijo en Balances taparía el tablero que Leo pidió ver primero.
 - **D3 · Lo que ya se instaló no se toca.** Esos íconos siguen abriendo en `/`, con el grupo que ya tienen.
 - **D4 · El ícono lleva adentro el enlace del grupo.** Quien usa ese celular ya lo tiene.
+- **D5 · Quien recibe el enlace no ve la entrada antes de «¿Quién sos?».** DECIDIDO por Leo (2026-12-22): «Cuando el
+  administrador comparte el link a un contacto para que se una al grupo, deberia aparecer directamente la pantalla de "quien
+  sos"». Es una excepción a D6 de la spec 005 (la entrada aparece una vez por día).
 
 ## Decisiones delegadas al agente
 
@@ -75,6 +82,7 @@ Describe `main` en el commit `a856d1d`. Quien implemente corre primero `git log 
 | C103 | Accesibilidad | axe sin problemas serios en la pantalla, en claro y oscuro, a 375 |
 | C104 | Sigue todo en verde | `evals/run.sh` sin ningún `FAIL`. Pasan C74–C80 |
 | C105 | La documentación dice lo nuevo | `ARCHITECTURE.md` y `decisions.md` |
+| C106 | El enlace de un grupo va directo a «¿Quién sos?» | Playwright con un celular vacío: la entrada no aparece en ningún momento ni se pide el video, no se cuenta como vista, y al recargar con el nombre elegido aparece. Con otro grupo ya elegido, igual. Instalada, aparece. Unitaria de `planDeEntrada` |
 
 Después de publicar: `node evals/published.mjs <url>` y `node evals/published-app.mjs <url>`.
 
@@ -86,6 +94,7 @@ Leo las marca con la app publicada.
 |---|---|
 | R27 | En un iPhone, borrando el ícono anterior, ¿con los tres pasos el ícono abre directo en el grupo y con tu nombre? |
 | R28 | En un Android, ¿se instala con un botón y una confirmación? |
+| R29 | Quien recibe el enlace por WhatsApp y nunca entró, ¿ve directo «¿Quién sos?»? |
 
 🔍 Que el iPhone guarde la dirección de la página cuando no hay manifiesto se deduce de cómo funciona, no de una fuente de
 Apple. ❓ Lo cierra R27: no se puede probar sin un iPhone. Si no fuera así, el ícono abre «Entrá a tu grupo», como hoy.
@@ -109,9 +118,9 @@ Desde iOS 26 todo sitio agregado a Inicio abre como app, sin manifiesto
 ## Avance
 
 2026-12-22 · Construido en la rama `spec-008-instalar`. Falta el Gate 2, publicar, `node evals/published.mjs <url>` y
-`node evals/published-app.mjs <url>`, y que Leo marque R27–R28; recién ahí se archiva.
+`node evals/published-app.mjs <url>`, y que Leo marque R27–R29; recién ahí se archiva.
 
-`bash evals/run.sh`: **103 pasan · 0 fallan**.
+`bash evals/run.sh`: **104 pasan · 0 fallan**.
 
 | Criterio | Resultado | Con qué |
 |---|---|---|
@@ -121,8 +130,9 @@ Desde iOS 26 todo sitio agregado a Inicio abre como app, sin manifiesto
 | C101 | PASS | P21 (iPhone y iPad; equipo vacío; historial; sin señal) |
 | C102 | PASS | P22 |
 | C103 | PASS | P23 |
-| C104 | PASS | 103 pasan · 0 fallan, con C74–C80 |
-| C105 | PASS | `ARCHITECTURE.md` y 5 decisiones en `decisions.md` |
+| C104 | PASS | 104 pasan · 0 fallan, con C74–C80 |
+| C105 | PASS | `ARCHITECTURE.md` y 6 decisiones en `decisions.md` |
+| C106 | PASS | W12, V05 |
 
 Probados rompiendo a propósito, y vuelto atrás:
 
@@ -131,6 +141,7 @@ Probados rompiendo a propósito, y vuelto atrás:
 | C98 | La pantalla se ofrece aunque ya se haya visto | P16: al recargar no llega a Balances |
 | C101 | El manifiesto se declara también en iPhone | P21: 1 manifiesto en vez de 0 |
 | C102 | `soy` vale también en el navegador | P22: no pregunta «¿Quién sos?» |
+| C106 | La entrada no mira si en el grupo hay alguien elegido | V05: da `video` en vez de `ninguna`. W12: apareció la entrada |
 
 ### Cómo quedó lo delegado
 
@@ -148,6 +159,7 @@ Probados rompiendo a propósito, y vuelto atrás:
 | C74 (`evals/pwa-dist.mjs`) | Busca el script que declara el manifiesto, y que no haya etiqueta escrita | Punto 4 |
 
 Las demás pruebas que pasan por «¿Quién sos?» no cambiaron: simulan una computadora, donde la pantalla no aparece.
+Del punto 8 no cambió ninguna: W01–W11 y G18 abren `/`, o un grupo con el nombre ya elegido (W08).
 
 ### Lo que no se comprobó
 

@@ -5,10 +5,12 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import videoUrl from '@/assets/entrada.mp4'
 import { DESKTOP_QUERY } from '@/components/useIsDesktop'
-import { readEntryDay, writeEntryDay } from '@/data/device'
+import { readEntryDay, readMe, writeEntryDay } from '@/data/device'
+import { isStandalone } from '@/data/installPrompt'
 import { saveApp } from '@/data/savedApp'
 import { todayISO } from '@/lib/dates'
 import { planDeEntrada } from '@/lib/entrada'
+import { groupTokenFrom } from '@/lib/groupLink'
 
 /** Si el video no bajó entero en este tiempo, se va a la bienvenida. */
 const ESPERA_DEL_VIDEO_MS = 3000
@@ -18,8 +20,11 @@ type Fase = 'cargando' | 'video' | 'bienvenida' | 'cerrada'
 function planAlAbrir() {
   const mq = (q: string) => window.matchMedia(q).matches
   const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  const grupo = groupTokenFrom(window.location.pathname)
   return planDeEntrada({
     computadora: mq(DESKTOP_QUERY),
+    instalada: isStandalone(),
+    grupoSinElegir: grupo !== null && readMe(grupo) === null,
     horizontal: mq('(orientation: landscape)'),
     reducirMovimiento: mq('(prefers-reduced-motion: reduce)'),
     ahorroDeDatos: conexion?.saveData === true,
