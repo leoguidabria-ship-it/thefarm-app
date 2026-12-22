@@ -14,6 +14,8 @@ const PROFILE = 'node_modules/.tmp/app-publicada'
 // Desde 1024 px no hay entrada que saltar.
 const OPTIONS = { viewport: { width: 1280, height: 800 } }
 
+/** Corta en el navegador entero, no solo en la página, todo sitio que no sea el de la app. */
+const onlyHost = (base) => ({ args: [`--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE ${new URL(base).hostname}`] })
 async function onlyTheApp(ctx, base) {
   await ctx.route((url) => url.origin !== new URL(base).origin, (r) => r.abort())
 }
@@ -39,7 +41,7 @@ async function waitSaved(page, version) {
 
 async function c75(base) {
   const version = await servedVersion(base)
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(onlyHost(base))
   try {
     const ctx = await browser.newContext(OPTIONS)
     await onlyTheApp(ctx, base)
@@ -60,7 +62,7 @@ async function c75(base) {
 
 async function c76(base) {
   const version = await servedVersion(base)
-  const ctx = await chromium.launchPersistentContext(PROFILE, OPTIONS)
+  const ctx = await chromium.launchPersistentContext(PROFILE, { ...OPTIONS, ...onlyHost(base) })
   try {
     await onlyTheApp(ctx, base)
     const first = await ctx.newPage()
