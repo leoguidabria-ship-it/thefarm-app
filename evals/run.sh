@@ -340,6 +340,52 @@ c73() { # La documentación dice lo nuevo
 }
 
 c63; c64; c65; c66; c67; c68; c69; c70; c71; c73
+
+# --- Spec 006 · instalarla y abrir sin señal (parte B) --------------------------------------------
+# C75 y C76 se repiten contra lo publicado con `node evals/published-app.mjs <dirección>`, y C77 con
+# `node evals/published.mjs <dirección>` (docs/publicacion.md). R18-R21 las marca Leo con dos celulares: no tienen chequeo.
+
+c74() { # Tiene manifiesto e íconos
+  local out rc colores
+  out=$(node evals/pwa-dist.mjs 2>&1); rc=$?
+  # C24 mira src/. Lo de afuera de src/ que lleva colores del tema los lee de src/index.css: ninguno escrito a mano.
+  colores=$(grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(" index.html pwa/* scripts/icons.mjs)
+  { [ $rc -eq 0 ] && [ -z "$colores" ]; } && ok "C74 dist/ tiene manifiesto e íconos ($out)" || { ko "C74 dist/ tiene manifiesto e íconos"; ev "$out $colores"; }
+}
+c75() { # Abre sin señal
+  local out; pw_json; out=$(pw_ids P01 P02); local rc=$?
+  [ $rc -eq 0 ] && ok "C75 abre sin señal en Inicio y en el grupo, y guarda solo la app (P01-P02: $out)" || { ko "C75 abre sin señal"; ev "$out"; }
+}
+c76() { # Las versiones nuevas llegan sin interrumpir
+  local out rc pub
+  pw_json; out=$(pw_ids P03 P04 P05 P06 P07 P15); rc=$?
+  # El chequeo que se corre contra lo publicado, con dos de las versiones que compilaron los flujos P.
+  pub=$(node evals/published-app.mjs --local node_modules/.tmp/instalar/v1 node_modules/.tmp/instalar/v2 2>&1)
+  { [ $rc -eq 0 ] && [ "$(printf '%s' "$pub" | grep -cE "^PASS C7[56]|^PENDIENTE C76")" = "3" ]; } && ok "C76 las versiones nuevas llegan sin interrumpir (P03-P07 y P15: $out; published-app.mjs con dos versiones)" || { ko "C76 las versiones nuevas llegan sin interrumpir"; ev "$out $pub"; }
+}
+c78() { # Se abre un grupo con su enlace
+  local out u rc; pw_json; out=$(pw_ids P10); rc=$?
+  u=$(vt_ids src/lib I02 I03) || rc=1
+  [ $rc -eq 0 ] && ok "C78 «Abrir con un enlace» abre el grupo con el enlace, el mensaje o el token (P10, I02-I03)" || { ko "C78 se abre un grupo con su enlace"; ev "$out $u"; }
+}
+c79() { # Ajustes ofrece instalarla
+  local out u rc; pw_json; out=$(pw_ids P11 P12); rc=$?
+  u=$(vt_ids src/lib I01) || rc=1
+  [ $rc -eq 0 ] && ok "C79 Ajustes ofrece instalarla: botón, pasos en iPhone y iPad, y nada si ya está (P11-P12, I01)" || { ko "C79 Ajustes ofrece instalarla"; ev "$out $u"; }
+}
+c80() { # La entrada sigue igual
+  local out; pw_json; out=$(pw_ids $(printf 'W%02d ' $(seq 1 11)) G17 G18 P13 P14); local rc=$?
+  [ $rc -eq 0 ] && ok "C80 la entrada sigue igual con la app guardada, y sin señal llega a la bienvenida en 3 s (W01-W11, G17-G18, P13-P14: $out)" || { ko "C80 la entrada sigue igual"; ev "$out"; }
+}
+c81() { # La salida de emergencia está escrita, y anda
+  local out rc seccion w missing=""
+  pw_json; out=$(pw_ids P08 P09); rc=$?
+  seccion=$(tr -d '\r' < docs/publicacion.md | awk '/^## /{f=($0=="## La salida de emergencia")} f')
+  for w in "SALIDA_DE_EMERGENCIA" "Redeploy" "[Vercel][v-redeploy]" "[Vercel][v-env]" "No borra datos"; do printf '%s' "$seccion" | grep -qF -- "$w" || missing="$missing «$w»"; done
+  { [ $rc -eq 0 ] && [ -z "$missing" ]; } && ok "C81 la salida de emergencia está escrita con su fuente, y anda (P08-P09: $out)" || { ko "C81 la salida de emergencia está escrita"; ev "$out falta en docs/publicacion.md:$missing"; }
+}
+
+c74; c75; c76; c78; c79; c80; c81
 rm -f evals/playwright.json
 
 # --- Spec 004 · publicación, partes B y C ---------------------------------------------------------
@@ -413,16 +459,44 @@ c62() { # La guía es la de Vercel
   local out; out=$(node evals/publicacion-doc.mjs 2>&1); local rc=$?
   [ $rc -eq 0 ] && ok "C62 la guía es la de Vercel ($out)" || { ko "C62 la guía es la de Vercel"; ev "$out"; }
 }
+c77() { # Se puede publicar lo que se guarda en los equipos
+  local tmp=node_modules/.tmp/publicable out problems=""
+  printf '%s' "$published" | grep -q "^PASS C77" || problems="$problems; servida: $(printf '%s' "$published" | grep -A5 "^FAIL C77")"
+  closed() { # closed <texto que tiene que nombrar> <variables>...: la puerta tiene que rechazar y nombrarlo
+    local want="$1"; shift
+    local res; res=$(env $PROD $FB "$@" node scripts/check-publishable.mjs "$tmp" 2>&1) && { problems="$problems; publica igual: $want"; return; }
+    printf '%s' "$res" | grep -qF -- "$want" || problems="$problems; no nombra «$want»: $res"
+  }
+  rm -rf "$tmp"
+  env $PROD $FB npx vite build --outDir "$tmp" > /dev/null 2>&1
+  out=$(env $PROD $FB node scripts/check-publishable.mjs "$tmp" 2>&1) || problems="$problems; rechaza el caso correcto: $out"
+  closed "sw.js no es la salida" SALIDA_DE_EMERGENCIA=1
+  mv "$tmp/manifest.webmanifest" "$tmp/aparte"; closed "falta manifest.webmanifest"; mv "$tmp/aparte" "$tmp/manifest.webmanifest"
+  mv "$tmp/icon-192.png" "$tmp/aparte"; closed "falta el ícono /icon-192.png"; mv "$tmp/aparte" "$tmp/icon-192.png"
+  mv "$tmp/sw.js" "$tmp/aparte"; closed "falta sw.js"; mv "$tmp/aparte" "$tmp/sw.js"
+  mv "$tmp/icon.svg" "$tmp/aparte"; closed "sw.js guarda /icon.svg y no está"; mv "$tmp/aparte" "$tmp/icon.svg"
+  touch "$tmp/assets/otro.js"; closed "sw.js no guarda /assets/otro.js"; rm "$tmp/assets/otro.js"
+  echo >> "$tmp/index.html"; closed "sw.js espera otro contenido en /:"
+  env $PROD $FB SALIDA_DE_EMERGENCIA=1 npx vite build --outDir "$tmp" > /dev/null 2>&1
+  out=$(env $PROD $FB SALIDA_DE_EMERGENCIA=1 node scripts/check-publishable.mjs "$tmp" 2>&1) || problems="$problems; no deja publicar la salida de emergencia: $out"
+  closed "SALIDA_DE_EMERGENCIA no es 1"
+  rm -rf "$tmp"
+  [ -z "$problems" ] && ok "C77 la puerta exige el manifiesto y lo que se guarda, y lo servido llega bien (el caché se mira contra lo publicado)" || { ko "C77 se puede publicar"; ev "${problems#; }"; }
+}
 c61() { # Sigue todo en verde
   [ "$failed" -eq 0 ] && ok "C61 sigue todo en verde (ningún FAIL antes de este)" || ko "C61 sigue todo en verde"
 }
 
-c43; c44; c58; c45; c56; c57; c59; c60; c62; c61
+c43; c44; c58; c45; c56; c57; c59; c60; c62; c77; c61
 
 c72() { # Sigue todo en verde
   [ "$failed" -eq 0 ] && ok "C72 sigue todo en verde (ningún FAIL antes de este)" || ko "C72 sigue todo en verde"
 }
 c72
+c82() { # Sigue todo en verde, con la parte B
+  [ "$failed" -eq 0 ] && ok "C82 sigue todo en verde (ningún FAIL antes de este)" || ko "C82 sigue todo en verde"
+}
+c82
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]

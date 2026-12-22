@@ -406,3 +406,63 @@
 **Qué se decide**: C17 toma `src/types/domain.ts` hasta la línea `// --- Spec 006`, lo compara con `31acb49` (tiene que cambiar solo la línea de D8) y exige que después de la marca estén solo `ActivityAction`, `ActivitySubject` y `ActivityEntry`.
 **Por qué**: la spec 006 pide el tipo nuevo en ese archivo sin cambiar los de antes; C17 contaba líneas del archivo entero y se ponía en rojo por esta spec. Así sigue en rojo si se toca un tipo viejo, y ahora también si se suma otro tipo sin decirlo.
 **La invalidaría**: que otra spec necesite sumar tipos al contrato.
+
+## 2026-12-21 · [instalar] La app se guarda en el equipo con un `sw.js` propio, sin `vite-plugin-pwa`
+
+**Qué se decide**: `pwa/sw.js` (código plano) guarda la app y contesta sin señal; `pwa/plugin.ts` le escribe arriba, en la compilación, la versión y la lista de archivos con su SHA-256, y arma el manifiesto. No se suma ninguna dependencia.
+**Por qué**: `vite-plugin-pwa` 2.0.0 está mantenido y declara Vite 8, pero lo que trae listo no cumple dos cosas de esta spec. Workbox, al activar una versión, borra los archivos de la anterior: con `skipWaiting`, una pantalla abierta se queda sin los suyos, y sin `skipWaiting` recargar no trae la nueva. Y su salida de emergencia (`selfDestroying`) recarga las pantallas abiertas, también con un formulario a medio llenar, y borra todos los `caches`. Usarlo con código propio (`injectManifest`) deja del plugin solo la lista de archivos, que son 20 renglones, a cambio de `workbox-build` con Babel y Rollup, que trae un programa nativo que Windows puede bloquear. La configuración es corta y la puerta la revisa entera (C77).
+**La invalidaría**: que haga falta algo que Workbox ya resuelve, como guardar datos de otras direcciones o subir en segundo plano.
+
+## 2026-12-21 · [instalar] Una versión nueva entra apenas baja, pero ninguna pantalla abierta se recarga mientras se usa
+
+**Qué se decide**: `sw.js` usa `skipWaiting` y no `clients.claim`. La primera apertura después de publicar muestra la versión de antes y baja la nueva; la segunda, o recargar, muestra la nueva. Quedan guardados los archivos de las dos versiones anteriores para las pantallas que todavía las usan.
+**Por qué**: es D10 y R21 al pie de la letra. Esperar (el comportamiento de fábrica) exige cerrar todas las pestañas: recargar no alcanza, y en un celular la app casi nunca se cierra. El riesgo de entrar sin esperar es que la pantalla vieja pida un archivo suyo que ya no está publicado: lo encuentra guardado (P04). Una versión que no baja entera o no coincide con su SHA-256 no entra (P06): el servidor contesta con la app y 200 a lo que no existe.
+**La invalidaría**: que la app pase a tener partes que se bajan a medida que se usan y alguien quede más de dos versiones atrás sin recargar.
+
+## 2026-12-21 · [instalar] Volver a la app después de 10 segundos cuenta como abrirla
+
+**Qué se decide**: al volver a la app (`visibilitychange`), `src/data/savedApp.ts` busca si hay una versión nueva. Si ya la había, pasaron 10 s o más y no hay un formulario abierto ni un campo escrito, se recarga en ese momento. Pasa una sola vez por versión publicada y queda en la misma sección.
+**Por qué**: la app instalada queda suspendida días en el celular, y volver a ella no la abre de nuevo: sin esto, R21 no se cumpliría nunca en esos equipos. Recargar al volver es antes de que se empiece a usar. Se pierde a lo sumo la posición de la pantalla. Se descartó recargar mientras está en segundo plano (iPhone la congela a la mitad), un cartel de «hay una versión nueva» (D10: sin preguntar) y un plazo de minutos (Leo, al probar R21, volvería antes). 10 s deja afuera un vistazo a otra app.
+**La invalidaría**: que alguien note que la pantalla salta al volver, o que en un iPhone la app no se entere de que volvió.
+
+## 2026-12-21 · [instalar] Se guarda la app menos el video de la entrada
+
+**Qué se decide**: se guardan la página, el código, los estilos, la letra, los logos, `icon.svg` y el manifiesto (1,5 MB). No el video ni los PNG de los íconos. Se empieza a guardar cuando el video de la entrada terminó de bajar, o no hay video.
+**Por qué**: el criterio delegado es que la primera visita no baje más que hoy antes de mostrar la app (P13). El video pesa más que todo lo demás junto y sin él la entrada va directo a la bienvenida, como ya hacía (P14). Los íconos los copia el sistema al instalar. ❓ La primera visita baja después 120 KB de letras que hoy no usa (`latin-ext` y vietnamita): se guardan para que un nombre con esos signos se vea igual sin señal.
+**La invalidaría**: que Leo quiera la animación también sin señal.
+
+## 2026-12-21 · [instalar] Lo guardado no toca Firebase ni las direcciones de los grupos
+
+**Qué se decide**: `sw.js` contesta solo pedidos `GET` a la propia dirección que estén en su lista o bajo `/assets/`. Toda dirección de la app se contesta con la misma página, guardada como `/`.
+**Por qué**: el enlace de un grupo es su llave y no puede quedar anotado en otro lado. Firestore tiene su propia copia y su canal: meterse en el medio los rompería. P02 mira qué quedó guardado y qué pasó por ahí. No hubo condición de parada: Firestore y la sesión usan IndexedDB, y esto usa `caches`.
+**La invalidaría**: que Firebase pase a servirse desde la misma dirección que la app.
+
+## 2026-12-21 · [instalar] La salida de emergencia es una variable en Vercel, `SALIDA_DE_EMERGENCIA=1`
+
+**Qué se decide**: con esa variable, la misma app se compila con `pwa/salida.js` en lugar de `pwa/sw.js` y sin pedir que se guarde. En cada equipo borra los `caches` `lagranja-app-…` y se da de baja. No recarga nada y no toca `localStorage`, la sesión ni la copia de Firestore. Los pasos: `docs/publicacion.md`.
+**Por qué**: se puede hacer desde el panel de Vercel sin tocar código, y no depende de que la página guardada arranque: la busca el navegador (P09). P08 la prueba con un cambio sin subir y un formulario abierto. Se descartó volver a una versión anterior a la parte B: no tiene `sw.js`, Vercel contesta con la app, el navegador lo rechaza y el equipo queda en la vieja (P15). También una rama aparte con la salida: hay que mantenerla y publicarla con el apuro encima.
+**La invalidaría**: que Vercel deje de pasar las variables a la compilación.
+
+## 2026-12-21 · [instalar] Los colores del manifiesto y de la barra salen de `src/index.css`
+
+**Qué se decide**: `pwa/theme.mjs` lee `--background` claro y oscuro de `src/index.css`. De ahí salen `theme_color` y `background_color` del manifiesto, los `<meta name="theme-color">` y el fondo de los íconos (`node scripts/icons.mjs`). `index.html` ya no tiene colores escritos. C74 lo comprueba.
+**Por qué**: C24 mira solo `src/`, y los colores de `index.html` ya eran una copia a mano que nadie comparaba. Un manifiesto lleva un solo color, sin versión oscura: va el claro. Se descartó el azul de la bienvenida para la pantalla de arranque: la entrada aparece una vez por día, y el resto del día sería un destello azul.
+**La invalidaría**: que cambie la forma de `src/index.css`, y ahí la compilación falla y lo dice.
+
+## 2026-12-21 · [instalar] «Instalar la app»: botón si el navegador lo ofrece, pasos en iPhone y iPad, y un texto en el resto
+
+**Qué se decide**: `src/lib/install.ts` elige. El aviso del navegador se escucha desde el arranque y sirve una vez. Un iPad que se presenta como Mac se reconoce por la pantalla táctil. En iPhone con otro navegador cambia el paso de «Compartir» y se ofrece ir a Safari. Donde no hay instalador (Firefox, Safari de Mac, o Chrome si ya está instalada), un texto corto. Los pasos dicen «Agregar a Inicio», y «Agregar a pantalla de inicio» como alternativa.
+**Por qué**: la guía de Apple en español de Latinoamérica para iOS 26 y 27 dice «Agregar a Inicio»; la spec dice el otro nombre. Es un rótulo, no cambia el diseño: van los dos. El primer paso es copiar el enlace del grupo, porque la app instalada en iPhone arranca vacía. Se descartó esconder la sección cuando no hay instalador: quien la busca no sabría qué hacer.
+**La invalidaría**: que R19 muestre otros nombres en el iPhone de Leo.
+
+## 2026-12-21 · [instalar] «Abrir con un enlace» acepta el enlace, el mensaje entero o el token, de cualquier sitio
+
+**Qué se decide**: `src/lib/groupLink.ts` busca `/g/` y 22 caracteres en lo pegado, o toma los 22 caracteres solos. El campo está en Inicio, debajo de «Recientes», siempre a la vista.
+**Por qué**: lo que se copia de un chat suele ser el mensaje entero. Mirar el sitio ataría la app a su dirección, que no se escribe en el repositorio; un token equivocado termina en «Este grupo no existe».
+**La invalidaría**: que cambie la forma del token.
+
+## 2026-12-21 · [pruebas] Las pruebas de siempre corren sin la app guardada; `instalar` y `entrada`, con ella
+
+**Qué se decide**: `playwright.config.ts` pone `serviceWorkers: 'block'` y lo prenden solo los proyectos `instalar` (flujos P) y `entrada` (C80). Los flujos P compilan cinco versiones (`e2e/build-version.mjs`) y las sirven con `evals/vercel-server.mjs`, que salió de `vercel-local.mjs`. `evals/published-app.mjs` repite C75 y C76 contra lo publicado, sin dejar que el navegador llegue a Firebase.
+**Por qué**: con la app guardada, una prueba podría pasar con archivos de otra versión. Servir con las reglas de `vercel.json` es lo que muestra el caso peligroso: 200 y HTML para un archivo que falta. Cortar Firebase evita crear usuarios anónimos en el proyecto real.
+**La invalidaría**: que Playwright cambie cómo aísla lo guardado entre navegadores.

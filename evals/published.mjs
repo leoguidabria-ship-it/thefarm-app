@@ -1,7 +1,8 @@
-// C43 y C44 de la spec 004 y C58 de la parte C: cómo responde la app servida. Contra lo publicado:
+// C43 y C44 de la spec 004, C58 de la parte C y C77 de la 006: cómo responde la app servida. Contra lo publicado:
 // `node evals/published.mjs https://…`. No necesita cuenta ni escribe nada. `--local` lo usa evals/vercel-local.mjs:
 // ese servidor no imita el caché de Vercel, así que el caché solo se mira contra lo publicado.
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import { readWorker } from '../pwa/saved.mjs'
 
 const local = process.argv.includes('--local')
 const base = process.argv.slice(2).find((a) => a !== '--local')
@@ -48,11 +49,41 @@ async function c44() {
     }
     // Quien vuelve a entrar no puede quedarse con un index.html viejo.
     if (local) continue
-    const cache = headers.get('cache-control') ?? ''
-    if (!/no-store|no-cache|max-age=0\b/.test(cache)) problems.push(`${name}: el navegador puede quedarse con una versión vieja (cache-control «${cache}»)`)
+    if (!revalidates(headers)) problems.push(`${name}: el navegador puede quedarse con una versión vieja (cache-control «${headers.get('cache-control') ?? ''}»)`)
   }
   return problems
 }
+
+/** El navegador pregunta siempre antes de reusarlo. */
+const revalidates = (headers) => /no-store|no-cache|max-age=0\b/.test(headers.get('cache-control') ?? '')
+
+async function c77() {
+  const problems = []
+  const sw = await request(new URL('/sw.js', base))
+  const worker = readWorker(await sw.text())
+  // Si faltara, el servidor contestaría con la app y 200: se mira el tipo y el contenido.
+  if (sw.status !== 200 || !/javascript/.test(sw.headers.get('content-type') ?? '') || !worker) return [`/sw.js no es lo que maneja las versiones (${sw.status}, ${sw.headers.get('content-type')})`]
+  if (!local && !revalidates(sw.headers)) problems.push(`/sw.js puede quedar guardado sin preguntar (cache-control «${sw.headers.get('cache-control') ?? ''}»)`)
+  const res = await request(new URL('/manifest.webmanifest', base))
+  const manifest = await res.json().catch(() => null)
+  if (res.status !== 200 || !/json/.test(res.headers.get('content-type') ?? '') || manifest?.name !== 'La Granja') problems.push(`/manifest.webmanifest no es el manifiesto (${res.status}, ${res.headers.get('content-type')})`)
+  for (const { src } of manifest?.icons ?? []) {
+    const icon = await request(new URL(src, base), 'HEAD')
+    if (!icon.headers.get('content-type')?.startsWith('image/')) problems.push(`${src} no es una imagen`)
+  }
+  if (worker.emergency) {
+    note = ' · ESTÁ PUBLICADA LA SALIDA DE EMERGENCIA'
+    return problems
+  }
+  // Si un archivo llega distinto de como se compiló, ningún equipo guardaría esta versión.
+  for (const [path, hash] of Object.entries(worker.files)) {
+    const file = await request(new URL(path, base))
+    if (createHash('sha256').update(new Uint8Array(await file.arrayBuffer())).digest('hex') !== hash) problems.push(`${path} no llega como se compiló`)
+  }
+  note = ` · versión ${worker.version}`
+  return problems
+}
+let note = ''
 
 async function c58() {
   // Un archivo de código que no existe no puede contestar con la app: con un caché largo, ese HTML quedaría guardado
@@ -68,11 +99,12 @@ const checks = [
   ['C43', 'la raíz y un grupo devuelven la app', c43],
   ['C44', `los encabezados están en la raíz y en un grupo${local ? ' (el caché se mira solo contra lo publicado)' : ''}`, c44],
   ['C58', 'un archivo de /assets/ que no existe da 404', c58],
+  ['C77', `lo que maneja las versiones, el manifiesto y lo que se guarda llegan bien${local ? ' (el caché se mira solo contra lo publicado)' : ' y se revalidan'}`, c77],
 ]
 let failed = false
 for (const [id, text, check] of checks) {
   const problems = await check().catch((e) => [`no se pudo conectar (${e.cause?.code ?? e.name})`])
   failed ||= problems.length > 0
-  console.log(problems.length ? `FAIL ${id} ${text}\n${problems.map((p) => `     | ${p}`).join('\n')}` : `PASS ${id} ${text}`)
+  console.log(problems.length ? `FAIL ${id} ${text}\n${problems.map((p) => `     | ${p}`).join('\n')}` : `PASS ${id} ${text}${id === 'C77' ? note : ''}`)
 }
 process.exitCode = failed ? 1 : 0

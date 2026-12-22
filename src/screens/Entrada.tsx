@@ -6,6 +6,7 @@ import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import videoUrl from '@/assets/entrada.mp4'
 import { DESKTOP_QUERY } from '@/components/useIsDesktop'
 import { readEntryDay, writeEntryDay } from '@/data/device'
+import { saveApp } from '@/data/savedApp'
 import { todayISO } from '@/lib/dates'
 import { planDeEntrada } from '@/lib/entrada'
 
@@ -41,6 +42,11 @@ export function Entrada({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (fase === 'bienvenida') entrar.current?.focus()
     else if (fase === 'cargando') capa.current?.focus()
+  }, [fase])
+
+  // Guardar la app en el equipo baja archivos: recién cuando el video terminó de bajar, o no hay video.
+  useEffect(() => {
+    if (fase !== 'cargando') void saveApp()
   }, [fase])
 
   // La capa es modal: Tab da la vuelta adentro y no sale al navegador ni a la app de atrás.

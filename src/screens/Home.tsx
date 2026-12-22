@@ -1,5 +1,5 @@
-import { Plus, Users } from 'lucide-react'
-import { useState } from 'react'
+import { Link as LinkIcon, Plus, Users } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import logo from '@/assets/logo.webp'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NoConnectionError } from '@/data/GroupStore'
 import { useRecent, useStore } from '@/data/StoreContext'
+import { groupTokenFrom } from '@/lib/groupLink'
 
 export function Home() {
   const recent = useRecent()
@@ -30,7 +31,7 @@ export function Home() {
       <section aria-label="Grupos recientes" className="space-y-2">
         <h2 className="font-stretch-normal text-sm font-semibold uppercase tracking-wide text-muted-foreground">Recientes en este equipo</h2>
         {recent.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no abriste ningún grupo. Creá uno para empezar.</p>
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no abriste ningún grupo. Creá uno para empezar, o abrí uno con su enlace.</p>
         ) : (
           <ul className="space-y-2">
             {recent.map((r) => (
@@ -44,8 +45,38 @@ export function Home() {
           </ul>
         )}
       </section>
+      <OpenWithLink />
       <CreateGroupDrawer open={open} onClose={() => setOpen(false)} />
     </main>
+  )
+}
+
+/**
+ * La app instalada en un iPhone no comparte la memoria de Safari, y los enlaces se abren en Safari: esta es la forma de
+ * llegar a un grupo desde ahí (spec 006, punto 9).
+ */
+function OpenWithLink() {
+  const navigate = useNavigate()
+  const [link, setLink] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const open = (e: FormEvent) => {
+    e.preventDefault()
+    const token = groupTokenFrom(link)
+    if (!token) return setError(link.trim() === '' ? 'Pegá primero el enlace del grupo' : 'Eso no es el enlace de un grupo. Copialo entero desde Ajustes, con «Compartir grupo»')
+    navigate(`/g/${token}`)
+  }
+
+  return (
+    <form className="space-y-3 border-t pt-6" onSubmit={open} noValidate>
+      <Field label="Abrir con un enlace" hint="Pegá el enlace que te pasaron. Está en los Ajustes del grupo, en «Compartir grupo».">
+        <Input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      </Field>
+      <ErrorNote message={error} />
+      <Button type="submit" variant="secondary" className="w-full">
+        <LinkIcon /> Abrir el grupo
+      </Button>
+    </form>
   )
 }
 

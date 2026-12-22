@@ -6,11 +6,14 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["node"],
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "checkJs": false,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "moduleDetection": "force"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "rules-test"]
+  "include": ["vite.config.ts", "playwright.config.ts", "pwa/plugin.ts", "e2e", "rules-test"]
 }
