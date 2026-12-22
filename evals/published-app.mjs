@@ -28,7 +28,9 @@ const servedVersion = async (base) => {
 const savedVersions = (page) => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('lagranja-app-')).map((k) => k.slice('lagranja-app-'.length)))
 /** El código y los estilos de la versión que está en pantalla. */
 const running = (page) => page.evaluate(() => Array.from(document.querySelectorAll('head script[src], head link[rel="stylesheet"]'), (el) => el.getAttribute('src') ?? el.getAttribute('href')).join(' '))
-const home = (page) => page.getByRole('button', { name: 'Crear un grupo' }).waitFor({ timeout: 15_000 })
+// «Entrá a tu grupo». La versión de antes de la spec 007 tenía el mismo botón en Inicio: la corrida que la encuentra
+// guardada en este equipo también tiene que reconocerla.
+const home = (page) => page.getByRole('button', { name: 'Abrir el grupo' }).waitFor({ timeout: 15_000 })
 
 async function waitSaved(page, version) {
   for (let i = 0; i < 60; i++) {

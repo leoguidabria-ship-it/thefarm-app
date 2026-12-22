@@ -135,6 +135,15 @@ export function balanceBreakdown(input: LedgerInput, participantId: string): Bal
   }
 }
 
+/** Saldos del tablero (spec 007, punto 8): de quien más tiene a favor a quien más debe; en un empate, como venían. */
+export function byBalance<T extends { balance: MoneyString }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => {
+    const x = BigInt(a.balance)
+    const y = BigInt(b.balance)
+    return x === y ? 0 : x > y ? -1 : 1
+  })
+}
+
 // ---------------------------------------------------------------------------------------------
 // Totales de la cabecera de Balances (D9)
 // ---------------------------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { vercelServer } from '../evals/vercel-server.mjs'
 import { readWorker } from '../pwa/saved.mjs'
+import { crearGrupo, enBalances, olvidarGrupo } from './crear'
 
 const DIR = 'node_modules/.tmp/instalar'
 const V1 = `${DIR}/v1`
@@ -82,8 +83,8 @@ async function expectSaved(p: Page, dir: string) {
     }))
     .toBe('activated')
 }
-/** Qué versión se ve en Inicio. */
-const shown = (p: Page, mark: string | null) => expect(p.getByText('Las cuentas del finde')).toHaveText(new RegExp(mark ? `^${mark}\\. Las cuentas` : '^Las cuentas'))
+/** Qué versión se ve en «Entrá a tu grupo». */
+const shown = (p: Page, mark: string | null) => expect(p.getByText('que te mandaron por WhatsApp')).toHaveText(new RegExp(mark ? `^${mark}\\. Tocá` : '^Tocá'))
 
 /** Se va a otra app y vuelve después de esos segundos. */
 const leaveAndReturn = (p: Page, seconds: number) =>
@@ -103,15 +104,7 @@ const mark = (p: Page) => p.evaluate(() => { (window as unknown as { sigue: bool
 const reloaded = (p: Page) => p.evaluate(() => (window as unknown as { sigue?: boolean }).sigue !== true).catch(() => true)
 
 async function createGroup(p: Page, name = 'Finde') {
-  await p.goto(`${base}/`)
-  await p.getByRole('button', { name: 'Crear un grupo' }).click()
-  await p.getByLabel('Nombre del grupo').fill(name)
-  await p.getByLabel('Participante 1').fill('Ana')
-  await p.getByLabel('Participante 2').fill('Beto')
-  await p.getByRole('button', { name: 'Crear grupo' }).click()
-  await p.getByRole('button', { name: 'Ana' }).click()
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
-  return new URL(p.url()).pathname
+  return new URL(await crearGrupo(p, name, ['Ana', 'Beto'], base)).pathname
 }
 const section = (p: Page, name: string) => p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name })
 async function newExpense(p: Page, title: string) {
@@ -143,7 +136,7 @@ const sessionUid = (p: Page) =>
 /** Lo que queda guardado de la app en este equipo. */
 const leftovers = (p: Page) => p.evaluate(async () => ({ caches: await window.caches.keys(), workers: (await navigator.serviceWorker.getRegistrations()).length }))
 
-test('P01 sin señal abren Inicio y el grupo, con sus datos; un grupo que nunca se abrió muestra el aviso de siempre', async ({ browser }) => {
+test('P01 sin señal abren la dirección sola y el grupo, con sus datos; un grupo que nunca se abrió muestra el aviso de siempre', async ({ browser }) => {
   const ctx = await device(browser)
   const p = await ctx.newPage()
   const group = await createGroup(p)
@@ -162,13 +155,37 @@ test('P01 sin señal abren Inicio y el grupo, con sus datos; un grupo que nunca 
   await p.close()
   const q = await ctx.newPage()
   await q.goto(`${base}/`)
-  await expect(q.getByRole('link', { name: 'Finde' })).toBeVisible()
-  await expect.poll(() => q.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Archivo Variable"')))).toBe(true)
-  expect(await q.getByRole('img', { name: /La Granja/ }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  await expect(q.getByRole('heading', { name: 'Finde' })).toBeVisible()
+  await expect.poll(() => q.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px "Figtree Variable"')))).toBe(true)
+  // El logo también está guardado: se ve en «Entrá a tu grupo».
+  await olvidarGrupo(q)
+  await q.goto(`${base}/`)
+  await expect.poll(() => q.getByRole('img', { name: /La Granja/ }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
   await q.goto(`${base}${group}`)
-  await expect(q.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(q)
   await q.goto(`${base}/g/AbCdEfGhIjKlMnOpQrStUv`)
   await expect(q.getByRole('heading', { name: 'Falta conexión para abrir este grupo' })).toBeVisible({ timeout: 15_000 })
+})
+
+test('T19 sin señal la dirección sola muestra el tablero con sus datos', async ({ browser }) => {
+  const ctx = await device(browser)
+  const p = await ctx.newPage()
+  const group = await createGroup(p)
+  await newExpense(p, 'Nafta')
+  await p.getByRole('button', { name: 'Guardar' }).click()
+  await expect(p.getByRole('button', { name: /Nafta/ })).toBeVisible()
+  await expectSaved(p, V1)
+
+  await ctx.setOffline(true)
+  await serverDown()
+  await p.close()
+  const q = await ctx.newPage()
+  await q.goto(`${base}/`)
+  await expect(q).toHaveURL(`${base}${group}`)
+  await enBalances(q)
+  await expect(q.getByTestId('who-pays')).toHaveText('Beto')
+  await expect(q.getByRole('region', { name: 'Últimas compras' })).toContainText('Nafta')
+  await expect(q.getByRole('region', { name: 'Saldos' })).toContainText('Ana')
 })
 
 test('P02 se guarda solo la app: ni direcciones de grupos ni nada de Firebase, que tampoco pasa por ahí', async ({ browser }) => {
@@ -250,6 +267,7 @@ test('P04 con un formulario abierto no se recarga nada, y la pantalla vieja sigu
 
     await p.getByRole('button', { name: 'Guardar' }).click()
     await expect(p.getByRole('button', { name: /Peaje/ })).toBeVisible()
+    await olvidarGrupo(p)
     await p.goto(`${base}/`)
     await shown(p, 'Segunda')
   }
@@ -272,11 +290,11 @@ test('P05 la app que quedó suspendida: al volver busca la versión nueva, y la 
     await p.waitForTimeout(500)
     expect(await reloaded(p), 'se recargó por un vistazo').toBe(false)
     // Algo a medio escribir fuera de un formulario también la frena.
-    await p.getByLabel('Abrir con un enlace').fill('a medias')
+    await p.getByLabel('Enlace del grupo').fill('a medias')
     await leaveAndReturn(p, 3600)
     await p.waitForTimeout(500)
     expect(await reloaded(p), 'se recargó con algo a medio escribir').toBe(false)
-    await p.getByLabel('Abrir con un enlace').fill('')
+    await p.getByLabel('Enlace del grupo').fill('')
     await leaveAndReturn(p, 3600)
     await shown(p, after)
   }
@@ -351,7 +369,7 @@ test('P08 la salida de emergencia borra la app guardada y la da de baja, sin toc
   const token = group.split('/').pop()!
   await expectSaved(p, V1)
   await p.reload()
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(p)
   const session = await sessionUid(p)
   const before = await p.evaluate(() => ({ ...localStorage }))
 
@@ -391,6 +409,7 @@ test('P08 la salida de emergencia borra la app guardada y la da de baja, sin toc
 
   // Arreglado el problema, se publica normal y la app se vuelve a guardar.
   published.dir = V2
+  await olvidarGrupo(q)
   await q.goto(`${base}/`)
   await shown(q, 'Segunda')
   await expectSaved(q, V2)
@@ -416,12 +435,12 @@ test('P09 la salida saca a un equipo trabado: la página guardada no arranca y n
   await shown(p, null)
 })
 
-test('P10 en Inicio se abre un grupo con su enlace, con el mensaje que lo trae o con el token', async ({ browser }) => {
+test('P10 en «Entrá a tu grupo» se abre un grupo con su enlace, con el mensaje que lo trae o con el token', async ({ browser }) => {
   const owner = await (await device(browser)).newPage()
   const group = await createGroup(owner, 'Grupo compartido')
   const token = group.split('/').pop()!
   const p = await (await device(browser)).newPage()
-  const field = p.getByLabel('Abrir con un enlace')
+  const field = p.getByLabel('Enlace del grupo')
   const open = p.getByRole('button', { name: 'Abrir el grupo' })
   await p.goto(`${base}/`)
   for (const wrong of ['', 'hola', 'https://ejemplo.com/', `${token}x`]) {
@@ -430,7 +449,8 @@ test('P10 en Inicio se abre un grupo con su enlace, con el mensaje que lo trae o
     await expect(p.getByRole('alert')).toBeVisible()
     expect(new URL(p.url()).pathname).toBe('/')
   }
-  for (const text of [`${base}${group}`, `Sumate a «Grupo compartido» en La Granja ${base}${group}`, token]) {
+  for (const text of [`${base}${group}`, `Te sumo a «Grupo compartido» en La Granja ${base}${group}`, token]) {
+    await olvidarGrupo(p)
     await p.goto(`${base}/`)
     await field.fill(text)
     if (text === token) await field.press('Enter')
@@ -447,7 +467,7 @@ test('P11 con el instalador del navegador, Ajustes muestra el botón, aunque el 
   const p = await (await device(browser)).newPage()
   const group = await createGroup(p)
   await p.goto(`${base}${group}`)
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
+  await enBalances(p)
   const prevented = await p.evaluate(() => {
     const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
       prompt: async () => {
@@ -538,5 +558,5 @@ test('P14 sin señal, la entrada llega a la bienvenida en 3 s como máximo y dej
   await expect(p.getByTestId('entrada')).toHaveAttribute('data-fase', 'bienvenida', { timeout: 3000 })
   expect(Date.now() - t0).toBeLessThan(3000)
   await p.getByRole('button', { name: 'Ingresar' }).click()
-  await expect(p.getByRole('button', { name: 'Crear un grupo' })).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Abrir el grupo' })).toBeVisible()
 })

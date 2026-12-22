@@ -14,6 +14,17 @@ export interface GroupCtx {
   /** Participantes activos (los que se pueden elegir en cargas nuevas). */
   active: Participant[]
   nameOf: (id: string) => string
+  /** Quien invita y maneja el grupo (spec 007), o null en un grupo sin administrador. */
+  admin: Participant | null
+  /** Sos quien administra este grupo. */
+  isAdmin: boolean
+  /**
+   * Podés invitar y manejar el grupo: sos quien lo administra, o no tiene administrador y sigue como antes. Es lo que
+   * la pantalla muestra, no un candado (D6).
+   */
+  canManage: boolean
+  /** El lugar de la cabecera del celular donde una sección pone su botón. */
+  headerSlot: HTMLElement | null
 }
 
 export const GroupContext = createContext<GroupCtx | null>(null)

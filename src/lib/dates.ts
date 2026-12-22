@@ -14,6 +14,11 @@ export function isValidDate(value: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
 }
 
+/** `30/12`, para los renglones del tablero (spec 007). */
+export function shortDate(value: string): string {
+  return isValidDate(value) ? `${value.slice(8, 10)}/${value.slice(5, 7)}` : value
+}
+
 /** `30/12/2026`: siempre día/mes/año, sin depender del idioma del navegador (G6). */
 export function formatDate(value: string): string {
   if (!isValidDate(value)) return value

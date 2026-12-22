@@ -1,6 +1,7 @@
 // Flujos K01–K10 de la spec 003 (versión de computadora), en 1280 × 800 salvo que digan otro tamaño.
 // Un solo escenario en serie sobre el grupo de muestra de `seed.ts`. Se verifica mirando la pantalla.
 import { expect, test, type Page } from '@playwright/test'
+import { olvidarGrupo } from './crear'
 import { SEED_GROUP, seedGroup } from './seed'
 
 test.describe.configure({ mode: 'serial' })
@@ -195,7 +196,9 @@ test('K09 Inicio muestra el logo que corresponde a cada fondo', async () => {
       ['dark', /\/logo-fondo-oscuro-[^/]*\.webp$/],
     ] as const) {
       await page.emulateMedia({ colorScheme: esquema })
+      await olvidarGrupo(page)
       await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
       const logo = page.getByRole('img', { name: 'La Granja' })
       await expect(logo).toBeVisible()
       await expect.poll(() => logo.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0))).toBeGreaterThan(0)
@@ -259,7 +262,7 @@ test('G05 un nombre de grupo muy largo no rompe la barra lateral', async () => {
     const caja = await lateral.getByRole('heading', { name: largo }).boundingBox()
     expect(caja!.x + caja!.width).toBeLessThanOrEqual(240)
     expect(caja!.height).toBeLessThanOrEqual(52)
-    await expect(lateral.getByRole('link', { name: 'Volver al inicio' })).toBeInViewport({ ratio: 1 })
+    await expect(lateral.getByRole('link', { name: 'Compartir por WhatsApp' })).toBeInViewport({ ratio: 1 })
     expect(await lateral.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true)
   }
   await page.getByLabel('Nombre del grupo').fill(SEED_GROUP)
@@ -384,7 +387,9 @@ test('G17 el logo lleva la frase: proporción 996 × 728 y texto alternativo «L
     await page.setViewportSize({ width, height })
     for (const esquema of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: esquema })
+      await olvidarGrupo(page)
       await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Entrá a tu grupo' })).toBeVisible()
       const logo = frase(page)
       await expect(logo).toBeVisible()
       await expect.poll(() => proporcion(logo)).toBeGreaterThan(0)

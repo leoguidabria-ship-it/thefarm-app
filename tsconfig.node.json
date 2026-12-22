@@ -15,5 +15,5 @@
     "isolatedModules": true,
     "moduleDetection": "force"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "pwa/plugin.ts", "e2e", "rules-test"]
+  "include": ["vite.config.ts", "playwright.config.ts", "pwa/plugin.ts", "pwa/preview.ts", "e2e", "rules-test"]
 }

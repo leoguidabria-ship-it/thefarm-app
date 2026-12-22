@@ -1,4 +1,4 @@
-// C43 y C44 de la spec 004, C58 de la parte C y C77 de la 006: cómo responde la app servida. Contra lo publicado:
+// C43 y C44 de la spec 004, C58 de la parte C, C77 de la 006 y C93 de la 007: cómo responde la app servida. Contra lo publicado:
 // `node evals/published.mjs https://…`. No necesita cuenta ni escribe nada. `--local` lo usa evals/vercel-local.mjs:
 // ese servidor no imita el caché de Vercel, así que el caché solo se mira contra lo publicado.
 import { createHash, randomBytes } from 'node:crypto'
@@ -95,11 +95,28 @@ async function c58() {
   return []
 }
 
+async function c93() {
+  const problems = []
+  const html = await (await request(new URL(pages['un grupo'], base))).text()
+  const og = Object.fromEntries([...html.matchAll(/<meta property="(og:[\w:]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+  if (og['og:title'] !== 'La Granja') problems.push(`og:title es «${og['og:title'] ?? 'nada'}»`)
+  if (!og['og:description']) problems.push('falta la frase (og:description)')
+  // En esta máquina se compila sin la dirección: la imagen la mira evals/link-preview.mjs.
+  if (local) return problems
+  if (!URL.canParse(og['og:image'] ?? '')) return [...problems, 'falta og:image con la dirección completa']
+  const res = await request(og['og:image'])
+  const size = (await res.arrayBuffer()).byteLength
+  if (res.status !== 200 || res.headers.get('content-type') !== 'image/png') problems.push(`la imagen no llega (${res.status}, ${res.headers.get('content-type')})`)
+  if (size >= 300 * 1024) problems.push(`la imagen pesa ${size} bytes`)
+  return problems
+}
+
 const checks = [
   ['C43', 'la raíz y un grupo devuelven la app', c43],
   ['C44', `los encabezados están en la raíz y en un grupo${local ? ' (el caché se mira solo contra lo publicado)' : ''}`, c44],
   ['C58', 'un archivo de /assets/ que no existe da 404', c58],
   ['C77', `lo que maneja las versiones, el manifiesto y lo que se guarda llegan bien${local ? ' (el caché se mira solo contra lo publicado)' : ' y se revalidan'}`, c77],
+  ['C93', `el enlace tiene título y frase para la vista previa${local ? ' (la imagen se mira solo contra lo publicado)' : ' e imagen'}`, c93],
 ]
 let failed = false
 for (const [id, text, check] of checks) {

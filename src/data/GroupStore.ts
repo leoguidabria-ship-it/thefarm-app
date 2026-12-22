@@ -66,7 +66,10 @@ export interface RecentGroup {
  * el mismo lote (spec 006, D5): si el cambio no se guarda, no queda línea.
  */
 export interface GroupStore {
-  /** Crea el grupo con sus participantes (en el orden dado) y devuelve su token. Puede lanzar `NoConnectionError`. */
+  /**
+   * Crea el grupo con sus participantes (en el orden dado) y devuelve su token. La primera persona de la lista queda
+   * como administradora y como «quién sos» en este equipo (spec 007, punto 13). Puede lanzar `NoConnectionError`.
+   */
   createGroup(input: { name: string; participantNames: string[] }): Promise<string>
   /** Cómo está el grupo ahora. Misma referencia mientras no cambie. */
   getState(token: string): GroupState
@@ -74,6 +77,8 @@ export interface GroupStore {
   subscribe(token: string, listener: () => void): () => void
 
   renameGroup(token: string, name: string): Promise<void>
+  /** «Ser administrador» y «Pasar la administración»: cambia solo `adminId` del grupo. */
+  setAdmin(token: string, participantId: string): Promise<void>
   /** Con `joining`, la persona se suma a sí misma desde «¿Quién sos?»: la línea la nombra a ella. */
   addParticipant(token: string, name: string, options?: { joining?: boolean }): Promise<Participant>
   updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean }): Promise<void>
@@ -106,5 +111,7 @@ export interface GroupStore {
   /** Grupos abiertos en este equipo, el más reciente primero. */
   listRecent(): RecentGroup[]
   touchRecent(token: string, name: string): void
+  /** Saca de los recientes un grupo que ya no existe (spec 007, punto 24). No borra nada más. */
+  forgetRecent(token: string): void
   subscribeRecent(listener: () => void): () => void
 }

@@ -62,6 +62,10 @@ export function createDevice(onMeChanged: (token: string) => void) {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify([{ token, name, openedAt: Date.now() }, ...rest].slice(0, MAX_RECENT)))
       notify()
     },
+    forgetRecent(token: string) {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(read().filter((r) => r.token !== token)))
+      notify()
+    },
     subscribeRecent(listener: () => void) {
       listeners.add(listener)
       return () => {

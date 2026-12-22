@@ -111,7 +111,7 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8; desde la spec 006 suma tipos al final, sin tocar los de antes
+c17() { # El contrato cambió solo en la línea de D8 y, desde la spec 007, en `adminId`; la 006 suma tipos al final
   local cur old stat added extra
   cur=$(mktemp); old=$(mktemp)
   # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
@@ -121,7 +121,8 @@ c17() { # El contrato cambió solo en la línea de D8; desde la spec 006 suma ti
   added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
   extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
   rm -f "$cur" "$old"
-  { [ "$stat" = "1 0" ] && [ "$added" = "+  deletedAt?: number | null;" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en la línea de D8 (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en la línea de D8"; ev "numstat=$stat línea=$added al final=$extra"; }
+  added=$(printf '%s\n' "$added" | sed -E 's|^(\+  adminId\?: string;) //.*|\1|')
+  { [ "$stat" = "2 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8 y de adminId (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8 y de adminId"; ev "numstat=$stat líneas=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -171,7 +172,8 @@ c27() { # Quedó la evidencia de la elección
   { [ -n "$page" ] && [ "$pngs" = "36" ] && [ -n "$entry" ]; } && ok "C27 quedó la evidencia de la elección ($page, $pngs capturas)" || { ko "C27 quedó la evidencia de la elección"; ev "página=${page:-falta} capturas=$pngs entrada en decisions.md=${entry:-falta}"; }
 }
 c28() { # Solo queda la dirección elegida
-  local out; out=$(grep -rnE "estilo=|data-estilo|dataset\.estilo|IBM Plex|Bricolage|Figtree" src package.json)
+  # Desde la spec 007 la letra es Figtree (D1): la que sobra es Archivo.
+  local out; out=$(grep -rnE "estilo=|data-estilo|dataset\.estilo|IBM Plex|Bricolage|Archivo Variable|fontsource-variable/archivo" src package.json)
   [ -z "$out" ] && ok "C28 solo queda la dirección elegida" || { ko "C28 solo queda la dirección elegida"; ev "$(printf '%s' "$out" | head -5)"; }
 }
 c29() { # Hay ícono: el sol con la hoja, vectorial (D12)
@@ -354,7 +356,7 @@ c74() { # Tiene manifiesto e íconos
 }
 c75() { # Abre sin señal
   local out; pw_json; out=$(pw_ids P01 P02); local rc=$?
-  [ $rc -eq 0 ] && ok "C75 abre sin señal en Inicio y en el grupo, y guarda solo la app (P01-P02: $out)" || { ko "C75 abre sin señal"; ev "$out"; }
+  [ $rc -eq 0 ] && ok "C75 abre sin señal en la dirección sola y en el grupo, y guarda solo la app (P01-P02: $out)" || { ko "C75 abre sin señal"; ev "$out"; }
 }
 c76() { # Las versiones nuevas llegan sin interrumpir
   local out rc pub
@@ -366,7 +368,7 @@ c76() { # Las versiones nuevas llegan sin interrumpir
 c78() { # Se abre un grupo con su enlace
   local out u rc; pw_json; out=$(pw_ids P10); rc=$?
   u=$(vt_ids src/lib I02 I03) || rc=1
-  [ $rc -eq 0 ] && ok "C78 «Abrir con un enlace» abre el grupo con el enlace, el mensaje o el token (P10, I02-I03)" || { ko "C78 se abre un grupo con su enlace"; ev "$out $u"; }
+  [ $rc -eq 0 ] && ok "C78 «Entrá a tu grupo» abre el grupo con el enlace, el mensaje o el token (P10, I02-I03)" || { ko "C78 se abre un grupo con su enlace"; ev "$out $u"; }
 }
 c79() { # Ajustes ofrece instalarla
   local out u rc; pw_json; out=$(pw_ids P11 P12); rc=$?
@@ -386,7 +388,6 @@ c81() { # La salida de emergencia está escrita, y anda
 }
 
 c74; c75; c76; c78; c79; c80; c81
-rm -f evals/playwright.json
 
 # --- Spec 004 · publicación, partes B y C ---------------------------------------------------------
 # C43, C44 (sin el caché) y C58 corren acá contra evals/vercel-local.mjs, que sirve dist/ con vercel.json. Contra lo
@@ -497,6 +498,75 @@ c82() { # Sigue todo en verde, con la parte B
   [ "$failed" -eq 0 ] && ok "C82 sigue todo en verde (ningún FAIL antes de este)" || ko "C82 sigue todo en verde"
 }
 c82
+
+# --- Spec 007 · el tablero, invitar por WhatsApp y un solo grupo ---------------------------------
+# C93 se repite contra lo publicado con `node evals/published.mjs <dirección>`. R22-R26 las marca Leo: no tienen chequeo.
+
+# t007 <id> <texto> <ids de Playwright>...: el criterio pasa si todos esos flujos pasaron.
+t007() {
+  local id="$1" text="$2" out rc; shift 2
+  pw_json; out=$(pw_ids "$@"); rc=$?
+  [ $rc -eq 0 ] && ok "$id $text ($*: $out)" || { ko "$id $text"; ev "$out"; }
+}
+c83() { # La letra es Figtree y nada se estira
+  local out rc viejo
+  viejo=$(grep -rnE "\bArchivo\b|fontsource-variable/archivo|font-stretch|fontStretch|display-stretch" src package.json)
+  pw_json; out=$(pw_ids T11); rc=$?
+  { [ $rc -eq 0 ] && [ -z "$viejo" ] && grep -q '@fontsource-variable/figtree' package.json; } && ok "C83 la letra es Figtree, nada se estira y no se pide afuera (T11: $out)" || { ko "C83 la letra es Figtree"; ev "$out $viejo"; }
+}
+c84() { t007 C84 "las listas son compactas y sin sombra, a 375 y 1280" T12; }
+c85() { t007 C85 "Balances va primero y a 360 px entran las cinco secciones" T13 N10 G19; }
+c86() { t007 C86 "a 1280 × 800 el tablero entra sin desplazar" T14; }
+c87() { # El tablero dice la verdad
+  local out u rc; pw_json; out=$(pw_ids T15 T22); rc=$?
+  u=$(vt_ids src/lib Q01 Q02 Q03 Q04 Q07) || rc=1
+  [ $rc -eq 0 ] && ok "C87 el tablero dice la verdad, y «Sin asignar» no lo tapa (T15, T22, Q01-Q04, Q07)" || { ko "C87 el tablero dice la verdad"; ev "$out $u"; }
+}
+c88() { # Quien crea es administrador e invita
+  local out u rc; pw_json; out=$(pw_ids T16); rc=$?
+  u=$(vt_ids src/lib Q05) || rc=1
+  [ $rc -eq 0 ] && ok "C88 quien crea es administrador e invita por WhatsApp con un solo enlace (T16, Q05)" || { ko "C88 quien crea es administrador e invita"; ev "$out $u"; }
+}
+c89() { t007 C89 "solo el administrador maneja el grupo; todos cargan, editan y borran" T17; }
+c90() { # Un grupo de antes se puede administrar
+  local out u rc; pw_json; out=$(pw_ids T18); rc=$?
+  u=$(vt_ids src/lib Q06) || rc=1
+  [ $rc -eq 0 ] && ok "C90 un grupo de antes se puede tomar y pasar (T18, Q06)" || { ko "C90 un grupo de antes se puede administrar"; ev "$out $u"; }
+}
+c91() { t007 C91 "en un equipo hay un solo grupo" T20; }
+c92() { # Las reglas no cambiaron y aceptan adminId
+  local diff out rc
+  diff=$(git diff --stat 82ae389 -- firestore.rules)
+  out=$(vt_ids rules-test X13); rc=$?
+  { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C92 firestore.rules es la de 82ae389 y acepta adminId y su línea (X13: $out)" || { ko "C92 las reglas no cambiaron y aceptan adminId"; ev "$out $diff"; }
+}
+c93() { # El enlace tiene vista previa
+  local out; out=$(node evals/link-preview.mjs 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C93 el enlace tiene vista previa ($out)" || { ko "C93 el enlace tiene vista previa"; ev "$out"; }
+}
+c94() { # Accesibilidad de las pantallas de la spec 007
+  local out
+  pw_json
+  out=$(node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const t=all.filter(x=>x.title.startsWith('T21 '));const bad=t.filter(x=>!x.ok);if(t.length!==4||bad.length){console.error('T21: '+t.length+' corridas, fallan: '+bad.map(x=>x.title).join(' | '));process.exit(1)}console.log(t.length+' corridas')" 2>&1); local rc=$?
+  [ $rc -eq 0 ] && ok "C94 axe sin problemas serios en las pantallas nuevas (T21: $out)" || { ko "C94 accesibilidad"; ev "$out"; }
+}
+c95() { # Sin señal sigue andando, con lo de C75, C76 y C80
+  t007 C95 "sin señal, la dirección sola muestra el tablero, y siguen C75, C76 y C80" T19 $(printf 'P%02d ' 1 2 3 4 5 6 7 13 14 15) $(printf 'W%02d ' $(seq 1 11)) G17 G18
+}
+c97() { # La documentación dice lo nuevo
+  local w missing="" n
+  for w in "tablero" "administrador" "/crear" "vista previa"; do grep -qiF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  n=$(grep -cE "^## 20[0-9]{2}-[0-9]{2}-[0-9]{2} · \[(tablero|administrador)\]" decisions.md)
+  { [ -z "$missing" ] && [ "$n" -ge 4 ]; } && ok "C97 ARCHITECTURE.md dice lo nuevo y decisions.md tiene $n decisiones de la spec 007" || { ko "C97 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 007: $n"; }
+}
+
+c83; c84; c85; c86; c87; c88; c89; c90; c91; c92; c93; c94; c95; c97
+rm -f evals/playwright.json
+
+c96() { # Sigue todo en verde
+  [ "$failed" -eq 0 ] && ok "C96 sigue todo en verde (ningún FAIL antes de este)" || ko "C96 sigue todo en verde"
+}
+c96
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]

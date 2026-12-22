@@ -1,39 +1,25 @@
-import { ArrowRightLeft, HandCoins, Plus, Receipt, ShoppingBasket } from 'lucide-react'
-import { useState } from 'react'
-import { DetailColumnContext, FormDrawer } from '@/components/FormDrawer'
+import { Plus } from 'lucide-react'
+import { DetailColumnContext } from '@/components/FormDrawer'
 import { useIsDesktop } from '@/components/useIsDesktop'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { formatMoney } from '@/lib/money'
 import { purchasesFeed, type FeedEntry } from '@/lib/sorting'
-import type { GeneralEntryType, GeneralExpense, Purchase } from '@/types/domain'
+import type { GeneralEntryType } from '@/types/domain'
 import { useGroup } from './GroupContext'
 import { NotUploaded } from './NotUploaded'
 import { entryTitle } from '@/lib/titles'
-import { ExpenseForm } from './forms/ExpenseForm'
-import { PurchaseForm } from './forms/PurchaseForm'
-
-type FormState = { kind: 'purchase'; editing?: Purchase } | { kind: GeneralEntryType; editing?: GeneralExpense } | null
+import { useLoadFlow } from './useLoadFlow'
 
 export const ENTRY_LABEL: Record<GeneralEntryType, string> = { expense: 'Gasto', transfer: 'Transferencia', income: 'Ingreso' }
 
 export function Purchases() {
   const { data, pending, nameOf } = useGroup()
   const desktop = useIsDesktop()
-  const [choosing, setChoosing] = useState(false)
-  const [form, setForm] = useState<FormState>(null)
+  const { form, open, startChoosing, chooser, purchaseForm, expenseForm } = useLoadFlow()
   const feed = purchasesFeed(data.purchases, data.generalExpenses)
   const selectedId = form?.editing?.id ?? null
-
-  const open = (f: FormState) => {
-    setChoosing(false)
-    setForm(f)
-  }
-  const startChoosing = () => {
-    setForm(null)
-    setChoosing(true)
-  }
 
   const list = (
     <div className="space-y-4">
@@ -58,27 +44,6 @@ export function Purchases() {
       </ul>
     </div>
   )
-
-  const chooser = choosing ? (
-    <FormDrawer open main onClose={() => setChoosing(false)} title="¿Qué querés cargar?">
-      <div className="grid gap-2 pb-2">
-        <Button variant="outline" className="h-14 justify-start" onClick={() => open({ kind: 'purchase' })}>
-          <ShoppingBasket /> Compra de despensa
-        </Button>
-        <Button variant="outline" className="h-14 justify-start" onClick={() => open({ kind: 'expense' })}>
-          <Receipt /> Gasto
-        </Button>
-        <Button variant="outline" className="h-14 justify-start" onClick={() => open({ kind: 'transfer' })}>
-          <ArrowRightLeft /> Transferencia
-        </Button>
-        <Button variant="outline" className="h-14 justify-start" onClick={() => open({ kind: 'income' })}>
-          <HandCoins /> Ingreso
-        </Button>
-      </div>
-    </FormDrawer>
-  ) : null
-  const purchaseForm = form?.kind === 'purchase' ? <PurchaseForm key={form.editing?.id ?? 'new'} editing={form.editing} onClose={() => setForm(null)} /> : null
-  const expenseForm = form && form.kind !== 'purchase' ? <ExpenseForm key={form.editing?.id ?? form.kind} type={form.kind} editing={form.editing} onClose={() => setForm(null)} /> : null
 
   if (!desktop) {
     return (
@@ -106,7 +71,7 @@ export function Purchases() {
 /** La columna derecha sin nada abierto: dice qué hacer. */
 export function EmptyDetail({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid h-full place-items-center rounded-xl border-2 border-dashed p-8 text-center">
+    <div className="grid h-full place-items-center rounded-xl border border-dashed p-8 text-center">
       <p className="max-w-xs text-lg font-semibold text-muted-foreground">{children}</p>
     </div>
   )

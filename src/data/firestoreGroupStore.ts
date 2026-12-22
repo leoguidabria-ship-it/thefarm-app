@@ -2,7 +2,7 @@
 // subcolecciones. Firestore guarda una copia en el equipo (varias pestañas) y sube solo lo pendiente.
 // Cada cambio lleva su línea de Actividad (`activity_log`) en el mismo lote (spec 006, D5).
 import { collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
-import { entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
+import { adminActivity, entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
 import { generateGroupToken, newId, nextTimestamp } from '../lib/ids'
 import type { ActivityAction, ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import { createDevice } from './device'
@@ -358,8 +358,9 @@ export function createFirestoreGroupStore(): GroupStore {
       ]).finally(() => clearTimeout(timer))
 
       const token = generateGroupToken()
-      const group: Group = { id: token, name, currency: 'ARS', centlessMode: true, createdAt: Date.now() }
       const participants = participantNames.map((n): Participant => ({ id: participantId(), name: n, defaultWeight: 1, active: true }))
+      const adminId = participants[0].id
+      const group: Group = { id: token, name, currency: 'ARS', centlessMode: true, createdAt: Date.now(), adminId }
       await write([
         { path: groupPath(token), type: 'set', data: group },
         ...participants.map((p): Op => ({ path: subPath(token, 'participants', p.id), type: 'set', data: p })),
@@ -372,6 +373,7 @@ export function createFirestoreGroupStore(): GroupStore {
       rebuild(entry)
       refresh(entry)
       releaseSoon(token, entry)
+      device.setMe(token, adminId)
       return token
     },
 
@@ -390,6 +392,10 @@ export function createFirestoreGroupStore(): GroupStore {
     },
 
     renameGroup: (token, name) => write([{ path: groupPath(token), type: 'update', data: { name } }, line(token, groupActivity(token, name))]),
+    setAdmin(token, id) {
+      const name = findDoc(token, 'participants', id)?.name ?? ''
+      return write([{ path: groupPath(token), type: 'update', data: { adminId: id } }, line(token, adminActivity({ id, name }))])
+    },
     async addParticipant(token, name, options) {
       const participant: Participant = { id: participantId(), name, defaultWeight: 1, active: true }
       // Quien se suma desde «¿Quién sos?» todavía no está elegido en este equipo: la línea es suya.

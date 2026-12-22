@@ -155,7 +155,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
                   if (rows.length === 0) return null
                   return (
                     <div key={cat} className="space-y-1">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[cat]}</h4>
+                      <h4 className="text-xs font-semibold text-muted-foreground">{CATEGORY_LABEL[cat]}</h4>
                       {rows.map((o) => (
                         <button
                           key={`${o.purchaseId}-${o.purchaseItemId}`}

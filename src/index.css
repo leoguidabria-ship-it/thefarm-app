@@ -1,13 +1,13 @@
 @import 'tailwindcss';
 
 /* La letra viene empaquetada con la app (D6 de la spec 003): nada se pide afuera. */
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/figtree/wght.css';
 
 /*
  * El tema vive acá y en ningún otro lado (C24): dirección Fogón con la paleta Sol, que sale de los
  * colores del logo «La Granja».
  * - `:root` lleva SOLO colores. El bloque oscuro repite las mismas variables (C25).
- * - `html` lleva la forma: letra, radios, bordes y sombras. No cambia entre claro y oscuro.
+ * - `html` lleva la forma: letra, radios y bordes. No cambia entre claro y oscuro.
  *
  * El naranja (`--primary`) es siempre fondo, con texto azul encima. Como texto o ícono va
  * `--primary-text`; lo que se toca se recorta con `--primary-border` y lo elegido, con `--selected`
@@ -24,11 +24,10 @@
   --destructive: #b01e2e;
   --destructive-foreground: #ffffff;
   --positive: #046939;
-  --border: #113e6b;
-  --input: #113e6b;
-  --warn-border: #113e6b;
+  --border: #c9d7e8;
+  --input: #5d7a9c;
+  --warn-border: #c9a53a;
   --overlay: rgb(10 32 56 / 0.5);
-  --shadow-color: #113e6b;
   --grid: #f1f5fa;
   --sidebar: #113e6b;
   --sidebar-foreground: #f1f5fa;
@@ -46,6 +45,11 @@
   --selected: #113e6b;
   --primary-border: #113e6b;
   --sidebar-ring: #ffffff;
+  /* WhatsApp (spec 007): el botón que invita y el globo con el mensaje. */
+  --whatsapp: #137a43;
+  --whatsapp-foreground: #ffffff;
+  --bubble: #dcf5d0;
+  --bubble-foreground: #0b2949;
   /* La entrada (spec 005): azul de la bienvenida y trazos blancos. Igual en claro y en oscuro. */
   --entrada-1: #264466;
   --entrada-2: #1f3b5c;
@@ -58,15 +62,12 @@
 }
 
 html {
-  --f-sans: 'Archivo Variable', system-ui, sans-serif;
-  --display-stretch: 125%;
+  --f-sans: 'Figtree Variable', system-ui, sans-serif;
   --r-s: 6px;
   --r-m: 10px;
   --r-l: 14px;
   --r-btn: 999px;
-  --border-w: 2px;
-  --surface-shadow: 4px 4px 0 var(--shadow-color);
-  --btn-shadow: 3px 3px 0 var(--shadow-color);
+  --border-w: 1px;
 }
 
 /* Oscuro: lo decide el sistema (D3). */
@@ -81,11 +82,10 @@ html {
     --destructive: #ff8b8b;
     --destructive-foreground: #240608;
     --positive: #6fd685;
-    --border: #4f7aa6;
-    --input: #7c9fc4;
+    --border: #2b4668;
+    --input: #5d84ae;
     --warn-border: #a8963c;
     --overlay: rgb(3 9 16 / 0.65);
-    --shadow-color: #f3951e;
     --grid: #0a1726;
     --sidebar: #071120;
     --sidebar-foreground: #eaf1f9;
@@ -103,6 +103,11 @@ html {
     --selected: #fbab18;
     --primary-border: #fbab18;
     --sidebar-ring: #ffffff;
+    /* WhatsApp (spec 007): el botón que invita y el globo con el mensaje. */
+    --whatsapp: #1c8448;
+    --whatsapp-foreground: #ffffff;
+    --bubble: #0f4a34;
+    --bubble-foreground: #eaf1f9;
     /* La entrada (spec 005): azul de la bienvenida y trazos blancos. Igual en claro y en oscuro. */
     --entrada-1: #264466;
     --entrada-2: #1f3b5c;
@@ -144,6 +149,10 @@ html {
   --color-primary-text: var(--primary-text);
   --color-primary-border: var(--primary-border);
   --color-selected: var(--selected);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-bubble: var(--bubble);
+  --color-bubble-foreground: var(--bubble-foreground);
 
   --font-sans: var(--f-sans);
 
@@ -152,15 +161,13 @@ html {
   --radius-xl: var(--r-l);
   --radius-2xl: var(--r-l);
   --radius-btn: var(--r-btn);
-  --shadow-btn: var(--btn-shadow);
 }
 
-/* Una tarjeta. */
+/* Una tarjeta: liviana, sin sombra (spec 007, D2). */
 @utility surface {
   background-color: var(--card);
   border: var(--border-w) solid var(--border);
   border-radius: var(--r-l);
-  box-shadow: var(--surface-shadow);
 }
 
 /* El borde de un campo o de un botón. */
@@ -183,10 +190,6 @@ html {
     font-family: var(--f-sans);
     font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
-  }
-  h1,
-  h2 {
-    font-stretch: var(--display-stretch);
   }
   :focus-visible {
     outline: 2px solid var(--ring);

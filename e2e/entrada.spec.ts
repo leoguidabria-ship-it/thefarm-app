@@ -10,7 +10,8 @@ const CELULAR = { width: 375, height: 812 }
 const VIDEO = new URL('../src/assets/entrada.mp4', import.meta.url)
 const fase = (p: Page) => p.getByTestId('entrada').getAttribute('data-fase')
 const entrar = (p: Page) => p.getByRole('button', { name: 'Ingresar' })
-const inicio = (p: Page) => p.getByRole('button', { name: 'Crear un grupo' })
+// Lo que hay detrás de la entrada en un equipo sin grupo: «Entrá a tu grupo» (spec 007).
+const inicio = (p: Page) => p.getByRole('button', { name: 'Abrir el grupo' })
 
 /** Cuenta los pedidos del video (`.mp4`) que hace una página. */
 function contarVideo(p: Page) {

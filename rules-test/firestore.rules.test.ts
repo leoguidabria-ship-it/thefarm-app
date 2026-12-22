@@ -1,4 +1,5 @@
-// Pruebas X01–X08 de firestore.rules (spec 004) y X09–X12 del registro de Actividad (spec 006, C65) contra el emulador. Sin emulador se saltean: las corre
+// Pruebas X01–X08 de firestore.rules (spec 004), X09–X12 del registro de Actividad (spec 006, C65) y X13 del
+// administrador (spec 007, C92) contra el emulador. Sin emulador se saltean: las corre
 // `npm run test:rules`, y evals/run.sh exige que pasen.
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
@@ -159,6 +160,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas del registro de Ac
     await assertSucceeds(lote.commit())
     await assertSucceeds(getDoc(ref(con, LINEA.id)))
     await assertSucceeds(getDocs(collection(con, 'groups', TOKEN, 'activity_log')))
+  })
+
+  test('X13 las reglas de antes aceptan el `adminId` del grupo, y su línea en el mismo lote', async () => {
+    const crear = writeBatch(con)
+    crear.set(doc(con, 'groups', OTRO), { ...grupo(OTRO), adminId: 'p1' })
+    await assertSucceeds(crear.commit())
+    const pasar = writeBatch(con)
+    pasar.update(doc(con, 'groups', TOKEN), { adminId: 'p2' })
+    pasar.set(ref(con, 'a5'), linea('a5', { subject: 'participant', subjectId: 'p2', label: 'Beto', amount: null }))
+    await assertSucceeds(pasar.commit())
   })
 
   test('X10 sin sesión no se lee ni se crea una línea', async () => {

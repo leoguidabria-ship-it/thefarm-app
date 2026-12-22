@@ -2,6 +2,7 @@
 // computadora y la revisión de accesibilidad.
 // Ana, Beto y Caro · dos tickets (uno de 4 ítems) · un gasto · un menú · deudas y «Sin asignar».
 import { expect, type Page } from '@playwright/test'
+import { crearGrupo } from './crear'
 
 export const SEED_GROUP = 'Finde en la chacra'
 
@@ -40,17 +41,7 @@ async function ticket(p: Page, titulo: string, pagador: string, items: Item[]) {
 
 /** Crea el grupo de muestra y devuelve su dirección. Deja la app en Balances. */
 export async function seedGroup(p: Page): Promise<string> {
-  await p.goto('/')
-  await p.getByRole('button', { name: 'Crear un grupo' }).click()
-  await p.getByLabel('Nombre del grupo').fill(SEED_GROUP)
-  await p.getByLabel('Participante 1').fill('Ana')
-  await p.getByLabel('Participante 2').fill('Beto')
-  await p.getByRole('button', { name: 'Sumar otro participante' }).click()
-  await p.getByLabel('Participante 3').fill('Caro')
-  await p.getByRole('button', { name: 'Crear grupo' }).click()
-  await p.getByRole('button', { name: 'Ana' }).click()
-  await expect(p.getByText('Tu saldo neto')).toBeVisible()
-  const url = p.url()
+  const url = await crearGrupo(p, SEED_GROUP, ['Ana', 'Beto', 'Caro'])
 
   await ticket(p, 'Coto del 30', 'Ana (vos)', [
     { producto: 'Vacío', categoria: 'Comida', unidad: 'kg', qty: '2,5', total: true, monto: '30000' },

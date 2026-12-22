@@ -103,6 +103,10 @@ node evals/published.mjs https://<dirección>
 | `PASS C44` | Los encabezados están en la raíz y en un grupo, y el navegador no se queda con una versión vieja |
 | `PASS C58` | Un archivo de código que no existe da 404 y no la app |
 | `PASS C77` | `sw.js`, que maneja las versiones, llega bien y el navegador pregunta siempre por él. Dice qué versión está publicada |
+| `PASS C93` | El enlace lleva el título, la frase y la imagen de la vista previa de WhatsApp |
+
+Si `C93` dice que falta la imagen, revisá que siga tildado **Enable access to System Environment Variables** (paso 7):
+de ahí sale la dirección con la que se arma ([Vercel][v-system-env]). Después, volvé a compilar (paso 9).
 
 Si `C44` falla, contalo antes de seguir. Hay dos cosas que la documentación de Vercel no dice y se ven recién acá:
 
@@ -303,7 +307,7 @@ Leídas el 2026-12-20:
 - `vercel.json`: redirecciones (primero los archivos que existen), encabezados y esquema: <https://vercel.com/docs/project-configuration/vercel-json>
 - Vite en Vercel y la redirección de las rutas: <https://vercel.com/docs/frameworks/frontend/vite>
 - Variables del proyecto: <https://vercel.com/docs/environment-variables>
-- `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_REF` y la casilla que las prende: <https://vercel.com/docs/environment-variables/system-environment-variables>
+- `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_REF`, `VERCEL_PROJECT_PRODUCTION_URL` (leída el 2026-12-22) y la casilla que las prende: <https://vercel.com/docs/environment-variables/system-environment-variables>
 - Versión de Node (`engines.node`): <https://vercel.com/docs/functions/runtimes/node-js/node-js-versions>
 - Versión de npm (la que trae Node 24: npm 11): <https://vercel.com/docs/package-managers>
 - Caché: <https://vercel.com/docs/caching/cache-control-headers>. Da `public, max-age=0, must-revalidate` como valor por
