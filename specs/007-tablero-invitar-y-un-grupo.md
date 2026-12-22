@@ -186,3 +186,59 @@ spec 006.
 | Sacar a alguien del todo | Hoy se desactiva y no se borra nada |
 | Actualizar las pantallas de Figma | Si Leo las quiere al día |
 | La animación con las fotos nuevas | Cuando Leo dé el «sí» |
+
+## Avance
+
+2026-12-22 · Construido en la rama `spec-007-tablero`. Falta el Gate 2, publicar y que Leo marque R22–R26; recién ahí se
+archiva.
+
+`bash evals/run.sh`: **95 pasan · 0 fallan**.
+
+| Criterio | Resultado | Con qué |
+|---|---|---|
+| C83 | PASS | T11; sin Archivo ni `font-stretch` en `src/` y `package.json` |
+| C84 | PASS | T12 |
+| C85 | PASS | T13, N10, G19 |
+| C86 | PASS | T14, con «Sin asignar» y sin él |
+| C87 | PASS | T15, Q01–Q04, Q07 |
+| C88 | PASS | T16, Q05 |
+| C89 | PASS | T17 |
+| C90 | PASS | T18, Q06 |
+| C91 | PASS | T20 |
+| C92 | PASS | `git diff 82ae389 -- firestore.rules` vacío; X13 |
+| C93 | PASS en `dist/` | `evals/link-preview.mjs` (`og.png` pesa 54 KB). Contra la dirección, después de publicar |
+| C94 | PASS | T21, 4 corridas |
+| C95 | PASS | T19, P01–P07, P13–P15, W01–W11, G17, G18 |
+| C96 | PASS | 95 pasan · 0 fallan |
+| C97 | PASS | `ARCHITECTURE.md` y 8 decisiones de la spec en `decisions.md` |
+
+C88, C89, C91 y C92 se probaron rompiendo a propósito lo que miden (un segundo enlace en el mensaje, compartir a la vista
+de todos, `/` sin abrir el grupo, reglas que rechazan `adminId`): los cuatro fallaron, y se volvió atrás.
+
+### Pruebas anteriores que cambiaron
+
+| Qué | Cambio | Por qué |
+|---|---|---|
+| Todo lo que crea un grupo (`seed.ts`, F, S, N, P, G) | Pasa por `/crear` (`e2e/crear.ts`) y ya no contesta «¿Quién sos?» | Puntos 13 y 22 |
+| F01 | Comprueba que a quien crea no se le pregunta, y la elección de nombre en un segundo equipo | Punto 13 |
+| F02, S01, G12, P01 | `/` abre el grupo en vez de listar recientes | Punto 20 |
+| F21, G03, G06, K09, G17, P04, P08, P10 | Lo de Inicio se mira en «Entrá a tu grupo», olvidando antes el grupo del equipo | Puntos 20 y 21 |
+| G05 | El pie de la barra lateral es el botón de WhatsApp, no «Volver al inicio» | Puntos 15 y 20 |
+| G07 | Para llegar a «¿Quién sos?» se olvida quién es el equipo | Punto 13 |
+| S08, W01–W11, P14 | El botón que marca «ya se ve la app» es «Abrir el grupo» | Punto 21 |
+| S09, G16 | El botón es «Copiar el enlace» | Punto 14 |
+| N05 | Le saca el administrador al grupo antes de sumarse con un nombre | Punto 18 |
+| N10 | Orden nuevo de las secciones | Punto 5 |
+| `evals/published-app.mjs`, `e2e/build-version.mjs` | Reconocen y marcan «Entrá a tu grupo» | Punto 21 |
+| C17 | Admite la línea de `adminId` | D8 |
+| C28 | Busca Archivo, no Figtree | D1 |
+| C75, C78 | Cambia solo su texto | Puntos 20 y 21 |
+
+### Lo que no se comprobó
+
+- WhatsApp de verdad y su vista previa (R24): solo se miró la dirección que se abre y las etiquetas.
+- iPhone y la app instalada (R26).
+- La variable de Vercel en una compilación real: se usó un valor inventado.
+- En Ajustes, a 375 px, el renglón de quien administra con un nombre largo puede pasar a tres líneas (65 px).
+
+Capturas, con nombres inventados: `docs/design/2026-12-22-tablero/`.
