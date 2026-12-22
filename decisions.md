@@ -526,3 +526,9 @@
 **Qué se decide**: debajo de 1024 px es un renglón con cuántos productos son, el total y «Ver», siempre, también con uno solo. Desplegado muestra la explicación y cada producto con sus acciones, y resolver uno no lo pliega. En la computadora se ve entero, debajo de las tres columnas.
 **Por qué**: una compra de súper deja quince productos sin asignar hasta que se cargan los menús, y desplegados eran quince tarjetas con tres botones arriba de las deudas: tapaban el tablero. Se descartó plegarlo solo a partir de cierta cantidad: la pantalla cambiaría de forma sola.
 **La invalidaría**: que la gente no lo abra y quede todo sin asignar.
+
+## 2026-12-22 · [entrada] La animación usa solo fotos propias y abre con la pileta
+
+**Qué se decide**: `src/assets/entrada.mp4` lleva siete fotos del grupo y ninguna de banco. La primera es la pileta, en color y por más de un segundo. Dura 7,3 s.
+**Por qué**: Leo pasó las fotos y pidió sacar los paisajes de banco y empezar por la pileta. En la versión anterior esa foto ya era la primera, pero en dorado y a oscuras no se reconocía. Las personas que aparecen están de acuerdo (Leo, 2026-12-22).
+**La invalidaría**: que alguien que aparece pida salir, o fotos nuevas.

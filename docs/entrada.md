@@ -47,5 +47,8 @@ npx firebase emulators:exec --project demo-lagranja "npx playwright test --proje
 
 ## Si hay gente en las fotos
 
-El repositorio y la app publicada son públicos. Hace falta que las personas estén de acuerdo antes de subir el video. Las fotos
-de Pexels se pueden usar y modificar gratis, pero no como parte de una marca: el logo no lleva ninguna foto.
+El repositorio y la app publicada son públicos. Hace falta que las personas estén de acuerdo antes de subir el video, y que no
+se lea ninguna patente. El logo no lleva ninguna foto.
+
+Desde el 2026-12-22 el video usa siete fotos propias del grupo y ninguna de banco. Leo confirmó ese día que las personas que
+aparecen están de acuerdo. Los originales no están en el repositorio.
