@@ -520,3 +520,9 @@
 **Qué se decide**: el botón «Cargar» está en la cabecera, entre el nombre del grupo y WhatsApp. En la computadora es «Cargar compra o gasto», arriba a la derecha. El boceto no lo muestra en el celular.
 **Por qué**: en el cuerpo de la pantalla desplazaría los montos y «Quién paga ahora», que son lo primero que se pide ver, y al final habría que desplazarse para cargar.
 **La invalidaría**: que R23 diga que no se encuentra cómo cargar, o que un nombre de grupo largo quede ilegible al lado de los dos botones.
+
+## 2026-12-22 · [tablero] En el celular, «Sin asignar» arranca plegado
+
+**Qué se decide**: debajo de 1024 px es un renglón con cuántos productos son, el total y «Ver», siempre, también con uno solo. Desplegado muestra la explicación y cada producto con sus acciones, y resolver uno no lo pliega. En la computadora se ve entero, debajo de las tres columnas.
+**Por qué**: una compra de súper deja quince productos sin asignar hasta que se cargan los menús, y desplegados eran quince tarjetas con tres botones arriba de las deudas: tapaban el tablero. Se descartó plegarlo solo a partir de cierta cantidad: la pantalla cambiaría de forma sola.
+**La invalidaría**: que la gente no lo abra y quede todo sin asignar.

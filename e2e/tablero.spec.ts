@@ -2,7 +2,7 @@
 // prueba usa equipos nuevos. El de sin señal (T19) está en instalar.spec.ts, que es donde la app se guarda.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import { crearGrupo, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
 
 const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-lagranja/databases/(default)/documents'
 const SIETE = ['Ana', 'Beto', 'Caro', 'Dani', 'Emi', 'Fede', 'Gabi']
@@ -438,6 +438,73 @@ test('T20 en un equipo hay un solo grupo: se abre solo, el último gana, y si no
   await soloEntrar()
 })
 
+/** Un ticket como los del súper: muchos productos, ninguno todavía en un menú. Cada uno, 1 u a $ 1.000. */
+async function ticketLargo(p: Page, productos: number) {
+  await cargar(p, 'Compra de despensa')
+  await p.getByLabel('¿Dónde compraste?').fill('Súper')
+  const panel = p.getByRole('dialog', { name: 'Sumar ítem' })
+  await p.getByRole('button', { name: 'Sumar ítem' }).click()
+  for (let i = 1; i <= productos; i++) {
+    await panel.getByLabel('Producto').fill(`Producto ${i}`)
+    await panel.getByRole('button', { name: 'Súper', exact: true }).click()
+    await panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'u', exact: true }).click()
+    await panel.getByLabel('Cantidad', { exact: true }).fill('1')
+    await panel.getByRole('button', { name: 'Por unidad', exact: true }).click()
+    await panel.getByLabel('Precio por unidad').fill('1000')
+    await panel.getByRole('button', { name: i < productos ? 'Listo y otro' : 'Listo', exact: true }).click()
+    if (i < productos) await expect(panel.getByLabel('Producto')).toHaveValue('')
+  }
+  await expect(panel).toHaveCount(0)
+  await guardar(p)
+  await expect(p.getByRole('button', { name: /Súper/ }).first()).toBeVisible()
+}
+
+test('T22 en el celular «Sin asignar» arranca plegado en un renglón, y desplegado deja resolver sin plegarse', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde de compras', SIETE)
+  await gasto(p, 'Nafta', '7000', 'Ana (vos)', dia(0))
+  await ticketLargo(p, 12)
+
+  const sin = region(p, 'Sin asignar')
+  const ver = sin.getByRole('button', { name: 'Ver lo que está sin asignar' })
+  for (const [width, height] of [
+    [360, 640],
+    [375, 812],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await p.goto(url)
+    await enBalances(p)
+    await expect(ver).toHaveAttribute('aria-expanded', 'false')
+    await expect(ver).toContainText('Ver')
+    await expect(sin).toContainText('12 productos')
+    await expect(p.getByTestId('unassigned-total')).toHaveText('$ 12.000')
+    await expect(p.getByTestId('unassigned-total')).toBeVisible()
+    await expect(sin.getByRole('listitem')).toHaveCount(0)
+    expect((await sin.boundingBox())!.height).toBeLessThanOrEqual(72)
+    const toque = (await ver.boundingBox())!
+    expect(Math.min(toque.width, toque.height)).toBeGreaterThanOrEqual(44)
+  }
+  // A 375 × 812, sin desplazar: quién paga y dónde empiezan las deudas.
+  expect(await p.evaluate(() => window.scrollY)).toBe(0)
+  await expect(region(p, 'Quién paga ahora')).toBeInViewport({ ratio: 1 })
+  await expect(region(p, 'Deudas').getByRole('heading', { name: 'Quién le paga a quién' })).toBeInViewport({ ratio: 1 })
+
+  await desplegarSinAsignar(p)
+  const ocultar = sin.getByRole('button', { name: 'Ocultar lo que está sin asignar' })
+  await expect(ocultar).toHaveAttribute('aria-expanded', 'true')
+  await expect(sin).toContainText('Mientras no se asigne, lo absorbe quien lo compró')
+  await expect(sin.getByRole('listitem')).toHaveCount(12)
+  for (const accion of ['Asignar a un menú', 'Repartir entre…', 'Se lo queda quien lo compró']) await expect(sin.getByRole('button', { name: accion })).toHaveCount(12)
+  await sin.getByRole('listitem', { name: 'Producto 3', exact: true }).getByRole('button', { name: 'Se lo queda quien lo compró' }).click()
+  await expect(sin.getByRole('listitem')).toHaveCount(11)
+  await expect(ocultar).toHaveAttribute('aria-expanded', 'true')
+  await expect(sin).toContainText('11 productos')
+  await expect(p.getByTestId('unassigned-total')).toHaveText('$ 11.000')
+  await ocultar.click()
+  await expect(sin.getByRole('listitem')).toHaveCount(0)
+})
+
 for (const esquema of ['light', 'dark'] as const) {
   for (const [width, height] of [
     [375, 812],
@@ -472,6 +539,8 @@ for (const esquema of ['light', 'dark'] as const) {
       await balances(p)
       await expect(p.getByTestId('who-pays')).toBeVisible()
       await revisar('Balances')
+      await desplegarSinAsignar(p)
+      await revisar('Balances con «Sin asignar» a la vista')
       await seccion(p, 'Ajustes').click()
       await expect(region(p, 'Administrador')).toBeVisible()
       await revisar('Ajustes del administrador')

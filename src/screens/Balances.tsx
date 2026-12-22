@@ -104,14 +104,7 @@ export function Balances() {
       </section>
     ) : null
   const sinAsignar = hasUnassigned ? (
-    <section aria-label="Sin asignar" className="space-y-3 control rounded-xl border-warn-border bg-warn p-4">
-      <div>
-        <h3 className="text-lg font-bold text-warn-foreground">Sin asignar</h3>
-        <p className="text-2xl font-bold text-warn-foreground" data-testid="unassigned-total">
-          {formatMoney(result.unassignedTotal)}
-        </p>
-        <p className="text-[13px] text-warn-foreground">Mientras no se asigne, lo absorbe quien lo compró.</p>
-      </div>
+    <Unassigned collapsible={!desktop} count={leftovers.length} total={formatMoney(result.unassignedTotal)} error={error}>
       <ul className="space-y-3 lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0">
         {leftovers.map((item) => (
           <li key={`${item.purchaseId}-${item.purchaseItemId}`} aria-label={item.name} className="surface space-y-2 p-3">
@@ -138,12 +131,7 @@ export function Balances() {
           </li>
         ))}
       </ul>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </section>
+    </Unassigned>
   ) : null
   const resueltos =
     resolved.length > 0 ? (
@@ -342,6 +330,48 @@ export function Balances() {
       )}
       {paneles}
     </div>
+  )
+}
+
+/**
+ * «Sin asignar». En el celular arranca plegado, en un renglón: una compra de súper deja muchos productos hasta que se
+ * cargan los menús, y desplegados taparían el tablero. El estado vive acá: resolver uno no lo pliega.
+ */
+function Unassigned({ collapsible, count, total, error, children }: { collapsible: boolean; count: number; total: string; error: string | null; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const shown = !collapsible || open
+  const hint = <p className="text-[13px] text-warn-foreground">Mientras no se asigne, lo absorbe quien lo compró.</p>
+  return (
+    <section aria-label="Sin asignar" className={cn('control rounded-xl border-warn-border bg-warn', collapsible ? 'px-3.5 py-2' : 'space-y-3 p-4')}>
+      {collapsible ? (
+        <div className="flex items-center justify-between gap-2 text-warn-foreground">
+          <div className="min-w-0">
+            <h3 className="text-[15px] font-bold leading-tight">Sin asignar</h3>
+            <p className="text-[13px] leading-tight">
+              {count === 1 ? '1 producto' : `${count} productos`} · <strong data-testid="unassigned-total">{total}</strong>
+            </p>
+          </div>
+          <Button variant="outline" size="sm" aria-expanded={open} aria-label={`${open ? 'Ocultar' : 'Ver'} lo que está sin asignar`} onClick={() => setOpen(!open)}>
+            {open ? 'Ocultar' : 'Ver'}
+          </Button>
+        </div>
+      ) : (
+        <div>
+          <h3 className="text-lg font-bold text-warn-foreground">Sin asignar</h3>
+          <p className="text-2xl font-bold text-warn-foreground" data-testid="unassigned-total">
+            {total}
+          </p>
+          {hint}
+        </div>
+      )}
+      {collapsible && shown ? <div className="mt-2 mb-3">{hint}</div> : null}
+      {shown ? children : null}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </section>
   )
 }
 

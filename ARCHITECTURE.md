@@ -268,7 +268,7 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 
 | Ancho | Orden |
 |---|---|
-| Celular | Resumen (tu saldo, tu gasto, total del grupo), «Quién paga ahora», avisos, «Sin asignar», deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
+| Celular | Resumen (tu saldo, tu gasto, total del grupo), «Quién paga ahora», avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
 | Computadora | «Quién paga ahora» y los tres montos en una fila; tres columnas (deudas, saldos, últimas compras con próximo menú); debajo, «Sin asignar» y sobrantes. Los avisos van arriba |
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
@@ -304,7 +304,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
 - `src/lib/tablero.test.ts`: `Q01`–`Q07`, lo que calculan el tablero y la invitación (spec 007).
-- `e2e/tablero.spec.ts`: flujos `T11`–`T18`, `T20` y `T21` de la spec 007; `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
+- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007; `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
 - `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740) y el flujo extra `G01` (el panel no se corre al escribir), un solo escenario encadenado

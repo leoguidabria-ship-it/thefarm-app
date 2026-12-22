@@ -3,7 +3,7 @@
 // en oscuro.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
 import { seedGroup } from './seed'
 
 test.describe.configure({ mode: 'default' })
@@ -126,6 +126,7 @@ for (const [width, height] of TAMANOS) {
       await page.goto(groupUrl)
       await page.getByRole('region', { name: 'Saldos' }).getByRole('button', { name: /^Beto/ }).click()
       await ver('Balances con desglose')
+      await desplegarSinAsignar(page)
       await boton('Repartir entre…').first().click()
       await ver('Repartir sobrante')
       await boton('Cancelar').click()

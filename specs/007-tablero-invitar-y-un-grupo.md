@@ -200,7 +200,7 @@ archiva.
 | C84 | PASS | T12 |
 | C85 | PASS | T13, N10, G19 |
 | C86 | PASS | T14, con «Sin asignar» y sin él |
-| C87 | PASS | T15, Q01–Q04, Q07 |
+| C87 | PASS | T15, T22, Q01–Q04, Q07 |
 | C88 | PASS | T16, Q05 |
 | C89 | PASS | T17 |
 | C90 | PASS | T18, Q06 |
@@ -214,6 +214,10 @@ archiva.
 
 C88, C89, C91 y C92 se probaron rompiendo a propósito lo que miden (un segundo enlace en el mensaje, compartir a la vista
 de todos, `/` sin abrir el grupo, reglas que rechazan `adminId`): los cuatro fallaron, y se volvió atrás.
+
+**Corrección antes del Gate 2** (2026-12-22): en el celular, «Sin asignar» arranca plegado. Con 15 productos mide 62 px a
+360 y a 375. T22 falla (12 renglones a la vista en vez de 0) si queda siempre desplegado. axe lo revisa plegado (G03, T21)
+y desplegado (G06, T21).
 
 ### Pruebas anteriores que cambiaron
 
@@ -229,6 +233,7 @@ de todos, `/` sin abrir el grupo, reglas que rechazan `adminId`): los cuatro fal
 | S09, G16 | El botón es «Copiar el enlace» | Punto 14 |
 | N05 | Le saca el administrador al grupo antes de sumarse con un nombre | Punto 18 |
 | N10 | Orden nuevo de las secciones | Punto 5 |
+| F06, F07, F08, N04, S03, G06 | En el celular despliegan «Sin asignar» antes de usarlo | Corrección antes del Gate 2 |
 | `evals/published-app.mjs`, `e2e/build-version.mjs` | Reconocen y marcan «Entrá a tu grupo» | Punto 21 |
 | C17 | Admite la línea de `adminId` | D8 |
 | C28 | Busca Archivo, no Figtree | D1 |

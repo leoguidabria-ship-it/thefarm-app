@@ -1,7 +1,7 @@
 // Flujos F01–F15 de la spec 002: un solo escenario, en orden, sobre el mismo navegador. Se verifica
 // mirando la pantalla, nunca el almacenamiento. Participantes: Ana, Beto, Caro.
 import { expect, test, type Page } from '@playwright/test'
-import { crearGrupo, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -141,6 +141,7 @@ test('F06 saldos y «Sin asignar» tras la cena', async () => {
   await expectSaldos({ Ana: '+$ 10.000', Beto: '-$ 5.000', Caro: '-$ 5.000' })
   await expect(page.getByTestId('unassigned-total')).toHaveText('$ 12.500')
   const sin = page.getByRole('region', { name: 'Sin asignar' })
+  await desplegarSinAsignar(page)
   await expect(sin.getByRole('listitem', { name: 'Carne' })).toContainText('0,5 kg')
   await expect(sin.getByRole('listitem', { name: 'Carne' })).toContainText('$ 5.000')
   await expect(sin.getByRole('listitem', { name: 'Coca' })).toContainText('3 u')
@@ -149,6 +150,7 @@ test('F06 saldos y «Sin asignar» tras la cena', async () => {
 
 test('F07 repartir la Coca a Caro y adjudicar la carne a quien la compró', async () => {
   const sin = page.getByRole('region', { name: 'Sin asignar' })
+  await desplegarSinAsignar(page)
   await sin.getByRole('listitem', { name: 'Coca' }).getByRole('button', { name: 'Repartir entre…' }).click()
   await page.getByRole('group', { name: 'Entre quiénes' }).getByRole('button', { name: 'Caro' }).click()
   await page.getByRole('button', { name: 'Repartir', exact: true }).click()
@@ -166,6 +168,7 @@ test('F08 deshacer un sobrante y volver a adjudicarlo', async () => {
   const resueltos = page.getByRole('region', { name: 'Sobrantes resueltos' })
   await resueltos.getByRole('listitem', { name: 'Carne' }).getByRole('button', { name: 'Deshacer' }).click()
   const sin = page.getByRole('region', { name: 'Sin asignar' })
+  await desplegarSinAsignar(page)
   await expect(sin.getByRole('listitem', { name: 'Carne' })).toContainText('$ 5.000')
   await expect(page.getByTestId('unassigned-total')).toHaveText('$ 5.000')
 

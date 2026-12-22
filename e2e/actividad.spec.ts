@@ -11,7 +11,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { crearGrupo, enBalances } from './crear'
+import { crearGrupo, desplegarSinAsignar, enBalances } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -188,9 +188,11 @@ test('N03 crear, editar, borrar y restaurar un gasto, una transferencia y un ing
 test('N04 asignar y deshacer un sobrante, y «Marcar como pagado»', async () => {
   await ir(ana, 'Balances')
   const sin = ana.getByRole('region', { name: 'Sin asignar' })
+  await desplegarSinAsignar(ana)
   await sin.getByRole('listitem', { name: 'Vacío' }).getByRole('button', { name: 'Se lo queda quien lo compró' }).click()
   await expect(sin).toHaveCount(0)
   await ana.getByRole('region', { name: 'Sobrantes resueltos' }).getByRole('listitem', { name: 'Vacío' }).getByRole('button', { name: 'Deshacer' }).click()
+  await desplegarSinAsignar(ana)
   await expect(sin.getByRole('listitem', { name: 'Vacío' })).toBeVisible()
 
   const deuda = ana.getByRole('region', { name: 'Deudas' }).getByRole('listitem').first()

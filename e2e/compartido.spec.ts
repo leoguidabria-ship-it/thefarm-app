@@ -3,7 +3,7 @@
 // Al final, los extra G12–G16: lo que los S no miran.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { crearGrupo, enBalances, olvidarGrupo } from './crear'
+import { crearGrupo, desplegarSinAsignar, enBalances, olvidarGrupo } from './crear'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -90,6 +90,7 @@ test('S02 lo que carga Ana le aparece a Beto', async () => {
 
 test('S03 los dos cargan a la vez y ven los mismos saldos', async () => {
   await ir(ana, 'Balances')
+  await desplegarSinAsignar(ana)
   await ana.getByRole('region', { name: 'Sin asignar' }).getByRole('button', { name: 'Se lo queda quien lo compró' }).click()
   await Promise.all([cargarGasto(ana, 'Nafta', '9000'), cargarGasto(beto, 'Peaje', '3000')])
   for (const p of [ana, beto]) {
