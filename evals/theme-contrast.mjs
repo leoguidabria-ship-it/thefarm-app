@@ -22,6 +22,11 @@ const PAIRS = [
   ['--whatsapp', '--card', 3],
   ['--whatsapp-foreground', '--whatsapp', 4.5],
   ['--bubble-foreground', '--bubble', 4.5],
+  // Spec 009: los colores de las iniciales que no están arriba.
+  ['--primary-foreground', '--primary', 4.5],
+  ['--secondary-foreground', '--secondary', 4.5],
+  ['--sidebar-foreground', '--sidebar', 4.5],
+  ['--background', '--foreground', 4.5],
 ]
 
 const lum = (hex) => {

@@ -37,7 +37,8 @@ La app está publicada en Vercel desde el 2026-12-21. Se instala como app y abre
 ## Contrato de datos — `src/types/domain.ts`
 
 Copia de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md` más una línea: `deletedAt?: number | null` en
-`LeftoverResolution` (spec 002, D8), y desde la spec 007, `adminId?: string` en `Group`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
+`LeftoverResolution` (spec 002, D8), desde la spec 007, `adminId?: string` en `Group`, y desde la spec 009,
+`avatar?: string | null` y `devices?: string[]` en `Participant`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
 Actividad) con `ActivityAction` y `ActivitySubject`; los tipos de antes no cambian (C17). Plata:
 `MoneyString` (entero en la unidad mínima, serializado). Cantidades: `MilliQty` (entero en
 milésimas; 1000 = 1).
@@ -83,7 +84,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
-| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`) y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida). Las claves `thefarm/…` no se leen ni se tocan |
+| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`) y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
 | `savedApp.ts` | Pide que la app se guarde en el equipo y decide cuándo pasar a una versión nueva («La app guardada en el equipo») |
 | `installPrompt.ts` | Guarda el aviso de instalación del navegador desde el arranque: `useInstallOffer`, `useInstalled` |
 | `same.ts` | Igualdad de contenido entre dos documentos |
@@ -118,6 +119,23 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 - **Leer la Actividad** (`watchActivity`, D7): ningún oyente del registro mientras no está abierta. Abierta, escucha
   las últimas 50 por `at` descendente; «Ver más» trae las 50 anteriores una vez (`getDocs` con `startAfter`), sin
   escucharlas. Usa el índice de un solo campo: no hace falta crear índices en Firebase.
+
+### La foto y el «en uso» (spec 009)
+
+Dos campos opcionales de `participants`, sin archivos aparte y con las mismas reglas.
+
+| Campo | Qué guarda | Quién lo escribe |
+|---|---|---|
+| `avatar` | La foto como `data:image/jpeg;base64,…` de 192 × 192 y menos de 20.000 caracteres, o `null` | `updateParticipant`, desde Ajustes, quien puede renombrar |
+| `devices` | Un código al azar (24 hexadecimales) por cada equipo que usa ese nombre | El almacén solo, con `arrayUnion` y `arrayRemove` |
+
+- **Ninguno deja línea de Actividad.** Renombrar y desactivar cambian solo sus campos (también en la versión anterior): no los borran.
+- **Qué se dibuja**: `shownPhoto` (`src/lib/avatar.ts`) acepta solo `data:image/jpeg` y `data:image/webp`; cualquier otra cosa muestra la inicial. El color de la inicial sale del `id` (`colorIndex`), de seis pares de la paleta.
+- **Achicar** (`components/shrinkPhoto.ts`): el navegador abre el archivo en un `<img>` (aplica la orientación), se recorta el cuadrado del medio en un lienzo de 192 y se exporta JPEG bajando la calidad hasta que entra. El lienzo no conserva EXIF. El original no se sube.
+- **La marca**: el almacén la revisa al tener el grupo listo, una vez por grupo abierto y persona elegida (`markChanges`): pone el código en quien es este equipo y lo saca de los demás, y escribe solo lo que falta. Sirve igual para quien crea, quien se suma, quien cambia de nombre y quien había elegido antes de esta versión. Sin señal queda pendiente como cualquier cambio; `outbox.ts` tiene para esto las operaciones `union` y `remove`.
+- **«En uso»** (`usedByOthers`): la persona tiene algún código distinto al de este equipo.
+- **«¿Quién sos?»** es una sola lista, `components/PeoplePicker.tsx`, en la entrada y en «Cambiar quién sos». Tocar un nombre en uso que no es el propio cambia la lista por la pregunta «Ya lo está usando otro celular. ¿Sos vos?». Es un aviso, no un candado.
+- En Ajustes, el círculo de cada fila abre `components/PhotoPanel.tsx` para quien tiene `canManage`; para los demás es solo la imagen.
 
 ### La app guardada en el equipo — `pwa/`
 
@@ -307,6 +325,8 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007; `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
+- `src/lib/avatar.test.ts`: `L01`–`L05`, qué se dibuja, el color y la marca (spec 009).
+- `e2e/fotos.spec.ts`: flujos `J01`–`J11` de la spec 009, con dos o más navegadores. Las imágenes se dibujan en `e2e/dibujos.ts`: ninguna foto entra al repositorio. Antes de abrir en otro equipo un grupo recién creado, espera a que esté en el emulador.
 - `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740) y el flujo extra `G01` (el panel no se corre al escribir), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
 - El título de cada prueba empieza con su identificador.
@@ -319,11 +339,11 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
 - `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) está en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
 - Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
-- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, `X09`–`X12` del registro de Actividad y `X13` del administrador, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
+- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, `X09`–`X12` del registro de Actividad `X13` del administrador y `X14`–`X15` de la foto y la marca, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
 - `e2e/actividad.spec.ts`: flujos `N01`–`N11` de la spec 006 y el extra `G19` (accesibilidad de Actividad y Ajustes). Mira el servidor con la API del emulador como administrador (`Bearer owner`). `N08` pone en el emulador las reglas de `c878f7d` (las de antes) y las restaura. `N09` cuenta las consultas que viajan en el canal `Listen` de Firestore.
 - `e2e/instalar.spec.ts`: flujos `P01`–`P15` de la spec 006, parte B. Compila cinco versiones (`e2e/build-version.mjs`) en `node_modules/.tmp/instalar/` y las sirve con `evals/vercel-server.mjs`; publicar es cambiar la carpeta. `src/lib/install.test.ts`: `I01`–`I03`.
-- Playwright tiene siete proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad`, `tablero`, `entrada` (parte de un navegador vacío) e `instalar`. Solo los dos últimos dejan guardar la app (`serviceWorkers`).
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) C63–C82 (spec 006) y C83–C97 (spec 007). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+- Playwright tiene ocho proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad`, `tablero`, `entrada` (parte de un navegador vacío), `instalar` y `fotos`. Solo `entrada` e `instalar` dejan guardar la app (`serviceWorkers`).
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) C63–C82 (spec 006), C83–C97 (spec 007) y C106–C118 (spec 009). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca. `entrada-video.mjs` mide el video de la entrada (C51–C53) con `ffmpeg` y `ffprobe`, que tienen que estar en el PATH.
 - `evals/published-app.mjs <dirección>` repite C75 y C76 contra lo publicado, con Firebase cortado. `evals/pwa-dist.mjs` (C74) mira `dist/`.
 - `evals/link-preview.mjs` (C93) compila con y sin la variable de Vercel y mira las etiquetas y la imagen.

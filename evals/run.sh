@@ -111,7 +111,7 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8 y, desde la spec 007, en `adminId`; la 006 suma tipos al final
+c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y en `avatar` y `devices` (spec 009); la 006 suma tipos al final
   local cur old stat added extra
   cur=$(mktemp); old=$(mktemp)
   # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
@@ -121,8 +121,8 @@ c17() { # El contrato cambió solo en la línea de D8 y, desde la spec 007, en `
   added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
   extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
   rm -f "$cur" "$old"
-  added=$(printf '%s\n' "$added" | sed -E 's|^(\+  adminId\?: string;) //.*|\1|')
-  { [ "$stat" = "2 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8 y de adminId (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8 y de adminId"; ev "numstat=$stat líneas=$added al final=$extra"; }
+  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]);) //.*#\1#')
+  { [ "$stat" = "4 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar y devices (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar y devices"; ev "numstat=$stat líneas=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -561,12 +561,66 @@ c97() { # La documentación dice lo nuevo
 }
 
 c83; c84; c85; c86; c87; c88; c89; c90; c91; c92; c93; c94; c95; c97
+
+# --- Spec 009 · la foto de cada persona y el aviso de «nombre en uso» -----------------------------
+# Después de publicar: `node evals/published.mjs <dirección>` y `node evals/published-app.mjs <dirección>`. R29-R31 las
+# marca Leo: no tienen chequeo.
+
+c106() { t007 C106 "la foto o la inicial en las dos listas de «¿Quién sos?», con el botón llamado como la persona" J02; }
+c107() { t007 C107 "la foto se carga desde Ajustes, con vista previa, llega al otro equipo y se puede sacar" J01 J04; }
+c108() { t007 C108 "solo la carga quien puede renombrar" J03; }
+c109() { # Queda liviana y sin datos de más
+  local out u rc; pw_json; out=$(pw_ids J05); rc=$?
+  u=$(vt_ids src/lib L03) || rc=1
+  [ $rc -eq 0 ] && ok "C109 una foto de 4000 × 3000 girada y con ubicación queda de 192 × 192, derecha, en menos de 20 KB y sin esos datos (J05, L03)" || { ko "C109 queda liviana y sin datos de más"; ev "$out $u"; }
+}
+c110() { t007 C110 "un archivo que no es imagen avisa en castellano y no guarda" J06; }
+c111() { # No se llama afuera
+  local out u rc; pw_json; out=$(pw_ids J07); rc=$?
+  u=$(vt_ids src/lib L01) || rc=1
+  [ $rc -eq 0 ] && ok "C111 con una dirección de internet en la foto se ve la inicial y no se pide nada (L01, J07)" || { ko "C111 no se llama afuera"; ev "$out $u"; }
+}
+c112() { # Los permisos no cambian
+  local diff out u rc
+  diff=$(git diff --stat a856d1d -- firestore.rules)
+  out=$(vt_ids rules-test X14); rc=$?
+  pw_json; u=$(pw_ids J03) || rc=1
+  { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C112 firestore.rules es la de a856d1d, acepta la foto, y renombrar o desactivar no la borra (X14, J03)" || { ko "C112 los permisos no cambian"; ev "$out $u $diff"; }
+}
+c113() { t007 C113 "axe sin problemas serios, claro y oscuro, a 375 y 1280, y 8 personas entran en 375 × 812" J11; }
+c115() { # La documentación dice lo nuevo
+  local w missing="" n
+  for w in "avatar" "devices" "en uso" "src/lib/avatar.ts" "lagranja/device"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  n=$(grep -cE "^## 20[0-9]{2}-[0-9]{2}-[0-9]{2} · \[(fotos|en uso)\]" decisions.md)
+  { [ -z "$missing" ] && [ "$n" -ge 4 ]; } && ok "C115 ARCHITECTURE.md dice lo nuevo y decisions.md tiene $n decisiones de la spec 009" || { ko "C115 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 009: $n"; }
+}
+c116() { t007 C116 "un nombre en uso avisa y pregunta; uno libre entra sin preguntar" J08; }
+c117() { # La marca dice la verdad
+  local out u rc; pw_json; out=$(pw_ids J09); rc=$?
+  u=$(vt_ids src/lib L02 L04) || rc=1
+  [ $rc -eq 0 ] && ok "C117 la marca se suelta al cambiar, se pone sola al abrir y anda sin señal (J09, L04)" || { ko "C117 la marca dice la verdad"; ev "$out $u"; }
+}
+c118() { # La marca no dice nada de la persona
+  local diff out u v rc
+  diff=$(git diff --stat a856d1d -- firestore.rules)
+  pw_json; out=$(pw_ids J10); rc=$?
+  u=$(vt_ids src/lib L05) || rc=1
+  v=$(vt_ids rules-test X15) || rc=1
+  { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C118 se guarda solo un código al azar, con las reglas de antes y sin líneas de Actividad (L05, X15, J10)" || { ko "C118 la marca no dice nada de la persona"; ev "$out $u $v $diff"; }
+}
+
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde
   [ "$failed" -eq 0 ] && ok "C96 sigue todo en verde (ningún FAIL antes de este)" || ko "C96 sigue todo en verde"
 }
 c96
+
+c114() { # Sigue todo en verde
+  [ "$failed" -eq 0 ] && ok "C114 sigue todo en verde (ningún FAIL antes de este)" || ko "C114 sigue todo en verde"
+}
+c114
 
 printf '%s pasan · %s fallan\n' "$passed" "$failed"
 [ "$failed" = "0" ]
