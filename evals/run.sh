@@ -604,7 +604,7 @@ c118() { # La marca no dice nada de la persona
   local diff out u v rc
   diff=$(git diff --stat a856d1d -- firestore.rules)
   pw_json; out=$(pw_ids J10); rc=$?
-  u=$(vt_ids src/lib L05) || rc=1
+  u=$(vt_ids src/data L05) || rc=1
   v=$(vt_ids rules-test X15) || rc=1
   { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C118 se guarda solo un código al azar, con las reglas de antes y sin líneas de Actividad (L05, X15, J10)" || { ko "C118 la marca no dice nada de la persona"; ev "$out $u $v $diff"; }
 }

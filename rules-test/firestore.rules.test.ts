@@ -120,6 +120,29 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
       await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'leftover_resolutions', 'r1'), { allocatedCost: monto }))
     }
   })
+
+  test('X14 las reglas de antes aceptan la foto, y renombrar o desactivar no la borra', async () => {
+    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
+    const avatar = `data:image/jpeg;base64,${'A'.repeat(19_000)}`
+    await assertSucceeds(updateDoc(ana, { avatar }))
+    // Así renombra y desactiva la versión anterior de la app: solo esos campos.
+    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
+    await assertSucceeds(updateDoc(ana, { active: false }))
+    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', active: false, avatar })
+    await assertSucceeds(updateDoc(ana, { avatar: null }))
+  })
+
+  test('X15 la marca de equipos se suma y se saca sin pisar la de otro, y nada más cambia', async () => {
+    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('uno') }))
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
+    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
+    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', devices: ['uno', 'dos'] })
+    await assertSucceeds(updateDoc(ana, { devices: arrayRemove('uno') }))
+    expect((await getDoc(ana)).data()?.devices).toEqual(['dos'])
+    await assertFails(updateDoc(doc(sin, 'groups', TOKEN, 'participants', 'p1'), { devices: arrayUnion('tres') }))
+  })
 })
 
 describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas del registro de Actividad (spec 006, C65)', () => {
@@ -170,29 +193,6 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas del registro de Ac
     pasar.update(doc(con, 'groups', TOKEN), { adminId: 'p2' })
     pasar.set(ref(con, 'a5'), linea('a5', { subject: 'participant', subjectId: 'p2', label: 'Beto', amount: null }))
     await assertSucceeds(pasar.commit())
-  })
-
-  test('X14 las reglas de antes aceptan la foto, y renombrar o desactivar no la borra', async () => {
-    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
-    const avatar = `data:image/jpeg;base64,${'A'.repeat(19_000)}`
-    await assertSucceeds(updateDoc(ana, { avatar }))
-    // Así renombra y desactiva la versión anterior de la app: solo esos campos.
-    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
-    await assertSucceeds(updateDoc(ana, { active: false }))
-    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', active: false, avatar })
-    await assertSucceeds(updateDoc(ana, { avatar: null }))
-  })
-
-  test('X15 la marca de equipos se suma y se saca sin pisar la de otro, y nada más cambia', async () => {
-    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
-    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('uno') }))
-    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
-    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
-    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
-    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', devices: ['uno', 'dos'] })
-    await assertSucceeds(updateDoc(ana, { devices: arrayRemove('uno') }))
-    expect((await getDoc(ana)).data()?.devices).toEqual(['dos'])
-    await assertFails(updateDoc(doc(sin, 'groups', TOKEN, 'participants', 'p1'), { devices: arrayUnion('tres') }))
   })
 
   test('X10 sin sesión no se lee ni se crea una línea', async () => {

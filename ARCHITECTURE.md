@@ -325,7 +325,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007; `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
-- `src/lib/avatar.test.ts`: `L01`–`L05`, qué se dibuja, el color y la marca (spec 009).
+- `src/lib/avatar.test.ts`: `L01`–`L04`, qué se dibuja, el color y la marca; `src/data/device.test.ts`: `L05`, el código del equipo (spec 009).
 - `e2e/fotos.spec.ts`: flujos `J01`–`J11` de la spec 009, con dos o más navegadores. Las imágenes se dibujan en `e2e/dibujos.ts`: ninguna foto entra al repositorio. Antes de abrir en otro equipo un grupo recién creado, espera a que esté en el emulador.
 - `e2e/flujos.spec.ts`: flujos `F01`–`F24` de Playwright (Chromium, 375 × 812; F20 y F22–F24 usan 360 × 740) y el flujo extra `G01` (el panel no se corre al escribir), un solo escenario encadenado
   sobre el mismo navegador; verifican mirando la pantalla. Configuración en `playwright.config.ts`.
