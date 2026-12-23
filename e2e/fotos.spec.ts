@@ -3,7 +3,7 @@
 //   J01  se carga desde Ajustes, con vista previa, y aparece en otro equipo (C107)
 //   J02  la foto o la inicial en las dos listas de «¿Quién sos?» (C106)
 //   J03  solo la carga quien puede (C108); renombrar y desactivar no la borran (C112)
-//   J04  «Sacar foto» vuelve a la inicial (C107)
+//   J04  «Quitar foto» vuelve a la inicial (C107)
 //   J05  queda liviana, derecha y sin los datos que traía (C109)
 //   J06  un archivo que no sirve (C110)
 //   J07  no se llama afuera (C111)
@@ -107,7 +107,7 @@ test('J01 la foto se carga desde Ajustes, se ve antes de guardar y aparece en ot
   await boton(ana, 'Foto de Ana').click()
   await expect(avatar(panel(ana, 'Ana'))).toHaveText('A')
   await expect(boton(ana, 'Guardar')).toHaveCount(0)
-  await expect(boton(ana, 'Sacar foto')).toHaveCount(0)
+  await expect(boton(ana, 'Quitar foto')).toHaveCount(0)
   await elegirArchivo(ana, dibujo)
   await expect(foto(panel(ana, 'Ana'))).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
   // La vista previa es un círculo.
@@ -182,9 +182,9 @@ test('J03 quien no administra ve las fotos y no puede cambiarlas; renombrar y de
   await expect(foto(fila(beto, 'Caro'))).toHaveAttribute('src', antes!)
 })
 
-test('J04 «Sacar foto» vuelve a la inicial, en los dos equipos', async () => {
+test('J04 «Quitar foto» vuelve a la inicial, en los dos equipos', async () => {
   await boton(ana, 'Foto de Caro').click()
-  await boton(ana, 'Sacar foto').click()
+  await boton(ana, 'Quitar foto').click()
   await expect(panel(ana, 'Caro')).toHaveCount(0)
   for (const p of [ana, beto]) {
     await expect(foto(fila(p, 'Caro'))).toHaveCount(0)
@@ -264,7 +264,7 @@ test('J07 con una dirección de internet en la foto se ve la inicial y no se pid
   await expect(avatar(fila(ana, 'Beto'))).toHaveText('B')
   await boton(ana, 'Foto de Beto').click()
   await expect(avatar(panel(ana, 'Beto'))).toHaveText('B')
-  await expect(boton(ana, 'Sacar foto')).toHaveCount(0)
+  await expect(boton(ana, 'Quitar foto')).toHaveCount(0)
   await boton(ana, 'Cancelar').click()
   await otro.waitForTimeout(500)
   expect(pedidos.filter((u) => u.includes('example.invalid'))).toEqual([])

@@ -60,7 +60,7 @@ export function PhotoPanel({ person, onSave, onClose }: { person: Participant; o
         </Button>
         {shownPhoto(person.avatar) && !draft ? (
           <Button variant="outline" className="w-full" onClick={() => onSave(null)}>
-            Sacar foto
+            Quitar foto
           </Button>
         ) : null}
         <ErrorNote message={error} />

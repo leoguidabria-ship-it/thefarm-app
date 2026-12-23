@@ -33,7 +33,7 @@ Describe `main` en el commit `a856d1d`. Quien implemente corre primero `git log 
 1. **En «¿Quién sos?», cada nombre lleva su foto** en un círculo a la izquierda, en las dos pantallas.
 2. **Quien no tiene foto muestra su inicial** sobre un color. El color sale de la persona: es el mismo en todos los equipos.
 3. **La foto se carga en Ajustes**, desde la fila de cada persona: tocar el círculo abre un panel con «Elegir foto» y, si ya
-   hay una, «Sacar foto». Lo ve quien hoy puede renombrar.
+   hay una, «Quitar foto». Lo ve quien hoy puede renombrar.
 4. **Antes de guardar se ve cómo queda**, recortada en círculo desde el centro, con «Guardar» y «Cancelar».
 5. **La foto se achica en el equipo que la carga**: 192 × 192, menos de 20 KB. No se sube el original, y se pierden los datos
    que trae adentro, como el lugar donde se sacó.
@@ -83,7 +83,7 @@ La numeración sigue después de la spec 008 (C105, R28).
 | # | Qué | Cómo se comprueba |
 |---|---|---|
 | C106 | La foto se ve en «¿Quién sos?» | Playwright: con una persona con foto y otra sin, en la entrada y en «Cambiar quién sos» aparecen la foto y la inicial. El botón se sigue llamando como la persona |
-| C107 | Se carga desde Ajustes | Playwright: elegir una imagen, ver cómo queda, guardar; aparece en otro equipo abierto en el mismo grupo. «Cancelar» no guarda. «Sacar foto» vuelve a la inicial |
+| C107 | Se carga desde Ajustes | Playwright: elegir una imagen, ver cómo queda, guardar; aparece en otro equipo abierto en el mismo grupo. «Cancelar» no guarda. «Quitar foto» vuelve a la inicial |
 | C108 | Solo la carga quien puede | Playwright: quien no administra ve las fotos en Ajustes y no puede cambiarlas |
 | C109 | Queda liviana y sin datos de más | Playwright con una foto de 4000 × 3000, girada y con ubicación: se guarda de 192 × 192, derecha, en menos de 20 KB y sin esos datos |
 | C110 | Un archivo que no sirve no rompe nada | Playwright: con un archivo que no es imagen avisa en castellano y no guarda |
