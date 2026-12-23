@@ -8,7 +8,6 @@ import {
   LedgerError,
   simplifyDebts,
   splitAmount,
-  whoPaysNow,
   type LedgerInput,
 } from './ledger'
 
@@ -155,7 +154,6 @@ describe('escenario completo', () => {
     const r = computeBalances(a12)
     expect(bals(a12)).toEqual({ a: '1500000', b: '-750000', c: '-750000' })
     expect(r.unassignedTotal).toBe('0')
-    expect(whoPaysNow(r.balances)).toBe('b')
   })
 
   it('A13 el sobrante se adjudica a quien compró', () => {
@@ -164,10 +162,9 @@ describe('escenario completo', () => {
     expect(computeBalances(input).unassignedTotal).toBe('0')
   })
 
-  it('A14 nafta de b en partes iguales: saldos, quién paga y deudas simplificadas', () => {
+  it('A14 nafta de b en partes iguales: saldos y deudas simplificadas', () => {
     const r = computeBalances(a14)
     expect(bals(a14)).toEqual({ a: '1200000', b: '-150000', c: '-1050000' })
-    expect(whoPaysNow(r.balances)).toBe('c')
     expect(simplifyDebts(r.balances)).toEqual([
       { from: 'c', to: 'a', amount: '1050000' },
       { from: 'b', to: 'a', amount: '150000' },
@@ -178,9 +175,7 @@ describe('escenario completo', () => {
     const t1 = entry({ id: 'T1', type: 'transfer', paidBy: 'c', amount: '1050000', splits: eq('a') })
     const t2 = entry({ id: 'T2', type: 'transfer', paidBy: 'b', amount: '150000', splits: eq('a') })
     const input: LedgerInput = { ...a14, generalExpenses: [nafta, t1, t2] }
-    const r = computeBalances(input)
     expect(bals(input)).toEqual({ a: '0', b: '0', c: '0' })
-    expect(whoPaysNow(r.balances)).toBeNull()
   })
 
   it('A16 borrar y restaurar la nafta', () => {

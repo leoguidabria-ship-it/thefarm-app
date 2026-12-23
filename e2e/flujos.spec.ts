@@ -158,7 +158,6 @@ test('F07 repartir la Coca a Caro y adjudicar la carne a quien la compró', asyn
 
   await expect(sin).toHaveCount(0)
   await expectSaldos({ Ana: '+$ 17.500', Beto: '-$ 5.000', Caro: '-$ 12.500' })
-  await expect(page.getByTestId('who-pays')).toHaveText('Caro')
   const deudas = page.getByRole('region', { name: 'Deudas' })
   await expect(deudas.getByRole('listitem', { name: 'Caro le paga a Ana' })).toContainText('$ 12.500')
   await expect(deudas.getByRole('listitem', { name: 'Beto le paga a Ana' })).toContainText('$ 5.000')

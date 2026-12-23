@@ -1,4 +1,4 @@
-import { AlertTriangle, Crown, Plus, Undo2 } from 'lucide-react'
+import { AlertTriangle, Plus, Undo2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
@@ -7,7 +7,7 @@ import { useIsDesktop } from '@/components/useIsDesktop'
 import { shortDate, todayISO } from '@/lib/dates'
 import { buildResolution, qtyForInput, transferFromDebt } from '@/lib/forms'
 import type { MenuDraft } from '@/lib/forms'
-import { computeBalances, simplifyDebts, whoPaysNow } from '@/lib/ledger'
+import { computeBalances, simplifyDebts } from '@/lib/ledger'
 import { formatMoney, formatQty, formatSigned } from '@/lib/money'
 import { hasMovements, latestSpending, nextMenu } from '@/lib/sorting'
 import { balanceBreakdown, byBalance, headerTotals, resolvedLeftovers, unassignedItems, type BalanceBreakdown, type UnassignedItem } from '@/lib/summary'
@@ -47,8 +47,6 @@ export function Balances() {
 
   const result = useMemo(() => computeBalances(data), [data])
   const totals = useMemo(() => headerTotals(data, meId), [data, meId])
-  const payer = whoPaysNow(result.balances)
-  const payerBalance = result.balances.find((b) => b.participantId === payer)?.balance
   const debts = useMemo(() => simplifyDebts(result.balances), [result])
   const leftovers = useMemo(() => unassignedItems(data), [data])
   const resolved = useMemo(() => resolvedLeftovers(data), [data])
@@ -70,23 +68,6 @@ export function Balances() {
       <Stat label="Tu saldo" value={formatSigned(totals.netBalance)} tone={signOf(totals.netBalance)} />
       <Stat label="Tu gasto" value={formatMoney(totals.yourSpend)} />
       <Stat label="Total del grupo" value={formatMoney(totals.groupTotal)} />
-    </section>
-  )
-  const quienPaga = (
-    <section aria-label="Quién paga ahora" className="rounded-xl border border-primary bg-secondary px-3.5 py-3 text-secondary-foreground lg:px-4">
-      <p className="flex items-center gap-2 text-[13px] font-semibold">
-        <Crown className="size-4" /> Quién paga ahora
-      </p>
-      {payer ? (
-        <>
-          <p className="text-2xl font-bold leading-tight lg:text-[28px]" data-testid="who-pays">
-            {nameOf(payer)}
-          </p>
-          <p className="text-[13px]">Es quien más debe: {formatSigned(payerBalance ?? '0').replace('-', '')}</p>
-        </>
-      ) : (
-        <p className="text-base font-semibold">Nadie debe plata: están a mano</p>
-      )}
     </section>
   )
   const avisos =
@@ -250,7 +231,7 @@ export function Balances() {
   const empezar = (
     <section aria-label="Empezar" className="space-y-3 rounded-xl border border-dashed p-6 text-center lg:mx-auto lg:max-w-lg">
       <p className="text-lg font-bold">Todavía no hay nada cargado</p>
-      <p className="text-sm text-muted-foreground">Cargá la primera compra y acá vas a ver quién paga, los saldos y las últimas compras.</p>
+      <p className="text-sm text-muted-foreground">Cargá la primera compra y acá vas a ver quién le paga a quién, los saldos y las últimas compras.</p>
       <Button className="w-full" onClick={load.startChoosing}>
         <Plus /> Cargar la primera compra
       </Button>
@@ -284,7 +265,6 @@ export function Balances() {
         ) : (
           <>
             {resumen}
-            {quienPaga}
             {avisos}
             {sinAsignar}
             {deudas}
@@ -299,7 +279,7 @@ export function Balances() {
     )
   }
 
-  // Computadora (spec 007, punto 7): quién paga y los tres montos en una fila; abajo, tres columnas. «Sin asignar» y
+  // Computadora (spec 007, punto 7): los tres montos en una fila; abajo, tres columnas. «Sin asignar» y
   // los sobrantes van después, para que el tablero entre sin desplazar.
   return (
     <div className="space-y-5">
@@ -312,10 +292,7 @@ export function Balances() {
       ) : (
         <>
           {avisos}
-          <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)] items-stretch gap-3.5">
-            {quienPaga}
-            {resumen}
-          </div>
+          {resumen}
           <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-5">
             {deudas}
             {saldos}
