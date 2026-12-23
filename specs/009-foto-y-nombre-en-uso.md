@@ -127,3 +127,44 @@ suya, queda resuelto.
 | Validar el celular con un código por SMS | Si el grupo deja de ser gente conocida. Pide el plan pago de Firebase |
 | Mover o acercar el recorte | Si alguna foto queda mal centrada (R29) |
 | Actualizar Figma | Si Leo lo quiere al día |
+
+## Avance
+
+2026-12-22, rama `spec-009-fotos`. Implementada y sin publicar. La spec sigue `en curso` hasta que Leo marque R29–R31.
+
+`bash evals/run.sh`: **108 pasan · 0 fallan** (16 min 49 s, con el emulador). `git log a856d1d..main` estaba vacío.
+
+| # | Evidencia |
+|---|---|
+| C106 | `PASS`: J02 |
+| C107 | `PASS`: J01, J04 |
+| C108 | `PASS`: J03 |
+| C109 | `PASS`: J05, L03 |
+| C110 | `PASS`: J06 |
+| C111 | `PASS`: L01, J07 |
+| C112 | `PASS`: X14, J03; `firestore.rules` sin diferencias con `a856d1d` |
+| C113 | `PASS`: J11 |
+| C114 | `PASS`: ningún `FAIL` |
+| C115 | `PASS`: `ARCHITECTURE.md` y 5 decisiones en `decisions.md` |
+| C116 | `PASS`: J08 |
+| C117 | `PASS`: J09, L04 |
+| C118 | `PASS`: L05, X15, J10 |
+
+Rotos a propósito y vueltos atrás; la prueba nombrada falló:
+
+| Criterio | Qué se rompió | Falló |
+|---|---|---|
+| C107 | El panel guarda al elegir, así que «Cancelar» no deshace | J01 |
+| C109 | La imagen entera se aplasta, sin recortar el centro | J05 |
+| C111 | Se dibuja cualquier texto de `avatar` | L01, J07 |
+| C116 | No se pregunta por un nombre en uso | J08 |
+| C117 | El nombre anterior no se suelta | L04, J09 |
+
+Capturas con dibujos de ejemplo: `docs/design/2026-12-22-fotos/`.
+
+Sin comprobar:
+
+- Safari y un iPhone o Android reales: la orientación al achicar se probó solo en Chromium.
+- El selector de fotos del celular.
+- Las reglas puestas en el proyecto real (no cambian) y los chequeos contra lo publicado.
+- La unión con la rama `spec-008-instalar`.
