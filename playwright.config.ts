@@ -12,7 +12,7 @@ const ENTRADA_VISTA = [manana.getFullYear(), String(manana.getMonth() + 1).padSt
 // sin cambios); «computadora» suma los flujos K y la revisión de accesibilidad de la spec 003;
 // «compartido», los flujos S entre dos equipos de la spec 004; «entrada», los flujos W de la spec 005;
 // «actividad», los flujos N de la spec 006; «instalar», los flujos P de la spec 006, parte B, y «tablero», los flujos T
-// de la spec 007 (el de sin señal, T19, va en «instalar»).
+// de la spec 007 (el de sin señal, T19, va en «instalar»), y «fotos», los flujos J de la spec 009.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
@@ -36,6 +36,7 @@ export default defineConfig({
     { name: 'tablero', testMatch: 'tablero.spec.ts' },
     { name: 'entrada', testMatch: 'entrada.spec.ts', use: { storageState: { cookies: [], origins: [] }, serviceWorkers: 'allow' } },
     { name: 'instalar', testMatch: 'instalar.spec.ts', use: { serviceWorkers: 'allow' } },
+    { name: 'fotos', testMatch: 'fotos.spec.ts' },
   ],
   webServer: {
     command: 'npm run build:emulator && npx vite preview --outDir dist-emulator --port 4173 --strictPort',

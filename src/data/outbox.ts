@@ -6,10 +6,13 @@ import { newId } from '../lib/ids'
 
 const PREFIX = 'lagranja/outbox/'
 
-/** `update` cambia solo esos campos; `set` reemplaza el documento entero. */
+/**
+ * `update` cambia solo esos campos; `set` reemplaza el documento entero. `union` y `remove` suman o sacan el valor de
+ * cada campo, que es una lista, sin pisar lo que sumaron otros equipos.
+ */
 export interface Op {
   path: string
-  type: 'set' | 'update'
+  type: 'set' | 'update' | 'union' | 'remove'
   data: object
 }
 

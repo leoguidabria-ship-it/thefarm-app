@@ -73,7 +73,9 @@ test('S01 Beto abre el enlace de Ana, dice quién es y entra', async () => {
   groupUrl = await crearGrupo(ana, 'Finde compartido', ['Ana', 'Beto', 'Caro'])
   await beto.goto(groupUrl)
   await expect(beto.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
-  await expect(beto.getByRole('listitem')).toHaveText(['Ana', 'Beto', 'Caro'])
+  // Desde la spec 009 cada renglón lleva además la inicial y, en quien ya entró, «en uso».
+  await expect(beto.getByRole('listitem')).toHaveCount(3)
+  await expect(beto.getByRole('listitem')).toContainText(['Ana', 'Beto', 'Caro'])
   await beto.getByRole('button', { name: 'Beto' }).click()
   await enBalances(beto)
   await beto.goto('/')

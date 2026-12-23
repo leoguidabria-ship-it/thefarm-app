@@ -3,6 +3,7 @@
 //   lagranja/recent         grupos recientes del equipo
 //   lagranja/entrada        el último día en que se tocó la flecha de la bienvenida (spec 005)
 // Las claves `thefarm/…` son de antes de compartir los datos: no se leen ni se tocan (spec 004, D2).
+import { newId } from '../lib/ids'
 import type { RecentGroup } from './GroupStore'
 
 const RECENT_KEY = 'lagranja/recent'
@@ -26,6 +27,9 @@ export function writeEntryDay(day: string) {
     // Sin almacenamiento (navegación privada): la entrada vuelve a aparecer, nada más.
   }
 }
+
+/** El código al azar de este equipo (spec 009, D9): no dice nada de quien entra. */
+const DEVICE_KEY = 'lagranja/device'
 
 export function createDevice(onMeChanged: (token: string) => void) {
   const listeners = new Set<() => void>()
@@ -51,6 +55,13 @@ export function createDevice(onMeChanged: (token: string) => void) {
   }
 
   return {
+    deviceCode(): string {
+      const known = window.localStorage.getItem(DEVICE_KEY)
+      if (known) return known
+      const code = newId()
+      window.localStorage.setItem(DEVICE_KEY, code)
+      return code
+    },
     getMe: (token: string) => window.localStorage.getItem(ME_PREFIX + token),
     setMe(token: string, participantId: string) {
       window.localStorage.setItem(ME_PREFIX + token, participantId)

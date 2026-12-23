@@ -1,10 +1,10 @@
 // Pruebas X01–X08 de firestore.rules (spec 004), X09–X12 del registro de Actividad (spec 006, C65) y X13 del
-// administrador (spec 007, C92) contra el emulador. Sin emulador se saltean: las corre
+// administrador (spec 007, C92), y X14–X15 de la foto y la marca de equipos (spec 009, C112 y C118), contra el emulador. Sin emulador se saltean: las corre
 // `npm run test:rules`, y evals/run.sh exige que pasen.
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt_-'
 const OTRO = 'ZbCdEfGhIjKlMnOpQrSt_-'
@@ -119,6 +119,29 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
       await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'general_expenses', 'g1'), { amount: monto }))
       await assertFails(updateDoc(doc(con, 'groups', TOKEN, 'leftover_resolutions', 'r1'), { allocatedCost: monto }))
     }
+  })
+
+  test('X14 las reglas de antes aceptan la foto, y renombrar o desactivar no la borra', async () => {
+    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
+    const avatar = `data:image/jpeg;base64,${'A'.repeat(19_000)}`
+    await assertSucceeds(updateDoc(ana, { avatar }))
+    // Así renombra y desactiva la versión anterior de la app: solo esos campos.
+    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
+    await assertSucceeds(updateDoc(ana, { active: false }))
+    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', active: false, avatar })
+    await assertSucceeds(updateDoc(ana, { avatar: null }))
+  })
+
+  test('X15 la marca de equipos se suma y se saca sin pisar la de otro, y nada más cambia', async () => {
+    const ana = doc(con, 'groups', TOKEN, 'participants', 'p1')
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('uno') }))
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
+    await assertSucceeds(updateDoc(ana, { devices: arrayUnion('dos') }))
+    await assertSucceeds(updateDoc(ana, { name: 'Anita' }))
+    expect((await getDoc(ana)).data()).toEqual({ ...VALIDOS.participants, name: 'Anita', devices: ['uno', 'dos'] })
+    await assertSucceeds(updateDoc(ana, { devices: arrayRemove('uno') }))
+    expect((await getDoc(ana)).data()?.devices).toEqual(['dos'])
+    await assertFails(updateDoc(doc(sin, 'groups', TOKEN, 'participants', 'p1'), { devices: arrayUnion('tres') }))
   })
 })
 

@@ -1,7 +1,8 @@
 // GroupStore sobre Firestore, con la forma de la sección 5 del plan: `groups/{token}` y cinco
 // subcolecciones. Firestore guarda una copia en el equipo (varias pestañas) y sube solo lo pendiente.
 // Cada cambio lleva su línea de Actividad (`activity_log`) en el mismo lote (spec 006, D5).
-import { collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
+import { markChanges } from '../lib/avatar'
 import { adminActivity, entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
 import { generateGroupToken, newId, nextTimestamp } from '../lib/ids'
 import type { ActivityAction, ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
@@ -60,6 +61,8 @@ interface Entry {
   pending: { [K in Sub]?: string[] }
   data: GroupSnapshot | null
   state: GroupState
+  /** La persona en la que ya se dejó la marca de este equipo desde que se abrió el grupo. */
+  marked?: string
   listeners: Set<() => void>
   stop: (() => void) | null
   staleTimer?: ReturnType<typeof setTimeout>
@@ -111,6 +114,23 @@ export function createFirestoreGroupStore(): GroupStore {
       rejected: entry.rejected,
     }
     entry.listeners.forEach((l) => l())
+    mark(entry)
+  }
+
+  /**
+   * La marca de este equipo va en quien es ahora y en nadie más (spec 009, puntos 9 y 10). Se mira una vez por grupo
+   * abierto y persona, y se escribe solo lo que falta. No deja línea de Actividad.
+   */
+  function mark(entry: Entry): void {
+    if (!entry.data) return
+    const { group, participants } = entry.data
+    const meId = device.getMe(group.id)
+    if (!meId || meId === entry.marked || !participants.some((p) => p.id === meId)) return
+    const code = device.deviceCode()
+    const changes = markChanges(participants, meId, code, entry.marked)
+    entry.marked = meId
+    if (changes.length === 0) return
+    void write(changes.map(({ id, change }): Op => ({ path: subPath(group.id, 'participants', id), type: change === 'add' ? 'union' : 'remove', data: { devices: code } })))
   }
 
   /** Rearma el grupo cuando cambió su contenido. Antes de que hablen todos los oyentes no hay grupo. */
@@ -230,7 +250,11 @@ export function createFirestoreGroupStore(): GroupStore {
     for (const op of ops) {
       const ref = doc(db, op.path)
       if (op.type === 'set') batch.set(ref, op.data)
-      else batch.update(ref, op.data)
+      else if (op.type === 'update') batch.update(ref, op.data)
+      else {
+        const change = op.type === 'union' ? arrayUnion : arrayRemove
+        batch.update(ref, Object.fromEntries(Object.entries(op.data).map(([field, value]) => [field, change(value)])))
+      }
     }
     batch.commit().catch((error: unknown) => {
       console.error('El servidor rechazó un cambio', error)

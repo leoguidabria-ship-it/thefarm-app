@@ -22,6 +22,8 @@ export interface Participant {
   defaultWeight: number; // 1 por defecto
   active: boolean; // false = desactivado sin borrar historial
   lastSeenAt?: number;
+  avatar?: string | null; // La foto, adentro del grupo (spec 009, D4)
+  devices?: string[]; // Códigos al azar de los equipos que usan este nombre (spec 009, D9)
 }
 
 export interface PurchaseItem {
