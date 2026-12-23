@@ -568,3 +568,9 @@
 **Qué se decide**: C17 espera cuatro líneas de diferencia con el contrato de `31acb49`. S01 comprueba que hay tres renglones y que cada uno contiene su nombre, en orden, en vez del texto exacto.
 **Por qué**: la spec 009 suma los dos campos y agrega a cada renglón la inicial y «en uso».
 **La invalidaría**: que otra spec vuelva a tocar el contrato o la lista.
+
+## 2026-12-23 · [tablero] «Quién paga ahora» se va de Balances
+
+**Qué se decide**: el recuadro sale del celular y de la computadora, y con él la cuenta que lo alimentaba (`whoPaysNow`). Los tres montos ocupan toda la fila. Reemplaza lo que dicen los puntos 2, 6 y 7 y el C86 de la spec 007, y lo que piden de él las specs 001, 002 y 003.
+**Por qué**: decisión de Leo al probarlo con datos de su grupo. Era una sugerencia para la próxima compra, se leía como una deuda que había que pagar ya, y en un empate nombraba a una sola persona. Lo que cada uno debe ya está en «Quién le paga a quién».
+**La invalidaría**: que el grupo pida saber a quién le conviene pagar la próxima compra.

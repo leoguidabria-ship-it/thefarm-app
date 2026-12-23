@@ -183,7 +183,7 @@ test('T19 sin señal la dirección sola muestra el tablero con sus datos', async
   await q.goto(`${base}/`)
   await expect(q).toHaveURL(`${base}${group}`)
   await enBalances(q)
-  await expect(q.getByTestId('who-pays')).toHaveText('Beto')
+  await expect(q.getByRole('region', { name: 'Deudas' }).getByRole('listitem', { name: 'Beto le paga a Ana' })).toBeVisible()
   await expect(q.getByRole('region', { name: 'Últimas compras' })).toContainText('Nafta')
   await expect(q.getByRole('region', { name: 'Saldos' })).toContainText('Ana')
 })

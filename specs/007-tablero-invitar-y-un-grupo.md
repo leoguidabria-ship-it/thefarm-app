@@ -5,6 +5,9 @@ depends_on: [006]
 
 # Spec 007 · Balances como tablero, invitar por WhatsApp, y un solo grupo
 
+> **Cambio del 2026-12-23, decisión de Leo:** «Quién paga ahora» salió de Balances. Donde esta spec lo nombra, ya no vale: ver
+> `decisions.md`.
+
 **Aprobada por Leo en Gate 1 el 2026-12-22.**
 
 Al abrir La Granja se entra directo al grupo, en **Balances**, que pasa a ser el tablero: quién paga, saldos, últimas

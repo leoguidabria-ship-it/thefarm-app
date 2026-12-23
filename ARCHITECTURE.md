@@ -56,7 +56,6 @@ Los saldos se derivan al vuelo de `LedgerInput` (`participants`, `purchases`, `m
 | `computeAssignments(input)` | Costo de cada consumo de menú y de cada sobrante resuelto, stock por ítem, avisos (D4, D6, D7) |
 | `assertCanAssign(input, purchaseId, itemId, qty)` | Lanza `LedgerError` `INSUFFICIENT_STOCK` si se pasa del stock disponible |
 | `computeBalances(input)` | Saldo neto por participante (suman 0), `unassignedTotal`, avisos (D2, D5, D10) |
-| `whoPaysNow(balances)` | Id con el saldo más negativo, o `null` |
 | `simplifyDebts(balances)` | Transferencias greedy: mayor deudor → mayor acreedor |
 
 Reglas de implementación que no se deducen de la firma:
@@ -286,8 +285,8 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 
 | Ancho | Orden |
 |---|---|
-| Celular | Resumen (tu saldo, tu gasto, total del grupo), «Quién paga ahora», avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
-| Computadora | «Quién paga ahora» y los tres montos en una fila; tres columnas (deudas, saldos, últimas compras con próximo menú); debajo, «Sin asignar» y sobrantes. Los avisos van arriba |
+| Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
+| Computadora | Los tres montos en una fila; tres columnas (deudas, saldos, últimas compras con próximo menú); debajo, «Sin asignar» y sobrantes. Los avisos van arriba |
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 
