@@ -12,7 +12,7 @@ export type FormState = { kind: 'purchase'; editing?: Purchase } | { kind: Gener
 /** Las cuatro opciones, cada una con para qué sirve y un ejemplo. */
 const CHOICES = [
   { kind: 'purchase', label: 'Compra de despensa', help: 'Comida y bebida para los menús. El costo se divide entre quienes comen.', icon: ShoppingBasket },
-  { kind: 'expense', label: 'Gasto', help: 'Lo que no va a un menú, como la nafta o el alquiler. Elegís entre quiénes se divide.', icon: Receipt },
+  { kind: 'expense', label: 'Gasto', help: 'Lo que no va a un menú, como la leña, el hielo o el pan. Elegís entre quiénes se divide.', icon: Receipt },
   { kind: 'transfer', label: 'Transferencia', help: 'Plata que una persona le pasa a otra para saldar lo que debe.', icon: ArrowRightLeft },
   { kind: 'income', label: 'Ingreso', help: 'Plata que vuelve al grupo, como la devolución de una seña.', icon: HandCoins },
 ] as const
