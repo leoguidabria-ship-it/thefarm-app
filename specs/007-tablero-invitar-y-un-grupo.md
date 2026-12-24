@@ -161,7 +161,7 @@ spec 006.
 | R23 | ¿Balances alcanza para saber cómo viene el finde, sin abrir otra sección? |
 | R24 | Desde un iPhone, ¿«Compartir por WhatsApp» abre WhatsApp con el mensaje listo y la vista previa con el logo? |
 | R25 | Quien recibe el enlace, ¿entra al grupo, elige su nombre y no puede crear otro? |
-| R26 | La app ya instalada, ¿muestra esta versión a la segunda vez que se abre? |
+| R26 | La app ya instalada, ¿muestra esta versión a la segunda vez que se abre? **«Sí» de Leo, 2026-12-24** |
 
 ## Efectos que escapan del sistema
 
