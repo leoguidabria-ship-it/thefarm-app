@@ -6,7 +6,7 @@ import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { blankItem, checkItem, previewPurchase, type ItemDraft } from '@/lib/forms'
+import { blankItem, checkItem, QTY_HINT, previewPurchase, type ItemDraft } from '@/lib/forms'
 import { formatMoney } from '@/lib/money'
 import { CATEGORY_ICONS } from './categoryIcons'
 
@@ -96,7 +96,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
         ]}
       />
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-3">
-        <Field label="Cantidad" hint="Ej.: 1,5">
+        <Field label="Cantidad" hint={QTY_HINT[draft.unit]}>
           <Input value={draft.qty} onChange={(e) => set({ qty: e.target.value })} inputMode="decimal" autoComplete="off" />
         </Field>
         <ChoiceButtons

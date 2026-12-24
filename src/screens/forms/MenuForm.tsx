@@ -8,7 +8,7 @@ import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
-import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, type MenuDraft } from '@/lib/forms'
+import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, type MenuDraft } from '@/lib/forms'
 import { formatMoney, formatQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
@@ -130,7 +130,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
                 </div>
                 <div className="flex items-end gap-3">
                   <div className="flex-1">
-                    <Field label={`Cantidad usada (${row.unit})`} hint="Ej.: 1,5">
+                    <Field label={`Cantidad usada (${row.unit})`} hint={QTY_HINT[row.unit]}>
                       <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" autoComplete="off" />
                     </Field>
                   </div>

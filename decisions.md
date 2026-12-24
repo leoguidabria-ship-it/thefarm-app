@@ -628,3 +628,9 @@
 **Qué se decide**: «Cargar» queda con tres opciones: Compra de despensa, Gasto y Transferencia. Los ingresos que un grupo ya tenga se siguen viendo, editando, exportando y contando en los saldos: el motor, el contrato y las reglas no cambian.
 **Por qué**: decisión de Leo: no le ve utilidad.
 **La invalidaría**: que al grupo le devuelvan plata, como una seña, y no sepa cómo cargarla.
+
+## 2026-12-24 · [compras] En una cantidad, el punto también es decimal
+
+**Qué se decide**: `0.450`, `0,450` y `.45` son 450 g, en compras, menús y sobrantes; los porcentajes de un reparto aceptan el punto igual. En los montos no cambia nada: ahí el punto sigue siendo de miles (`12.500`). El ejemplo debajo del campo cambia con la unidad.
+**Por qué**: Leo quiso cargar 0.450 kg de pan rallado y la app lo rechazaba. Hay teclados de celular que solo traen el punto.
+**La invalidaría**: que alguien cargue más de mil unidades con punto de miles: `1.500` se lee 1,5.

@@ -295,6 +295,10 @@ test('F16 ticket con el total pagado de un ítem', async () => {
   await panel.getByLabel('Producto').fill('Vacío')
   await panel.getByRole('button', { name: 'Comida' }).click()
   await panel.getByRole('group', { name: 'Unidad', exact: true }).getByRole('button', { name: 'kg', exact: true }).click()
+  // 450 g, con el punto que traen algunos teclados: es decimal, no miles.
+  await panel.getByLabel('Cantidad', { exact: true }).fill('0.450')
+  await panel.getByLabel('Precio por unidad').fill('10000')
+  await expect(panel).toContainText('$ 4.500')
   await panel.getByLabel('Cantidad', { exact: true }).fill('2,5')
   await panel.getByRole('button', { name: 'Total pagado', exact: true }).click()
   await panel.getByLabel('Total pagado por este ítem').fill('30000')
