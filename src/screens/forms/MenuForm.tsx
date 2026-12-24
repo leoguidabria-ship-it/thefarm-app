@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
 import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, type MenuDraft } from '@/lib/forms'
-import { formatMoney, formatQty } from '@/lib/money'
+import { formatMoney, formatQty, toInputQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
 import { menuTitle } from '@/lib/titles'
@@ -117,13 +117,25 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           <h3 className="text-sm font-semibold">Ítems que se usaron</h3>
           {draft.lines.map((l, i) => {
             const row = preview.lines[i]
+            const { available } = row
+            const usesAll = available !== null && row.qty === available
             return (
               <div key={`${l.purchaseId}-${l.purchaseItemId}`} role="group" aria-label={row.name} className="space-y-2 surface p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{row.name}</p>
-                    {row.available !== null ? <p className="text-[13px] text-muted-foreground">Disponible: {formatQty(row.available, row.unit)}</p> : null}
+                    {available !== null ? (
+                      <p className="text-[13px] text-muted-foreground">
+                        Disponible: {formatQty(available, row.unit)}
+                        {usesAll ? ' · usás todo' : ''}
+                      </p>
+                    ) : null}
                   </div>
+                  {available !== null && available > 0 && !usesAll ? (
+                    <Button variant="ghost" className="shrink-0 px-2 text-primary-text" aria-label={`Usar todo: ${row.name}`} onClick={() => setQty(i, toInputQty(available))}>
+                      Usar todo
+                    </Button>
+                  ) : null}
                   <Button variant="ghost" size="icon" aria-label={`Sacar ${row.name}`} onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })}>
                     <Trash2 />
                   </Button>
@@ -131,7 +143,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
                 <div className="flex items-end gap-3">
                   <div className="flex-1">
                     <Field label={`Cantidad usada (${row.unit})`} hint={QTY_HINT[row.unit]}>
-                      <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} inputMode="decimal" autoComplete="off" />
+                      <Input value={l.qty} onChange={(e) => setQty(i, e.target.value)} onFocus={(e) => e.target.select()} inputMode="decimal" autoComplete="off" />
                     </Field>
                   </div>
                   {row.cost === null ? null : (
@@ -162,7 +174,8 @@ export function MenuForm({ onClose, editing, initial }: Props) {
                           type="button"
                           className="flex min-h-11 w-full items-center justify-between gap-2 control rounded-lg border-input bg-card px-3 text-left hover:bg-accent"
                           onClick={() => {
-                            setDraft({ ...draft, lines: [...draft.lines, { purchaseId: o.purchaseId, purchaseItemId: o.purchaseItemId, qty: '' }] })
+                            // Entra con todo lo que queda, que es lo más común; si se usó menos, se corrige (Leo, 2026-12-24).
+                            setDraft({ ...draft, lines: [...draft.lines, { purchaseId: o.purchaseId, purchaseItemId: o.purchaseItemId, qty: toInputQty(o.available) }] })
                             setPicking(false)
                           }}
                         >

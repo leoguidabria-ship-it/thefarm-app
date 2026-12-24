@@ -634,3 +634,9 @@
 **Qué se decide**: `0.450`, `0,450` y `.45` son 450 g, en compras, menús y sobrantes; los porcentajes de un reparto aceptan el punto igual. En los montos no cambia nada: ahí el punto sigue siendo de miles (`12.500`). El ejemplo debajo del campo cambia con la unidad.
 **Por qué**: Leo quiso cargar 0.450 kg de pan rallado y la app lo rechazaba. Hay teclados de celular que solo traen el punto.
 **La invalidaría**: que alguien cargue más de mil unidades con punto de miles: `1.500` se lee 1,5.
+
+## 2026-12-24 · [menús] Un ítem entra al menú con todo lo que queda
+
+**Qué se decide**: al elegir un ítem, «Cantidad usada» viene con todo lo disponible y dice «usás todo». Si se usó menos, tocar el campo selecciona el número y lo que se escribe lo reemplaza; «Usar todo» vuelve a la cantidad completa. Cambia el final de G3 de la spec 002, que la dejaba vacía; sigue sin haber textos de ejemplo adentro de los campos.
+**Por qué**: pedido de Leo: casi siempre se usa todo, y escribirlo ítem por ítem hace lenta la carga.
+**La invalidaría**: menús guardados con más de lo que se usó porque nadie corrigió la cantidad.
