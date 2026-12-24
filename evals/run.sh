@@ -562,6 +562,28 @@ c97() { # La documentación dice lo nuevo
 
 c83; c84; c85; c86; c87; c88; c89; c90; c91; c92; c93; c94; c95; c97
 
+# --- Spec 008 · instalarla en pocos toques -------------------------------------------------------
+# R27 y R28 las marca Leo con la app publicada: no tienen chequeo.
+
+c98() { # Se ofrece sola, una vez
+  local out u rc; pw_json; out=$(pw_ids P16 P17 P18); rc=$?
+  u=$(vt_ids src/lib I04) || rc=1
+  [ $rc -eq 0 ] && ok "C98 en el celular se ofrece sola una vez, y no en la computadora, instalada ni sin instalador (P16-P18, I04)" || { ko "C98 se ofrece sola, una vez"; ev "$out $u"; }
+}
+c99() { t007 C99 "en Android es un botón, y con Chrome de verdad la página sigue siendo instalable" P18 P19; }
+c100() { t007 C100 "en iPhone son tres pasos con su dibujo, sin copiar ni pegar" P20; }
+c101() { t007 C101 "el ícono del iPhone abre en el grupo con tu nombre: sin manifiesto, y en un equipo vacío no pregunta nada" P21; }
+c102() { t007 C102 "\`soy\` no hace pasar por otro" P22; }
+c103() { t007 C103 "axe sin problemas serios en la pantalla de instalar y en Ajustes, claro y oscuro a 375" P23; }
+c105() { # La documentación dice lo nuevo
+  local w missing="" n
+  for w in "/g/<token>/instalar" "soy" "useInstallEntry" "lagranja/instalar" "isIOS"; do grep -qF -- "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  n=$(grep -cE "^## 2026-12-22 · \[instalar\]" decisions.md)
+  { [ -z "$missing" ] && [ "$n" -ge 4 ]; } && ok "C105 ARCHITECTURE.md dice lo nuevo y decisions.md tiene $n decisiones de la spec 008" || { ko "C105 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 008: $n"; }
+}
+
+c98; c99; c100; c101; c102; c103; c105
+
 # --- Spec 009 · la foto de cada persona y el aviso de «nombre en uso» -----------------------------
 # Después de publicar: `node evals/published.mjs <dirección>` y `node evals/published-app.mjs <dirección>`. R29-R31 las
 # marca Leo: no tienen chequeo.
@@ -616,6 +638,10 @@ c96() { # Sigue todo en verde
   [ "$failed" -eq 0 ] && ok "C96 sigue todo en verde (ningún FAIL antes de este)" || ko "C96 sigue todo en verde"
 }
 c96
+c104() { # Sigue todo en verde con la spec 008, C74-C80 incluidos
+  [ "$failed" -eq 0 ] && ok "C104 sigue todo en verde, con C74-C80 (ningún FAIL antes de este)" || ko "C104 sigue todo en verde"
+}
+c104
 
 c114() { # Sigue todo en verde
   [ "$failed" -eq 0 ] && ok "C114 sigue todo en verde (ningún FAIL antes de este)" || ko "C114 sigue todo en verde"

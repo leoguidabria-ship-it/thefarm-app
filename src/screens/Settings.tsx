@@ -1,5 +1,6 @@
 import { Download, Pencil, Power, RotateCcw, Smartphone } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Avatar } from '@/components/Avatar'
@@ -7,10 +8,10 @@ import { PeoplePicker } from '@/components/PeoplePicker'
 import { PhotoPanel } from '@/components/PhotoPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useInstalled, useInstallOffer } from '@/data/installPrompt'
+import { useInstall } from '@/data/installPrompt'
 import { formatDate, todayISO } from '@/lib/dates'
 import { csvFileName, movementsCsv } from '@/lib/export'
-import { installMode } from '@/lib/install'
+import { installPath } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
@@ -319,53 +320,33 @@ function ExportMovements() {
 }
 
 /**
- * «Instalar la app» (spec 006, punto 10): el instalador del navegador, o los pasos en iPhone y iPad, donde ningún
- * navegador deja abrirlo desde la página. Los nombres de los botones son los de la guía de Apple (docs/publicacion.md).
+ * «Instalar la app» (spec 006, punto 10; spec 008, punto 6): lo mismo que la pantalla que se ofrece sola. En iPhone y
+ * iPad los pasos se ven en esa pantalla, porque su dirección es la que guarda el ícono.
  */
 function InstallApp() {
-  const { canManage } = useGroup()
-  const install = useInstallOffer()
-  const mode = installMode({ installed: useInstalled(), offered: install !== null, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints })
+  const { token, meId } = useGroup()
+  const { mode, install } = useInstall()
+  const navigate = useNavigate()
   if (mode === 'ninguna') return null
   return (
     <section aria-label="Instalar la app" className="space-y-2">
       <h3 className="text-sm font-semibold">Instalar la app</h3>
-      {install ? (
-        <>
-          <Button variant="secondary" className="w-full" onClick={install}>
-            <Smartphone /> Instalar La Granja
-          </Button>
-          <p className="text-[13px] text-muted-foreground">Queda con su ícono, como cualquier app, y abre sin señal.</p>
-        </>
-      ) : mode === 'otro' ? (
+      {mode === 'otro' ? (
         <p className="text-sm text-muted-foreground">
           Este navegador no ofrece instalarla desde acá. Si ya la instalaste, abrila desde su ícono. Si no, buscá «Instalar» en el menú del navegador, o entrá con Chrome.
         </p>
       ) : (
         <>
-          <p>Queda con su ícono, como cualquier app, y abre sin señal. Se agrega a mano:</p>
-          <ol className="list-decimal space-y-1.5 pl-5">
-            {canManage ? <li>Copiá el enlace del grupo, arriba en esta pantalla. Lo vas a pegar al final.</li> : <li>Tené a mano el enlace que te mandaron por WhatsApp. Lo vas a pegar al final.</li>}
-            {mode === 'safari' ? (
-              <li>
-                Tocá <strong>Compartir</strong>, el cuadrado con la flecha. Si no lo ves, está adentro del botón de los tres puntos.
-              </li>
-            ) : (
-              <li>
-                Tocá <strong>Compartir</strong> en el menú de este navegador. Si no aparece el paso que sigue, abrí el enlace en Safari y hacelo desde ahí.
-              </li>
-            )}
-            <li>
-              Bajá por la lista y tocá <strong>Agregar a Inicio</strong>. En algunos iPhone dice «Agregar a pantalla de inicio».
-            </li>
-            <li>
-              Dejá prendido <strong>Abrir como app web</strong>, si aparece, y tocá <strong>Agregar</strong>.
-            </li>
-            <li>
-              Abrí La Granja desde el ícono y pegá el enlace en <strong>Entrá a tu grupo</strong>.
-            </li>
-          </ol>
-          <p className="text-[13px] text-muted-foreground">La app instalada no ve lo que hiciste en el navegador: la primera vez te pregunta de nuevo quién sos.</p>
+          {mode === 'boton' ? (
+            <Button variant="secondary" className="w-full" onClick={() => install?.()}>
+              <Smartphone /> Instalar
+            </Button>
+          ) : (
+            <Button variant="secondary" className="w-full" onClick={() => navigate(installPath(token, meId), { state: { desde: 'ajustes' } })}>
+              <Smartphone /> Ver los tres pasos
+            </Button>
+          )}
+          <p className="text-[13px] text-muted-foreground">Queda con su ícono, como cualquier app, y abre sin señal.</p>
         </>
       )}
     </section>

@@ -11,7 +11,10 @@ const read = (name) => (existsSync(join(dir, name)) ? readFileSync(join(dir, nam
 const pngSize = (bytes) => (bytes?.subarray(1, 4).toString() === 'PNG' ? `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}` : null)
 
 const html = read('index.html')?.toString() ?? ''
-if (!/<link[^>]*rel="manifest"[^>]*href="\/manifest\.webmanifest"/.test(html)) problems.push('index.html no enlaza el manifiesto')
+// El manifiesto no va como etiqueta escrita: la agrega un script en la página, menos en iPhone y iPad (spec 008). Que
+// quede puesta o no en cada equipo lo miran P19 y P21 en un navegador.
+if (!/<script>[^<]*isIOS[^<]*rel: 'manifest', href: '\/manifest\.webmanifest'[^<]*<\/script>/.test(html)) problems.push('index.html no declara el manifiesto')
+if (/<link[^>]*rel="manifest"/.test(html)) problems.push('index.html declara el manifiesto también en iPhone')
 if (!/<link[^>]*rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/.test(html)) problems.push('index.html no enlaza el ícono de iPhone')
 if (pngSize(read('apple-touch-icon.png')) !== '180x180') problems.push(`apple-touch-icon.png mide ${pngSize(read('apple-touch-icon.png'))} y va 180x180`)
 

@@ -83,9 +83,9 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
-| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`) y `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
+| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`), `lagranja/instalar` (`vista` o `pendiente`: «Instalarla en el celular»), `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
 | `savedApp.ts` | Pide que la app se guarde en el equipo y decide cuándo pasar a una versión nueva («La app guardada en el equipo») |
-| `installPrompt.ts` | Guarda el aviso de instalación del navegador desde el arranque: `useInstallOffer`, `useInstalled` |
+| `installPrompt.ts` | Guarda el aviso de instalación del navegador desde el arranque: `useInstallOffer`, `useInstall` (qué ofrecer en este equipo) e `isStandalone` (abierta desde su ícono) |
 | `same.ts` | Igualdad de contenido entre dos documentos |
 | `StoreContext.tsx`, `openStore.ts` | `StoreProvider`, `useStore`, `useGroupState(token)`, `useRecent`; abrir los datos al arrancar |
 
@@ -197,7 +197,7 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `export.ts` | «Exportar movimientos»: `movementsCsv` y `csvFileName` (abajo) |
 | `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
 | `groupLink.ts` | `groupTokenFrom`: el token que hay en un enlace, en un mensaje o suelto |
-| `install.ts` | `installMode`: qué muestra «Instalar la app» en cada equipo |
+| `install.ts` | `installMode`: qué muestra «Instalar la app» en cada equipo; `isIOS`, `isPhone`, `canOfferScreen` (cuándo se puede mostrar la pantalla de instalar) e `installPath` |
 | `sorting.ts` | Orden de las listas (D15), qué va a la papelera y lo que muestra el tablero: `latestSpending` (3 compras o gastos), `nextMenu` y `hasMovements` |
 | `invite.ts` | La invitación: el mensaje y la dirección `https://wa.me/?text=` |
 
@@ -264,13 +264,14 @@ Una capa por encima de la app (`role="dialog"`, `aria-modal`) con dos momentos: 
 ## Pantallas — `src/screens/`
 
 Rutas (`src/App.tsx`): `/`, `/crear` y `/g/:token`, que es Balances (índice) y de ahí cuelgan `compras`, `menus`,
-`actividad`, `ajustes` e `invitar`.
+`actividad`, `ajustes`, `invitar` e `instalar`.
 
 | Ruta | Qué muestra |
 |---|---|
 | `/` (`Home.tsx`) | Con un grupo en el equipo, lo abre (el último). Sin ninguno, «Entrá a tu grupo»: pegar el enlace. Nunca ofrece crear |
 | `/crear` (`CreateGroup.tsx`) | «Tu nombre», el grupo y los demás. Nada en la app lleva ahí |
 | `/g/:token/invitar` (`Invite.tsx`) | Al terminar de crear. Sin navegación; quien no administra vuelve a Balances |
+| `/g/<token>/instalar?soy=<id>` (`Install.tsx`) | «Poné La Granja en tu celular». Sin navegación. «Instalarla en el celular», abajo |
 
 Un grupo de los recientes que ya no existe se saca de la lista y se pasa a «Entrá a tu grupo» con un aviso.
 
@@ -290,6 +291,21 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 
+### Instalarla en el celular
+
+Un celular es un iPhone, un iPad (`isIOS`: uno que se presenta como Mac se reconoce por la pantalla táctil) o un Android.
+
+| Pieza | Qué hace |
+|---|---|
+| `screens/useInstallEntry.ts` | Se ofrece sola una vez por celular: al entrar al grupo en Balances, ya sabiendo quién sos, pasa a `instalar`. Se decide al entrar y no se vuelve a decidir con el grupo abierto. «Invitá al grupo» va antes y no cuenta; entrar por otra sección, sí. La entrada animada la tapa hasta que se pasa |
+| El aviso de Android que llega tarde | No interrumpe: queda `pendiente`, y la próxima apertura lo espera hasta 2 s antes de mostrar Balances. Si no llega, se borra |
+| `screens/Install.tsx` | En Android, «Instalar»; en iPhone y iPad, tres pasos con su dibujo; «Ahora no» (o «Volver» desde Ajustes). Al mostrarse queda `vista`. En la computadora, instalada o sin instalador, pasa a Balances. La dirección lleva siempre el `soy` de este equipo |
+| Ajustes, «Instalar la app» | En Android y computadora, el botón del navegador; en iPhone y iPad, «Ver los tres pasos», que abre `instalar`: ahí no se muestran pasos |
+| `soy` (`GroupLayout`) | Vale solo en la app instalada (`isStandalone`), para una persona activa y si el equipo no eligió a nadie. Desde ahí pasa a Balances reemplazando la entrada del historial. En el navegador se ignora |
+| `pwa/plugin.ts` | Un script en el `<head>` agrega `<link rel="manifest">` en todos lados menos en iPhone y iPad (copia `isIOS`): el ícono de iPhone guarda la dirección en la que se está. `index.html` lleva `apple-mobile-web-app-capable` para iOS anteriores a 26 |
+
+❓ Que el iPhone guarde `/g/<token>/instalar?soy=<id>` no está probado en un iPhone: lo cierra R27 (spec 008). Si guardara `/`, el ícono abre «Entrá a tu grupo», donde se pega el enlace.
+
 ### El administrador
 
 `Group.adminId` es quien creó el grupo, o quien tocó «Ser administrador». `GroupContext` entrega `admin` (si ese
@@ -305,7 +321,7 @@ No es un candado (spec 007, D6): la pantalla esconde, las reglas no lo impiden. 
 Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
 abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
 centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
-Papelera, «Invitar al grupo» (WhatsApp o copiar el enlace, `Share.tsx`), «Administrador», «Exportar movimientos» e «Instalar la app» (el botón del navegador, los pasos en iPhone y iPad, nada si ya está instalada): secciones de Ajustes.
+Papelera, «Invitar al grupo» (WhatsApp o copiar el enlace, `Share.tsx`), «Administrador», «Exportar movimientos» e «Instalar la app» («Instalarla en el celular»; nada si ya está instalada): secciones de Ajustes.
 «Entrá a tu grupo» deja pegar un enlace: la app instalada en un iPhone no comparte la memoria de Safari y los enlaces se abren en Safari.
 `screens/Activity.tsx` muestra la Actividad agrupada por día, lo más nuevo arriba, con «Ver más». Texto en español rioplatense.
 
@@ -338,11 +354,11 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
 - `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) está en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
 - Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
-- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, `X09`–`X12` del registro de Actividad `X13` del administrador y `X14`–`X15` de la foto y la marca, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
+- `rules-test/firestore.rules.test.ts`: `X01`–`X08`, `X09`–`X12` del registro de Actividad, `X13` del administrador y `X14`–`X15` de la foto y la marca, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
 - `e2e/actividad.spec.ts`: flujos `N01`–`N11` de la spec 006 y el extra `G19` (accesibilidad de Actividad y Ajustes). Mira el servidor con la API del emulador como administrador (`Bearer owner`). `N08` pone en el emulador las reglas de `c878f7d` (las de antes) y las restaura. `N09` cuenta las consultas que viajan en el canal `Listen` de Firestore.
-- `e2e/instalar.spec.ts`: flujos `P01`–`P15` de la spec 006, parte B. Compila cinco versiones (`e2e/build-version.mjs`) en `node_modules/.tmp/instalar/` y las sirve con `evals/vercel-server.mjs`; publicar es cambiar la carpeta. `src/lib/install.test.ts`: `I01`–`I03`.
+- `e2e/instalar.spec.ts`: flujos `P01`–`P15` de la spec 006, parte B, y `P16`–`P23` de la spec 008 (`P19` usa el Chrome instalado en la máquina: el navegador sin ventana de Playwright no informa si una página se puede instalar). Compila cinco versiones (`e2e/build-version.mjs`) en `node_modules/.tmp/instalar/` y las sirve con `evals/vercel-server.mjs`; publicar es cambiar la carpeta. `src/lib/install.test.ts`: `I01`–`I04`.
 - Playwright tiene ocho proyectos: `celular` (`flujos.spec.ts`), `computadora` (`computadora` y `accesibilidad`), `compartido`, `actividad`, `tablero`, `entrada` (parte de un navegador vacío), `instalar` y `fotos`. Solo `entrada` e `instalar` dejan guardar la app (`serviceWorkers`).
-- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) C63–C82 (spec 006), C83–C97 (spec 007) y C106–C118 (spec 009). Se relanza solo dentro del emulador. `theme-pairs.mjs`
+- `evals/run.sh` corre C1–C10 (spec 001), C11–C18 y C20 (spec 002) y C21–C34 (spec 003) y C35–C45 (spec 004), C47–C55 (la entrada), C56–C62 (la publicación en Vercel) C63–C82 (spec 006), C83–C97 (spec 007), C98–C105 (spec 008) y C106–C118 (spec 009). Se relanza solo dentro del emulador. `theme-pairs.mjs`
   compara las variables claras y oscuras; `theme-contrast.mjs` calcula el contraste de lo que se toca. `entrada-video.mjs` mide el video de la entrada (C51–C53) con `ffmpeg` y `ffprobe`, que tienen que estar en el PATH.
 - `evals/published-app.mjs <dirección>` repite C75 y C76 contra lo publicado, con Firebase cortado. `evals/pwa-dist.mjs` (C74) mira `dist/`.
 - `evals/link-preview.mjs` (C93) compila con y sin la variable de Vercel y mira las etiquetas y la imagen.

@@ -4,6 +4,7 @@ import { Balances } from './screens/Balances'
 import { CreateGroup } from './screens/CreateGroup'
 import { GroupLayout } from './screens/GroupLayout'
 import { Start } from './screens/Home'
+import { Install } from './screens/Install'
 import { Invite } from './screens/Invite'
 import { Menus } from './screens/Menus'
 import { Purchases } from './screens/Purchases'
@@ -22,6 +23,8 @@ export default function App() {
         <Route path="ajustes" element={<Settings />} />
         <Route path="actividad" element={<Activity />} />
         <Route path="invitar" element={<Invite />} />
+        {/* La dirección que guarda el ícono del iPhone (spec 008). */}
+        <Route path="instalar" element={<Install />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
