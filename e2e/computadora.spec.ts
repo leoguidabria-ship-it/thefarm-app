@@ -403,3 +403,29 @@ test('G17 el logo lleva la frase: proporción 996 × 728 y texto alternativo «L
   await expect.poll(() => proporcion(page.getByTestId('sidebar').getByRole('img'))).toBeGreaterThan(0)
   expect(Math.abs((await proporcion(page.getByTestId('sidebar').getByRole('img'))) / (996 / 728) - 1)).toBeLessThanOrEqual(0.01)
 })
+
+test('G20 la fecha abre el calendario tocando cualquier parte del campo, en el menú, la compra y el gasto', async () => {
+  const abierto = () => page.getByLabel('Fecha').evaluate((el) => el.matches(':open'))
+  const enTodoElCampo = async () => {
+    const caja = (await page.getByLabel('Fecha').boundingBox())!
+    for (const parte of [0.05, 0.3, 0.6, 0.93, 0.99]) {
+      await page.mouse.click(caja.x + caja.width * parte, caja.y + caja.height / 2)
+      await expect.poll(abierto, { message: `al ${parte * 100} % del ancho` }).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect.poll(abierto).toBe(false)
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${groupUrl}/menus`)
+  await page.getByRole('button', { name: 'Armar un menú' }).click()
+  await enTodoElCampo()
+  // Cerrar el calendario con Esc no cierra el formulario, y la fecha se sigue pudiendo escribir.
+  await page.getByLabel('Fecha').fill('2026-12-31')
+  await expect(page.getByTestId('date-display')).toHaveText('31/12/2026')
+  for (const tipo of [/^Compra de despensa/, /^Gasto Lo que no va/]) {
+    await page.goto(`${groupUrl}/compras`)
+    await page.getByRole('button', { name: 'Cargar', exact: true }).click()
+    await page.getByRole('button', { name: tipo }).click()
+    await enTodoElCampo()
+  }
+})
