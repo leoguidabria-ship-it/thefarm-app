@@ -619,6 +619,6 @@
 
 ## 2026-12-24 · [compras] Cada opción de «Cargar» dice para qué sirve
 
-**Qué se decide**: debajo del nombre va un renglón con la función o un ejemplo. El botón se sigue llamando como la opción y el renglón es su descripción para lectores de pantalla.
+**Qué se decide**: debajo del nombre va un renglón con la función o un ejemplo. El renglón es parte del nombre del botón: un lector de pantalla lee lo mismo que se ve (axe, `label-content-name-mismatch`).
 **Por qué**: Leo no distinguía para qué era cada una.
 **La invalidaría**: que alguien siga cargando un gasto como compra, o al revés.

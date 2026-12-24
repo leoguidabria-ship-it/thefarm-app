@@ -38,15 +38,13 @@ export function useLoadFlow() {
           <Button
             key={kind}
             variant="outline"
-            aria-label={label}
-            aria-describedby={`cargar-${kind}`}
             className="min-h-16 justify-start gap-3 whitespace-normal rounded-xl py-2.5 text-left [&_svg]:size-5"
             onClick={() => open({ kind })}
           >
             <Icon aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block text-[15px]">{label}</span>
-              <span id={`cargar-${kind}`} className="block text-[13px] leading-snug font-normal text-muted-foreground">
+              <span className="block text-[15px]">{label}</span>{' '}
+              <span className="block text-[13px] leading-snug font-normal text-muted-foreground">
                 {help}
               </span>
             </span>

@@ -31,7 +31,8 @@ const dia = (desdeHoy: number) => {
 async function cargar(p: Page, tipo: 'Gasto' | 'Compra de despensa') {
   await seccion(p, 'Compras').click()
   await p.getByRole('button', { name: 'Cargar' }).click()
-  await p.getByRole('button', { name: tipo, exact: true }).click()
+  // Con su explicación: «Gasto» solo también nombra a un gasto de la lista.
+  await p.getByRole('button', { name: tipo === 'Gasto' ? /^Gasto Lo que no va/ : /^Compra de despensa Comida/ }).click()
 }
 
 async function gasto(p: Page, titulo: string, monto: string, paga: string, fecha: string) {
@@ -270,9 +271,9 @@ test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, s
   await p.getByRole('button', { name: 'Cargar', exact: true }).click()
   const eleccion = p.getByRole('dialog', { name: '¿Qué querés cargar?' })
   await expect(eleccion.getByRole('button')).toContainText(['Compra de despensa', 'Gasto', 'Transferencia', 'Ingreso'])
-  // Cada una dice para qué sirve, con un ejemplo, también a un lector de pantalla.
-  for (const [nombre, ayuda] of [['Compra de despensa', /para los menús/], ['Gasto', /la nafta o el alquiler/], ['Transferencia', /saldar lo que debe/], ['Ingreso', /la devolución de una seña/]] as const)
-    await expect(eleccion.getByRole('button', { name: nombre, exact: true })).toHaveAccessibleDescription(ayuda)
+  // Cada una dice para qué sirve, también a un lector de pantalla: el renglón es parte del nombre del botón.
+  for (const nombre of [/^Compra de despensa .*para los menús/, /^Gasto .*la nafta o el alquiler/, /^Transferencia .*saldar lo que debe/, /^Ingreso .*la devolución de una seña/])
+    await expect(eleccion.getByRole('button', { name: nombre })).toBeVisible()
 })
 
 test('T16 quien crea queda administrador y lo invita por WhatsApp con un solo enlace', async ({ browser }) => {
