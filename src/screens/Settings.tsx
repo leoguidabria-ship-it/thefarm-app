@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { useInstall } from '@/data/installPrompt'
 import { formatDate, todayISO } from '@/lib/dates'
 import { csvFileName, movementsCsv } from '@/lib/export'
+import { inUse } from '@/lib/avatar'
 import { installPath } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
@@ -162,6 +163,7 @@ export function Settings() {
               people={data.participants.filter((p) => p.active)}
               meId={meId}
               myCode={store.deviceCode()}
+              admin={admin}
               onPick={(id) => {
                 store.setMe(token, id)
                 setChanging(false)
@@ -411,6 +413,23 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           ) : null}
         </div>
       )}
+      {/* Un nombre en uso está cerrado: desde acá entra un equipo más, y se vuelve a cerrar solo. */}
+      {canManage && !editing && p.active && inUse(p.devices) ? (
+        <div className="-mt-2 flex items-center justify-between gap-2 pl-12 pr-2 text-[13px]">
+          {p.letIn ? (
+            <>
+              <p className="text-muted-foreground">Puede entrar un equipo más</p>
+              <Button variant="ghost" size="sm" className="px-2" onClick={() => store.updateParticipant(token, p.id, { letIn: false })} aria-label={`Cancelar otro equipo para ${p.name}`}>
+                Cancelar
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 px-2" onClick={() => store.updateParticipant(token, p.id, { letIn: true })} aria-label={`Habilitar otro equipo para ${p.name}`}>
+              <Smartphone /> Habilitar otro equipo
+            </Button>
+          )}
+        </div>
+      ) : null}
       {photo && canManage ? (
         <PhotoPanel
           person={p}

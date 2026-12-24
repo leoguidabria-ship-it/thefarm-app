@@ -664,3 +664,9 @@
 **Qué se decide**: `src/assets/entrada.mp4` suma cuatro fotos propias antes de las que ya estaban: la pileta desde otro ángulo, que ahora abre; la selfie de tres con las costillas; y la parrilla. Desde ahí sigue igual. Dura 7,96 s.
 **Por qué**: Leo las pasó y pidió sumarlas al inicio, mezcladas. La pileta sigue primera, como pidió el 2026-12-22; la foto anterior de la pileta se sigue viendo adentro de las letras. Las tres restantes entran en dos páginas porque el video no puede pasar de 8 s (C51).
 **La invalidaría**: que alguien que aparece pida salir, o fotos nuevas: en 8 s ya no entran más sin sacar alguna.
+
+## 2026-12-24 · [en uso] Un nombre en uso no se puede elegir; quien administra habilita otro equipo
+
+**Qué se decide**: en «¿Quién sos?» y en «Cambiar quién sos», un nombre que ya usa otro equipo se ve en gris y no deja entrar, tampoco a quien administra. En Ajustes, quien administra tiene «Habilitar otro equipo» en cada nombre en uso: entra un equipo más y se vuelve a cerrar solo (`letIn`). Los equipos que ya estaban adentro siguen. Reemplaza el punto 8 y D8 de la spec 009, y «La pregunta «¿Sos vos?» reemplaza a la lista»: ya no se pregunta.
+**Por qué**: pedido de Leo: si un nombre está en uso, nadie más tiene que poder entrar con él. La app reconoce equipos y no personas, así que sin una forma de habilitar, quien cambia de celular o borra los datos del navegador queda afuera. No cambian las reglas de Firebase ni queda en Actividad.
+**La invalidaría**: que haya cuentas, o que habilitar equipos le dé trabajo seguido a quien administra.

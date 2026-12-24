@@ -142,6 +142,13 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reglas de Firestore', () 
     await assertSucceeds(updateDoc(ana, { devices: arrayRemove('uno') }))
     expect((await getDoc(ana)).data()?.devices).toEqual(['dos'])
     await assertFails(updateDoc(doc(sin, 'groups', TOKEN, 'participants', 'p1'), { devices: arrayUnion('tres') }))
+    // Habilitar un equipo más, y cerrarlo en el mismo lote en que entra.
+    await assertSucceeds(updateDoc(ana, { letIn: true }))
+    const entra = writeBatch(con)
+    entra.update(ana, { devices: arrayUnion('cuatro') })
+    entra.update(ana, { letIn: false })
+    await assertSucceeds(entra.commit())
+    expect((await getDoc(ana)).data()).toMatchObject({ devices: ['dos', 'cuatro'], letIn: false })
   })
 })
 

@@ -1,6 +1,6 @@
 // L01–L04 (spec 009): qué se dibuja, qué color toca y qué marca se escribe.
 import { describe, expect, test } from 'vitest'
-import { centerSquare, colorIndex, initialOf, markChanges, shownPhoto, usedByOthers } from './avatar'
+import { centerSquare, colorIndex, initialOf, inUse, letInHelp, markChanges, nameStatus, shownPhoto } from './avatar'
 
 describe('la foto de cada persona', () => {
   test('L01 solo se dibuja una imagen guardada adentro del grupo', () => {
@@ -44,8 +44,24 @@ describe('la marca de los equipos', () => {
     expect(markChanges(gente, 'caro', 'yo')).toEqual([{ id: 'beto', change: 'remove' }, { id: 'caro', change: 'add' }])
     // Recién cambió de Caro a Beto y la copia del equipo todavía no lo muestra.
     expect(markChanges(gente, 'beto', 'yo', 'caro')).toEqual([{ id: 'beto', change: 'add' }, { id: 'caro', change: 'remove' }])
-    expect(usedByOthers(['yo'], 'yo')).toBe(false)
-    expect(usedByOthers(['yo', 'otro'], 'yo')).toBe(true)
-    for (const raro of [undefined, null, 'otro', 3]) expect(usedByOthers(raro, 'yo')).toBe(false)
+    expect(inUse(['otro'])).toBe(true)
+    for (const raro of [undefined, null, 'otro', 3, []]) expect(inUse(raro)).toBe(false)
+  })
+
+  test('L06 un nombre de otro equipo está ocupado, salvo que habiliten uno más; el que tiene la marca propia, no', () => {
+    expect(nameStatus({}, 'yo')).toBe('free')
+    expect(nameStatus({ devices: [], letIn: true }, 'yo')).toBe('free')
+    expect(nameStatus({ devices: ['otro'] }, 'yo')).toBe('taken')
+    expect(nameStatus({ devices: ['otro'], letIn: false }, 'yo')).toBe('taken')
+    expect(nameStatus({ devices: ['otro'], letIn: true }, 'yo')).toBe('letIn')
+    expect(nameStatus({ devices: ['otro', 'yo'] }, 'yo')).toBe('free')
+  })
+
+  test('L07 lo que se explica depende de quién pregunta y de quién administra', () => {
+    const ana = { id: 'ana', name: 'Ana' }
+    expect(letInHelp('beto', null, ana)).toBe('Si sos vos, pedile a Ana que te habilite.')
+    expect(letInHelp('ana', null, ana)).toContain('desde el equipo que ya usás')
+    expect(letInHelp('beto', 'ana', ana)).toContain('Para que entre un equipo más')
+    expect(letInHelp('beto', null, null)).toContain('alguien del grupo')
   })
 })

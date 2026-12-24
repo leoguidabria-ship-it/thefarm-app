@@ -1,4 +1,4 @@
-// Spec 009: la foto de cada persona y el aviso de «nombre en uso». Ana (que administra) y Beto en dos navegadores,
+// Spec 009: la foto de cada persona y el nombre en uso. Ana (que administra) y Beto en dos navegadores,
 // sobre el mismo grupo y en orden.
 //   J01  se carga desde Ajustes, con vista previa, y aparece en otro equipo (C107)
 //   J02  la foto o la inicial en las dos listas de «¿Quién sos?» (C106)
@@ -7,10 +7,11 @@
 //   J05  queda liviana, derecha y sin los datos que traía (C109)
 //   J06  un archivo que no sirve (C110)
 //   J07  no se llama afuera (C111)
-//   J08  avisa si el nombre está en uso (C116)
+//   J08  un nombre en uso no se puede elegir (C116)
 //   J09  la marca dice la verdad (C117)
 //   J10  la marca no dice nada de la persona (C118)
 //   J11  accesibilidad y espacio (C113)
+//   J12  quien administra habilita un equipo más, y se cierra solo (C119)
 // Las imágenes se dibujan en e2e/dibujos.ts y los nombres son de ejemplo.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test'
@@ -22,7 +23,7 @@ test.describe.configure({ mode: 'serial' })
 const CELULAR = { viewport: { width: 375, height: 812 } }
 const EMULADOR = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}`
 const DOCS = `${EMULADOR}/v1/projects/demo-lagranja/databases/(default)/documents`
-const AVISO = 'Ya lo está usando otro celular. ¿Sos vos?'
+const AVISO = 'Ya lo está usando otro equipo.'
 
 let ana: Page
 let beto: Page
@@ -68,7 +69,7 @@ async function ponerFoto(p: Page, nombre: string, buffer: Buffer) {
 
 // ---- El servidor, visto por el emulador --------------------------------------------------------
 
-type Valor = { stringValue?: string; arrayValue?: { values?: Valor[] } }
+type Valor = { stringValue?: string; booleanValue?: boolean; arrayValue?: { values?: Valor[] } }
 type Doc = { name: string; fields: Record<string, Valor> }
 
 async function documentos(url: string, sub: string): Promise<Doc[]> {
@@ -276,7 +277,16 @@ let url2 = ''
 let uno: Page
 let dos: Page
 
-test('J08 el segundo equipo ve «en uso», se le pregunta, y entra solo si dice que es esa persona', async ({ browser }) => {
+/** Lo que hace quien administra: deja entrar un equipo más con ese nombre. */
+async function habilitar(p: Page, url: string, nombre: string) {
+  await ir(p, 'Ajustes')
+  await boton(p, `Habilitar otro equipo para ${nombre}`).click()
+  await expect(fila(p, nombre)).toContainText('Puede entrar un equipo más')
+  await expect.poll(async () => (await persona(url, nombre)).fields.letIn?.booleanValue).toBe(true)
+}
+const yo = (p: Page, url: string) => p.evaluate((t) => localStorage.getItem(`lagranja/me/${t}`), token(url))
+
+test('J08 un nombre en uso no se puede elegir, ni al entrar ni desde Ajustes, tampoco quien administra; uno libre entra', async ({ browser }) => {
   // Quien crea queda marcado: es «el primer equipo que elige a Ana».
   uno = await equipo(browser)
   url2 = await crearGrupo(uno, 'Finde de la marca', ['Ana', 'Beto', 'Caro'])
@@ -292,81 +302,134 @@ test('J08 el segundo equipo ve «en uso», se le pregunta, y entra solo si dice 
   await boton(dos, 'Ana').click()
   const aviso = dos.getByRole('alertdialog')
   await expect(aviso).toContainText(AVISO)
-  await expect(aviso).toContainText('Ana')
-  await expect(dos.getByRole('navigation', { name: 'Secciones' })).toHaveCount(0)
+  await expect(aviso).toContainText('desde el equipo que ya usás')
+  await expect(aviso.getByRole('button')).toHaveText(['Elegir otro nombre'])
   await boton(dos, 'Elegir otro nombre').click()
   await expect(aviso).toHaveCount(0)
-  await expect(dos.getByRole('heading', { name: '¿Quién sos?' })).toBeVisible()
-  expect(await dos.evaluate((t) => localStorage.getItem(`lagranja/me/${t}`), token(url2))).toBeNull()
-
-  await boton(dos, 'Ana').click()
-  await boton(dos, 'Sí, soy yo').click()
-  await enBalances(dos)
-  // Los dos equipos quedan con ese nombre.
-  await expect.poll(async () => (await marcas(url2, 'Ana')).sort()).toEqual([await codigo(uno), await codigo(dos)].sort())
-  await enBalances(uno)
+  expect(await yo(dos, url2)).toBeNull()
 
   // Un nombre libre entra sin preguntar.
+  await boton(dos, 'Beto').click()
+  await enBalances(dos)
+  await expect.poll(() => marcas(url2, 'Beto')).toEqual([await codigo(dos)])
+
+  // Desde Ajustes tampoco: ni Beto a Ana, ni Ana, que administra, a Beto.
+  for (const [p, ajeno, propio, dice] of [[dos, 'Ana', 'Beto', 'desde el equipo que ya usás'], [uno, 'Beto', 'Ana', 'Para que entre un equipo más']] as const) {
+    const antes = await yo(p, url2)
+    await ir(p, 'Ajustes')
+    await boton(p, 'Cambiar quién sos').click()
+    const lista = p.getByRole('dialog', { name: '¿Quién sos?' })
+    await expect(lista.getByRole('button', { name: ajeno, exact: true })).toContainText('en uso')
+    await expect(lista.getByRole('button', { name: propio, exact: true })).not.toContainText('en uso')
+    await lista.getByRole('button', { name: ajeno, exact: true }).click()
+    await expect(p.getByRole('alertdialog')).toContainText(AVISO)
+    await expect(p.getByRole('alertdialog')).toContainText(dice)
+    await expect(p.getByRole('alertdialog').getByRole('button')).toHaveText(['Elegir otro nombre'])
+    await boton(p, 'Elegir otro nombre').click()
+    await p.keyboard.press('Escape')
+    await expect(p.getByRole('dialog')).toHaveCount(0)
+    expect(await yo(p, url2)).toBe(antes)
+  }
+  // A quien no es Ana se le dice a quién pedirle.
   const tres = await equipo(browser)
   await tres.goto(url2)
   await boton(tres, 'Beto').click()
-  await enBalances(tres)
-  await expect(tres.getByRole('alertdialog')).toHaveCount(0)
+  await expect(tres.getByRole('alertdialog')).toContainText('Si sos vos, pedile a Ana que te habilite.')
+  expect(await marcas(url2, 'Ana')).toEqual([await codigo(uno)])
+  expect(await marcas(url2, 'Beto')).toEqual([await codigo(dos)])
 })
 
 test('J09 la marca sigue a la persona: se suelta, se marca sola, y sin señal elegir anda igual', async ({ browser }) => {
-  const cambiar = async (p: Page, nombre: string, confirmar = false) => {
+  const cambiar = async (p: Page, nombre: string) => {
     await ir(p, 'Ajustes')
     await boton(p, 'Cambiar quién sos').click()
     await p.getByRole('dialog', { name: '¿Quién sos?' }).getByRole('button', { name: nombre, exact: true }).click()
-    if (confirmar) {
-      await expect(p.getByRole('alertdialog')).toContainText(AVISO)
-      await boton(p, 'Sí, soy yo').click()
-    }
     await expect(p.getByRole('dialog')).toHaveCount(0)
     await expect(p.getByRole('alertdialog')).toHaveCount(0)
   }
-  const [a, b] = [await codigo(uno), await codigo(dos)]
-
-  // Volver a elegir el propio nombre no avisa, aunque lo use otro equipo.
-  await cambiar(uno, 'Ana')
-  // Al cambiar, este equipo suelta el anterior y el otro sigue en Ana.
-  await cambiar(uno, 'Caro')
-  await expect.poll(() => marcas(url2, 'Caro')).toEqual([a])
-  await expect.poll(() => marcas(url2, 'Ana')).toEqual([b])
-  // Si nadie más lo usa, deja de decir «en uso».
-  await cambiar(dos, 'Caro', true)
-  await expect.poll(() => marcas(url2, 'Ana')).toEqual([])
+  // Volver a elegir el propio nombre siempre se puede.
+  await cambiar(dos, 'Beto')
+  // Al cambiar, este equipo suelta el anterior, que queda libre para otro.
   const mira = await equipo(browser)
   await mira.goto(url2)
-  await expect(boton(mira, 'Ana')).not.toContainText('en uso')
+  await expect(boton(mira, 'Beto')).toContainText('en uso')
+  await cambiar(dos, 'Caro')
+  await expect.poll(() => marcas(url2, 'Caro')).toEqual([await codigo(dos)])
+  await expect.poll(() => marcas(url2, 'Beto')).toEqual([])
+  await expect(boton(mira, 'Beto')).not.toContainText('en uso')
   await expect(boton(mira, 'Caro')).toContainText('en uso')
 
-  // Un equipo que ya había elegido antes de esta versión queda marcado al abrir, sin preguntas.
+  // Un equipo que ya había elegido antes de esta versión sigue adentro y queda marcado al abrir, aunque el nombre esté en uso.
   const viejo = await equipo(browser)
   await viejo.goto('/')
   const ana = (await persona(url2, 'Ana')).name.split('/').pop()!
   await viejo.evaluate(([t, id]) => localStorage.setItem(`lagranja/me/${t}`, id), [token(url2), ana])
   await viejo.goto(url2)
   await enBalances(viejo)
-  await expect(viejo.getByRole('alertdialog')).toHaveCount(0)
-  await expect.poll(async () => marcas(url2, 'Ana')).toEqual([await codigo(viejo)])
-  await expect(boton(mira, 'Ana')).toContainText('en uso')
+  await expect.poll(async () => (await marcas(url2, 'Ana')).sort()).toEqual([await codigo(uno), await codigo(viejo)].sort())
 
-  // Volver a elegirse cuando el equipo no lo recuerda: su marca no cuenta.
+  // Volver a elegirse cuando el equipo no lo recuerda: su marca lo deja entrar.
   await viejo.evaluate((t) => localStorage.removeItem(`lagranja/me/${t}`), token(url2))
   await viejo.reload()
   await expect(boton(viejo, 'Ana')).not.toContainText('en uso')
   await boton(viejo, 'Ana').click()
   await enBalances(viejo)
 
-  // Sin señal se elige igual, y la marca sube al volver.
+  // Sin señal se elige igual un nombre libre, y la marca sube al volver.
   await mira.context().setOffline(true)
   await boton(mira, 'Beto').click()
-  await boton(mira, 'Sí, soy yo').click()
   await enBalances(mira)
   await mira.context().setOffline(false)
-  await expect.poll(async () => marcas(url2, 'Beto')).toContain(await codigo(mira))
+  await expect.poll(async () => marcas(url2, 'Beto')).toEqual([await codigo(mira)])
+})
+
+test('J12 quien administra habilita un equipo más: entra uno solo y el nombre se vuelve a cerrar', async ({ browser }) => {
+  const admin = await equipo(browser)
+  const url = await crearGrupo(admin, 'Finde con cambio', ['Ana', 'Beto', 'Caro'])
+  await enElServidor(url, 3)
+  const viejo = await equipo(browser)
+  await viejo.goto(url)
+  await boton(viejo, 'Beto').click()
+  await enBalances(viejo)
+  await expect.poll(async () => (await marcas(url, 'Beto')).length).toBe(1)
+
+  // Solo lo ve quien administra, y solo en los nombres en uso.
+  await ir(admin, 'Ajustes')
+  await expect(boton(admin, 'Habilitar otro equipo para Beto')).toBeVisible()
+  await expect(boton(admin, 'Habilitar otro equipo para Ana')).toBeVisible()
+  await expect(boton(admin, 'Habilitar otro equipo para Caro')).toHaveCount(0)
+  await ir(viejo, 'Ajustes')
+  await expect(fila(viejo, 'Beto')).toBeVisible()
+  await expect(viejo.getByRole('button', { name: /Habilitar otro equipo/ })).toHaveCount(0)
+
+  // «Cancelar» lo vuelve a cerrar.
+  const nuevo = await equipo(browser)
+  const otro = await equipo(browser)
+  for (const p of [nuevo, otro]) await p.goto(url)
+  await habilitar(admin, url, 'Beto')
+  await expect(boton(nuevo, 'Beto')).toHaveAccessibleDescription('habilitado')
+  await boton(admin, 'Cancelar otro equipo para Beto').click()
+  await expect(boton(nuevo, 'Beto')).toHaveAccessibleDescription('en uso')
+
+  // Los dos esperan; al habilitar les aparece «Entrar». Entra uno y al otro se le cierra.
+  for (const p of [nuevo, otro]) {
+    await boton(p, 'Beto').click()
+    await expect(p.getByRole('alertdialog')).toContainText(AVISO)
+  }
+  await habilitar(admin, url, 'Beto')
+  await expect(boton(otro, 'Entrar')).toBeVisible()
+  await boton(nuevo, 'Entrar').click()
+  await enBalances(nuevo)
+  await expect.poll(async () => (await marcas(url, 'Beto')).sort()).toEqual([await codigo(viejo), await codigo(nuevo)].sort())
+  await expect.poll(async () => (await persona(url, 'Beto')).fields.letIn?.booleanValue).toBe(false)
+  await expect(otro.getByRole('alertdialog')).toContainText(AVISO)
+  await expect(boton(otro, 'Entrar')).toHaveCount(0)
+  await expect(boton(admin, 'Habilitar otro equipo para Beto')).toBeVisible()
+
+  // El de antes sigue adentro, y nada quedó anotado en Actividad.
+  await viejo.reload()
+  await expect(viejo.getByRole('heading', { name: '¿Quién sos?' })).toHaveCount(0)
+  expect(await documentos(url, 'activity_log')).toEqual([])
 })
 
 test('J10 la marca es solo un código al azar y no suma líneas de Actividad', async ({ browser }) => {
@@ -434,7 +497,7 @@ test('J11 sin problemas serios de accesibilidad, y con 8 personas la lista entra
       await revisar(nuevo, `Quién sos ${caso}`)
       await boton(nuevo, 'Ana').click()
       await expect(nuevo.getByRole('alertdialog')).toBeVisible()
-      await revisar(nuevo, `Sos vos ${caso}`)
+      await revisar(nuevo, `Nombre en uso ${caso}`)
 
       await quienAdministra.goto(`${url}/ajustes`)
       await expect(foto(fila(quienAdministra, 'Ana'))).toHaveCount(1)
