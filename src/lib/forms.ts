@@ -490,10 +490,10 @@ export function previewMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu
   return { lines, total: total.toString(), perDiner }
 }
 
+/** Un menú puede guardarse sin ítems: se arma primero y las compras se le asignan después (Leo, 2026-12-24). */
 export function buildMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu): ParseResult<Menu> {
   if (!isValidDate(draft.date)) return fail('Elegí la fecha del menú')
-  if (draft.dinerIds.length === 0) return fail('Elegí quiénes comieron')
-  if (draft.lines.length === 0) return fail('Elegí al menos un ítem para el menú')
+  if (draft.dinerIds.length === 0) return fail('Elegí quiénes comen')
   const preview = previewMenu(input, draft, editing)
   for (const l of preview.lines) {
     if (l.error) return fail(l.error)

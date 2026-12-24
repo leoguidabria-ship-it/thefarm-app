@@ -518,9 +518,9 @@ c84() { t007 C84 "las listas son compactas y sin sombra, a 375 y 1280" T12; }
 c85() { t007 C85 "Balances va primero y a 360 px entran las cinco secciones" T13 N10 G19; }
 c86() { t007 C86 "a 1280 × 800 el tablero entra sin desplazar" T14; }
 c87() { # El tablero dice la verdad
-  local out u rc; pw_json; out=$(pw_ids T15 T22); rc=$?
+  local out u rc; pw_json; out=$(pw_ids T15 T22 T23); rc=$?
   u=$(vt_ids src/lib Q01 Q02 Q03 Q04 Q07) || rc=1
-  [ $rc -eq 0 ] && ok "C87 el tablero dice la verdad, y «Sin asignar» no lo tapa (T15, T22, Q01-Q04, Q07)" || { ko "C87 el tablero dice la verdad"; ev "$out $u"; }
+  [ $rc -eq 0 ] && ok "C87 el tablero dice la verdad, y «Sin asignar» no lo tapa (T15, T22, T23, Q01-Q04, Q07)" || { ko "C87 el tablero dice la verdad"; ev "$out $u"; }
 }
 c88() { # Quien crea es administrador e invita
   local out u rc; pw_json; out=$(pw_ids T16); rc=$?

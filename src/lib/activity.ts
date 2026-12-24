@@ -22,7 +22,7 @@ export function purchaseActivity(action: ActivityAction, p: Purchase): ActivityF
 /** El costo del menú con lo que se guardó: se calcula con el menú nuevo en lugar del viejo. */
 export function menuActivity(action: ActivityAction, input: LedgerInput, m: Menu): ActivityFields {
   const withIt = { ...input, menus: [...input.menus.filter((x) => x.id !== m.id), m] }
-  return { action, subject: 'menu', subjectId: m.id, label: menuTitle(m), amount: menuDetails(withIt, m).total }
+  return { action, subject: 'menu', subjectId: m.id, label: menuTitle(m), amount: m.consumptions.length === 0 ? null : menuDetails(withIt, m).total }
 }
 
 export function entryActivity(action: ActivityAction, input: LedgerInput, e: GeneralExpense): ActivityFields {

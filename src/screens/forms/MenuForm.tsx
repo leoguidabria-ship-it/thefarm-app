@@ -114,7 +114,8 @@ export function MenuForm({ onClose, editing, initial }: Props) {
         <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
 
         <section className="space-y-3" aria-label="Ítems del menú">
-          <h3 className="text-sm font-semibold">Ítems que se usaron</h3>
+          <h3 className="text-sm font-semibold">Ítems del menú</h3>
+          {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">Podés guardarlo sin ítems y asignarle las compras después.</p> : null}
           {draft.lines.map((l, i) => {
             const row = preview.lines[i]
             const { available } = row
@@ -160,7 +161,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           {picking ? (
             <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label="Elegir ítem">
               {pickable.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No hay ítems con stock disponible. Cargá una compra primero.</p>
+                <p className="text-sm text-muted-foreground">No quedan productos sin asignar. Guardá el menú igual y sumalos cuando cargues la compra.</p>
               ) : (
                 (['comida', 'bebida', 'supermercado'] as const).map((cat) => {
                   const rows = pickable.filter((o) => o.category === cat)

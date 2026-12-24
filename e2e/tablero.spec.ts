@@ -549,6 +549,56 @@ test('T22 en el celular «Sin asignar» arranca plegado en un renglón, y desple
   await expect(sin.getByRole('listitem')).toHaveCount(0)
 })
 
+test('T23 primero los menús y después las compras: un menú se guarda sin ítems y se le asignan desde Balances o abriéndolo', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  await crearGrupo(p, 'Finde planeado', ['Ana', 'Beto'])
+  await seccion(p, 'Menús').click()
+  await expect(p.getByText('Podés armarlos ahora y asignarles las compras después')).toBeVisible()
+  for (const [titulo, fecha] of [['Asado', dia(1)], ['Pastas', dia(2)]]) {
+    await p.getByRole('button', { name: 'Armar un menú' }).click()
+    await p.getByLabel('Fecha').fill(fecha)
+    await p.getByLabel('Título (opcional)').fill(titulo)
+    await expect(p.getByText('Podés guardarlo sin ítems')).toBeVisible()
+    await guardar(p)
+    const tarjeta = p.locator(`[data-date="${fecha}"]`)
+    await expect(tarjeta).toContainText(titulo)
+    await expect(tarjeta).toContainText('Sin compras asignadas')
+    await expect(tarjeta).not.toContainText('$')
+  }
+  // Sin compras no mueve la plata, y Balances ya anuncia el próximo.
+  await balances(p)
+  await expect(region(p, 'Próximo menú')).toContainText('Almuerzo · Asado')
+  await expect(region(p, 'Deudas')).toContainText('No hay deudas pendientes')
+  await seccion(p, 'Actividad').click()
+  await expect(p.getByText(/Ana cargó el menú «Almuerzo · Asado»/)).not.toContainText('$')
+
+  // Una compra, desde «Sin asignar» (2 unidades a $ 1.500).
+  await compra(p, 'Coto', 'Carbón')
+  await balances(p)
+  await desplegarSinAsignar(p)
+  await region(p, 'Sin asignar').getByRole('button', { name: 'Asignar a un menú' }).click()
+  await p.getByRole('dialog', { name: 'Asignar a un menú' }).getByRole('button', { name: /Asado/ }).click()
+  await expect(region(p, 'Sin asignar')).toHaveCount(0)
+  await expect(region(p, 'Deudas')).toContainText('$ 1.500')
+  // Otra, abriendo el menú.
+  await compra(p, 'Almacén', 'Fideos')
+  await seccion(p, 'Menús').click()
+  await p.getByRole('button', { name: /Pastas/ }).click()
+  await p.getByRole('button', { name: 'Agregar ítem' }).click()
+  await p.getByRole('group', { name: 'Elegir ítem' }).getByRole('button', { name: /Fideos/ }).click()
+  await guardar(p)
+  await expect(p.locator(`[data-date="${dia(1)}"]`)).toContainText('Carbón 2 u')
+  await expect(p.locator(`[data-date="${dia(2)}"]`)).toContainText('Fideos 2 u')
+  await expect(p.getByText('Sin compras asignadas')).toHaveCount(0)
+
+  // Sin comensales sigue sin guardarse.
+  await p.getByRole('button', { name: 'Armar un menú' }).click()
+  await p.getByRole('group', { name: 'Comensales' }).getByRole('button', { name: 'Ninguno' }).click()
+  await p.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(p.getByRole('alert')).toContainText('Elegí quiénes comen')
+})
+
 for (const esquema of ['light', 'dark'] as const) {
   for (const [width, height] of [
     [375, 812],
