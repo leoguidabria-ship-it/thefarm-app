@@ -81,8 +81,11 @@ export interface GroupStore {
   setAdmin(token: string, participantId: string): Promise<void>
   /** Con `joining`, la persona se suma a sí misma desde «¿Quién sos?»: la línea la nombra a ella. */
   addParticipant(token: string, name: string, options?: { joining?: boolean }): Promise<Participant>
-  /** `avatar: null` saca la foto. La foto no deja línea de Actividad (spec 009, D5). */
-  updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean; avatar?: string | null }): Promise<void>
+  /**
+   * `avatar: null` saca la foto. `letIn` deja entrar un equipo más con ese nombre, y se apaga solo cuando entra. Ninguno
+   * de los dos deja línea de Actividad (spec 009, D5).
+   */
+  updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean; avatar?: string | null; letIn?: boolean }): Promise<void>
 
   /**
    * Alta o edición. Con `opened` (el documento tal como se abrió) no guarda si ya no es igual a lo último

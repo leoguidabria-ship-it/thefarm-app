@@ -24,6 +24,7 @@ export interface Participant {
   lastSeenAt?: number;
   avatar?: string | null; // La foto, adentro del grupo (spec 009, D4)
   devices?: string[]; // Códigos al azar de los equipos que usan este nombre (spec 009, D9)
+  letIn?: boolean; // true = puede entrar un equipo más con este nombre; vuelve a false cuando entra
 }
 
 export interface PurchaseItem {

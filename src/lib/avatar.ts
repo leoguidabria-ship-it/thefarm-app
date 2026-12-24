@@ -32,8 +32,25 @@ export function centerSquare(width: number, height: number): { x: number; y: num
 
 const codes = (devices: unknown): unknown[] => (Array.isArray(devices) ? devices : [])
 
-/** Algún otro equipo usa este nombre. */
-export const usedByOthers = (devices: unknown, myCode: string): boolean => codes(devices).some((code) => code !== myCode)
+/** Este nombre ya lo usa algún equipo, sea cual sea. */
+export const inUse = (devices: unknown): boolean => codes(devices).length > 0
+
+/**
+ * Si este equipo puede elegir el nombre. `taken`: lo usa otro, así que no. `letIn`: lo usa otro, pero quien administra
+ * habilitó un equipo más. Un nombre que ya tiene la marca de este equipo está libre para él.
+ */
+export function nameStatus(p: Pick<Participant, 'devices' | 'letIn'>, myCode: string): 'free' | 'taken' | 'letIn' {
+  if (!inUse(p.devices) || codes(p.devices).includes(myCode)) return 'free'
+  return p.letIn === true ? 'letIn' : 'taken'
+}
+
+/** Qué hacer si el nombre ocupado es el propio, según quién pregunta y quién administra. */
+export function letInHelp(askedId: string, meId: string | null, admin: Pick<Participant, 'id' | 'name'> | null): string {
+  if (admin === null) return 'Si sos vos, pedile a alguien del grupo que te habilite desde Ajustes.'
+  if (admin.id === meId) return 'Para que entre un equipo más con este nombre, tocá «Habilitar otro equipo» en Ajustes.'
+  if (admin.id === askedId) return 'Si sos vos, tocá «Habilitar otro equipo» en Ajustes, desde el equipo que ya usás.'
+  return `Si sos vos, pedile a ${admin.name} que te habilite.`
+}
 
 export interface MarkChange {
   id: string

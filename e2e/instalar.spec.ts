@@ -571,12 +571,25 @@ const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.
 const SCREEN = 'Poné La Granja en tu celular'
 const screen = (p: Page) => p.getByRole('heading', { name: SCREEN })
 const who = (p: Page) => p.getByRole('heading', { name: '¿Quién sos?' })
-/** Elige un nombre. Si ya lo usa otro equipo, contesta que sí a «¿Sos vos?» (spec 009): en estas pruebas varios equipos son la misma persona. */
+/**
+ * Elige un nombre. En estas pruebas varios equipos son la misma persona, y un nombre en uso está cerrado: si hace falta,
+ * se lo habilita directo en el servidor, como lo haría quien administra (el botón de Ajustes lo prueba J12).
+ */
 async function pick(p: Page, name: string) {
-  const yes = p.getByRole('button', { name: 'Sí, soy yo' })
+  const enter = p.getByRole('button', { name: 'Entrar', exact: true })
+  const taken = p.getByRole('alertdialog')
+  const token = new URL(p.url()).pathname.split('/')[2]
   await p.getByRole('button', { name, exact: true }).click()
-  await expect.poll(async () => (await yes.isVisible()) || (await p.getByRole('heading', { name: '¿Quién sos?' }).count()) === 0).toBe(true)
-  if (await yes.isVisible()) await yes.click()
+  await expect.poll(async () => (await taken.isVisible()) || (await p.getByRole('heading', { name: '¿Quién sos?' }).count()) === 0).toBe(true)
+  if (!(await taken.isVisible())) return
+  const server = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}/v1`
+  const headers = { authorization: 'Bearer owner' }
+  const people = `${server}/projects/demo-lagranja/databases/(default)/documents/groups/${token}/participants`
+  const { documents } = (await (await fetch(people, { headers })).json()) as { documents: { name: string; fields: { name: { stringValue: string } } }[] }
+  const doc = documents.find((d) => d.fields.name.stringValue === name)!
+  const res = await fetch(`${server}/${doc.name}?updateMask.fieldPaths=letIn`, { method: 'PATCH', headers, body: JSON.stringify({ fields: { letIn: { booleanValue: true } } }) })
+  expect(res.ok).toBe(true)
+  await enter.click()
 }
 const installState = (p: Page) => p.evaluate(() => localStorage.getItem('lagranja/instalar'))
 const manifestLinks = (p: Page) => p.locator('link[rel="manifest"]')

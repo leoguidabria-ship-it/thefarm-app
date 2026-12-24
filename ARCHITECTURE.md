@@ -38,7 +38,7 @@ La app está publicada en Vercel desde el 2026-12-21. Se instala como app y abre
 
 Copia de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md` más una línea: `deletedAt?: number | null` en
 `LeftoverResolution` (spec 002, D8), desde la spec 007, `adminId?: string` en `Group`, y desde la spec 009,
-`avatar?: string | null` y `devices?: string[]` en `Participant`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
+`avatar?: string | null`, `devices?: string[]` y `letIn?: boolean` en `Participant`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
 Actividad) con `ActivityAction` y `ActivitySubject`; los tipos de antes no cambian (C17). Plata:
 `MoneyString` (entero en la unidad mínima, serializado). Cantidades: `MilliQty` (entero en
 milésimas; 1000 = 1).
@@ -121,19 +121,22 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 
 ### La foto y el «en uso» (spec 009)
 
-Dos campos opcionales de `participants`, sin archivos aparte y con las mismas reglas.
+Tres campos opcionales de `participants`, sin archivos aparte y con las mismas reglas.
 
 | Campo | Qué guarda | Quién lo escribe |
 |---|---|---|
 | `avatar` | La foto como `data:image/jpeg;base64,…` de 192 × 192 y menos de 20.000 caracteres, o `null` | `updateParticipant`, desde Ajustes, quien puede renombrar |
 | `devices` | Un código al azar (24 hexadecimales) por cada equipo que usa ese nombre | El almacén solo, con `arrayUnion` y `arrayRemove` |
+| `letIn` | `true` mientras puede entrar un equipo más con un nombre en uso | `updateParticipant`, desde Ajustes, quien tiene `canManage`; el almacén lo apaga en el mismo lote en que marca al equipo que entra |
 
 - **Ninguno deja línea de Actividad.** Renombrar y desactivar cambian solo sus campos (también en la versión anterior): no los borran.
 - **Qué se dibuja**: `shownPhoto` (`src/lib/avatar.ts`) acepta solo `data:image/jpeg` y `data:image/webp`; cualquier otra cosa muestra la inicial. El color de la inicial sale del `id` (`colorIndex`), de seis pares de la paleta.
 - **Achicar** (`components/shrinkPhoto.ts`): el navegador abre el archivo en un `<img>` (aplica la orientación), se recorta el cuadrado del medio en un lienzo de 192 y se exporta JPEG bajando la calidad hasta que entra. El lienzo no conserva EXIF. El original no se sube.
 - **La marca**: el almacén la revisa al tener el grupo listo, una vez por grupo abierto y persona elegida (`markChanges`): pone el código en quien es este equipo y lo saca de los demás, y escribe solo lo que falta. Sirve igual para quien crea, quien se suma, quien cambia de nombre y quien había elegido antes de esta versión. Sin señal queda pendiente como cualquier cambio; `outbox.ts` tiene para esto las operaciones `union` y `remove`.
-- **«En uso»** (`usedByOthers`): la persona tiene algún código distinto al de este equipo.
-- **«¿Quién sos?»** es una sola lista, `components/PeoplePicker.tsx`, en la entrada y en «Cambiar quién sos». Tocar un nombre en uso que no es el propio cambia la lista por la pregunta «Ya lo está usando otro celular. ¿Sos vos?». Es un aviso, no un candado.
+- **«En uso»** (`nameStatus`): la persona tiene códigos y ninguno es el de este equipo. Con `letIn` está «habilitado».
+- **«¿Quién sos?»** es una sola lista, `components/PeoplePicker.tsx`, en la entrada y en «Cambiar quién sos». Tocar un nombre en uso que no es el propio cambia la lista por «Ya lo está usando otro equipo» y cómo entrar si es el propio (`letInHelp`), sin forma de elegirlo. Si lo habilitan mientras se mira, aparece «Entrar».
+- **«Habilitar otro equipo»** (`components/LetInPanel.tsx`), en Ajustes, debajo de la lista, para quien tiene `canManage` y si hay algún nombre en uso. No va en cada fila: la lista es compacta (C84).
+- **Es un candado de las pantallas, no del servidor**: no hay cuentas, así que las reglas aceptan la marca de cualquiera con el enlace. Dos equipos que eligen a la vez un nombre libre, o sin señal, entran los dos. La app instalada en iPhone entra con `soy` aunque el nombre esté en uso: guarda sus datos aparte de Safari.
 - En Ajustes, el círculo de cada fila abre `components/PhotoPanel.tsx` para quien tiene `canManage`; para los demás es solo la imagen.
 
 ### La app guardada en el equipo — `pwa/`

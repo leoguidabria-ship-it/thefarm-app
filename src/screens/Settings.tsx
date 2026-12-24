@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Avatar } from '@/components/Avatar'
+import { LetInPanel } from '@/components/LetInPanel'
 import { PeoplePicker } from '@/components/PeoplePicker'
 import { PhotoPanel } from '@/components/PhotoPanel'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { useInstall } from '@/data/installPrompt'
 import { formatDate, todayISO } from '@/lib/dates'
 import { csvFileName, movementsCsv } from '@/lib/export'
+import { inUse } from '@/lib/avatar'
 import { installPath } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
@@ -29,6 +31,8 @@ export function Settings() {
   const [newName, setNewName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
+  const [lettingIn, setLettingIn] = useState(false)
+  const namesInUse = data.participants.filter((p) => p.active && inUse(p.devices))
   const trash = trashFeed(data.purchases, data.generalExpenses)
   const trashMenus = trashedMenus(data.menus)
 
@@ -81,6 +85,11 @@ export function Settings() {
                 <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
               ))}
             </ul>
+            {canManage && namesInUse.length > 0 ? (
+              <Button variant="outline" className="w-full" onClick={() => setLettingIn(true)}>
+                <Smartphone /> Habilitar otro equipo
+              </Button>
+            ) : null}
             {canManage ? (
               <div className="space-y-2 rounded-xl border border-dashed p-3">
                 <Field label="Sumar un participante">
@@ -155,6 +164,7 @@ export function Settings() {
         </section>
       </div>
 
+      {lettingIn && canManage ? <LetInPanel people={namesInUse} onChange={(id, letIn) => void store.updateParticipant(token, id, { letIn })} onClose={() => setLettingIn(false)} /> : null}
       {changing ? (
         <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
           <div className="pb-2">
@@ -162,6 +172,7 @@ export function Settings() {
               people={data.participants.filter((p) => p.active)}
               meId={meId}
               myCode={store.deviceCode()}
+              admin={admin}
               onPick={(id) => {
                 store.setMe(token, id)
                 setChanging(false)

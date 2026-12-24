@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { isStandalone } from '@/data/installPrompt'
 import { useGroupState, useStore } from '@/data/StoreContext'
 import type { GroupSnapshot, GroupStatus } from '@/data/GroupStore'
+import type { Participant } from '@/types/domain'
 import { installPath } from '@/lib/install'
 import { cn } from '@/lib/utils'
 import { GroupContext, type GroupCtx } from './GroupContext'
@@ -79,7 +80,7 @@ export function GroupLayout() {
     return (
       <>
         <ConnectionNotice online={online} rejected={rejected} />
-        <WhoAreYou token={token} data={data} adminName={admin?.name ?? null} />
+        <WhoAreYou token={token} data={data} admin={admin} />
       </>
     )
   }
@@ -200,7 +201,7 @@ function NotReady({ token, status }: { token: string; status: GroupStatus }) {
 }
 
 /** La primera vez que se abre un grupo en este equipo (D10). */
-function WhoAreYou({ token, data, adminName }: { token: string; data: GroupSnapshot; adminName: string | null }) {
+function WhoAreYou({ token, data, admin }: { token: string; data: GroupSnapshot; admin: Participant | null }) {
   const store = useStore()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -220,9 +221,9 @@ function WhoAreYou({ token, data, adminName }: { token: string; data: GroupSnaps
         <h1 id="who-title" className="text-2xl font-bold">¿Quién sos?</h1>
         <p className="text-muted-foreground">Elegí tu nombre en «{data.group.name}». Lo recordamos en este equipo.</p>
       </div>
-      <PeoplePicker people={active} meId={store.getMe(token)} myCode={store.deviceCode()} onPick={(id) => store.setMe(token, id)}>
-        {adminName ? (
-          <p className="border-t pt-4 text-muted-foreground">¿No estás en la lista? Pedile a {adminName} que te sume.</p>
+      <PeoplePicker people={active} meId={store.getMe(token)} myCode={store.deviceCode()} admin={admin} onPick={(id) => store.setMe(token, id)}>
+        {admin ? (
+          <p className="border-t pt-4 text-muted-foreground">¿No estás en la lista? Pedile a {admin.name} que te sume.</p>
         ) : (
           <div className="space-y-2 border-t pt-4">
             <Field label="¿No estás en la lista? Sumate con tu nombre">

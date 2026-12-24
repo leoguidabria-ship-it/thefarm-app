@@ -2,7 +2,7 @@
 // subcolecciones. Firestore guarda una copia en el equipo (varias pestañas) y sube solo lo pendiente.
 // Cada cambio lleva su línea de Actividad (`activity_log`) en el mismo lote (spec 006, D5).
 import { arrayRemove, arrayUnion, collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
-import { markChanges } from '../lib/avatar'
+import { markChanges, nameStatus } from '../lib/avatar'
 import { adminActivity, entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
 import { generateGroupToken, newId, nextTimestamp } from '../lib/ids'
 import type { ActivityAction, ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
@@ -130,7 +130,11 @@ export function createFirestoreGroupStore(): GroupStore {
     const changes = markChanges(participants, meId, code, entry.marked)
     entry.marked = meId
     if (changes.length === 0) return
-    void write(changes.map(({ id, change }): Op => ({ path: subPath(group.id, 'participants', id), type: change === 'add' ? 'union' : 'remove', data: { devices: code } })))
+    const ops = changes.map(({ id, change }): Op => ({ path: subPath(group.id, 'participants', id), type: change === 'add' ? 'union' : 'remove', data: { devices: code } }))
+    // Entró el equipo habilitado: el nombre se vuelve a cerrar, en el mismo lote que la marca.
+    const me = participants.find((p) => p.id === meId)
+    if (me && nameStatus(me, code) === 'letIn') ops.push({ path: subPath(group.id, 'participants', meId), type: 'update', data: { letIn: false } })
+    void write(ops)
   }
 
   /** Rearma el grupo cuando cambió su contenido. Antes de que hablen todos los oyentes no hay grupo. */

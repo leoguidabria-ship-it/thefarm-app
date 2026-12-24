@@ -111,7 +111,7 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y en `avatar` y `devices` (spec 009); la 006 suma tipos al final
+c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y en `avatar`, `devices` y `letIn` (spec 009); la 006 suma tipos al final
   local cur old stat added extra
   cur=$(mktemp); old=$(mktemp)
   # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
@@ -121,8 +121,8 @@ c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y
   added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
   extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
   rm -f "$cur" "$old"
-  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]);) //.*#\1#')
-  { [ "$stat" = "4 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar y devices (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar y devices"; ev "numstat=$stat líneas=$added al final=$extra"; }
+  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]|letIn\?: boolean);) //.*#\1#')
+  { [ "$stat" = "5 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  letIn?: boolean;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices y letIn (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices y letIn"; ev "numstat=$stat líneas=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -612,15 +612,16 @@ c112() { # Los permisos no cambian
 c113() { t007 C113 "axe sin problemas serios, claro y oscuro, a 375 y 1280, y 8 personas entran en 375 × 812" J11; }
 c115() { # La documentación dice lo nuevo
   local w missing="" n
-  for w in "avatar" "devices" "en uso" "src/lib/avatar.ts" "lagranja/device"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
+  for w in "avatar" "devices" "en uso" "src/lib/avatar.ts" "lagranja/device" "letIn"; do grep -qF "$w" ARCHITECTURE.md || missing="$missing «$w»"; done
   n=$(grep -cE "^## 20[0-9]{2}-[0-9]{2}-[0-9]{2} · \[(fotos|en uso)\]" decisions.md)
   { [ -z "$missing" ] && [ "$n" -ge 4 ]; } && ok "C115 ARCHITECTURE.md dice lo nuevo y decisions.md tiene $n decisiones de la spec 009" || { ko "C115 la documentación dice lo nuevo"; ev "falta en ARCHITECTURE.md:$missing · decisiones de la spec 009: $n"; }
 }
-c116() { t007 C116 "un nombre en uso avisa y pregunta; uno libre entra sin preguntar" J08; }
+c116() { t007 C116 "un nombre en uso no se puede elegir, tampoco quien administra; uno libre entra" J08; }
+c119() { t007 C119 "quien administra habilita un equipo más: entra uno solo y el nombre se vuelve a cerrar" J12; }
 c117() { # La marca dice la verdad
   local out u rc; pw_json; out=$(pw_ids J09); rc=$?
-  u=$(vt_ids src/lib L02 L04) || rc=1
-  [ $rc -eq 0 ] && ok "C117 la marca se suelta al cambiar, se pone sola al abrir y anda sin señal (J09, L04)" || { ko "C117 la marca dice la verdad"; ev "$out $u"; }
+  u=$(vt_ids src/lib L02 L04 L06 L07) || rc=1
+  [ $rc -eq 0 ] && ok "C117 la marca se suelta al cambiar, se pone sola al abrir y anda sin señal (J09, L04, L06, L07)" || { ko "C117 la marca dice la verdad"; ev "$out $u"; }
 }
 c118() { # La marca no dice nada de la persona
   local diff out u v rc
@@ -631,7 +632,7 @@ c118() { # La marca no dice nada de la persona
   { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C118 se guarda solo un código al azar, con las reglas de antes y sin líneas de Actividad (L05, X15, J10)" || { ko "C118 la marca no dice nada de la persona"; ev "$out $u $v $diff"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde
