@@ -277,11 +277,13 @@ let url2 = ''
 let uno: Page
 let dos: Page
 
+const habilitados = (p: Page) => p.getByRole('dialog', { name: 'Habilitar otro equipo' })
 /** Lo que hace quien administra: deja entrar un equipo más con ese nombre. */
 async function habilitar(p: Page, url: string, nombre: string) {
   await ir(p, 'Ajustes')
+  await boton(p, 'Habilitar otro equipo').click()
   await boton(p, `Habilitar otro equipo para ${nombre}`).click()
-  await expect(fila(p, nombre)).toContainText('Puede entrar un equipo más')
+  await expect(habilitados(p).getByRole('listitem', { name: nombre, exact: true })).toContainText('Puede entrar un equipo más')
   await expect.poll(async () => (await persona(url, nombre)).fields.letIn?.booleanValue).toBe(true)
 }
 const yo = (p: Page, url: string) => p.evaluate((t) => localStorage.getItem(`lagranja/me/${t}`), token(url))
@@ -395,9 +397,12 @@ test('J12 quien administra habilita un equipo más: entra uno solo y el nombre s
 
   // Solo lo ve quien administra, y solo en los nombres en uso.
   await ir(admin, 'Ajustes')
+  await boton(admin, 'Habilitar otro equipo').click()
+  await expect(habilitados(admin).getByRole('listitem')).toHaveCount(2)
   await expect(boton(admin, 'Habilitar otro equipo para Beto')).toBeVisible()
   await expect(boton(admin, 'Habilitar otro equipo para Ana')).toBeVisible()
-  await expect(boton(admin, 'Habilitar otro equipo para Caro')).toHaveCount(0)
+  await admin.keyboard.press('Escape')
+  await expect(habilitados(admin)).toHaveCount(0)
   await ir(viejo, 'Ajustes')
   await expect(fila(viejo, 'Beto')).toBeVisible()
   await expect(viejo.getByRole('button', { name: /Habilitar otro equipo/ })).toHaveCount(0)
@@ -410,6 +415,8 @@ test('J12 quien administra habilita un equipo más: entra uno solo y el nombre s
   await expect(boton(nuevo, 'Beto')).toHaveAccessibleDescription('habilitado')
   await boton(admin, 'Cancelar otro equipo para Beto').click()
   await expect(boton(nuevo, 'Beto')).toHaveAccessibleDescription('en uso')
+  await admin.keyboard.press('Escape')
+  await expect(habilitados(admin)).toHaveCount(0)
 
   // Los dos esperan; al habilitar les aparece «Entrar». Entra uno y al otro se le cierra.
   for (const p of [nuevo, otro]) {
@@ -502,6 +509,11 @@ test('J11 sin problemas serios de accesibilidad, y con 8 personas la lista entra
       await quienAdministra.goto(`${url}/ajustes`)
       await expect(foto(fila(quienAdministra, 'Ana'))).toHaveCount(1)
       await revisar(quienAdministra, `Ajustes ${caso}`)
+      await boton(quienAdministra, 'Habilitar otro equipo').click()
+      await expect(habilitados(quienAdministra)).toBeVisible()
+      await revisar(quienAdministra, `Habilitar otro equipo ${caso}`)
+      await quienAdministra.keyboard.press('Escape')
+      await expect(habilitados(quienAdministra)).toHaveCount(0)
       await boton(quienAdministra, 'Cambiar quién sos').click()
       await revisar(quienAdministra, `Cambiar quién sos ${caso}`)
       await quienAdministra.keyboard.press('Escape')

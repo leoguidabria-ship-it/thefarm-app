@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Avatar } from '@/components/Avatar'
+import { LetInPanel } from '@/components/LetInPanel'
 import { PeoplePicker } from '@/components/PeoplePicker'
 import { PhotoPanel } from '@/components/PhotoPanel'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,8 @@ export function Settings() {
   const [newName, setNewName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
+  const [lettingIn, setLettingIn] = useState(false)
+  const namesInUse = data.participants.filter((p) => p.active && inUse(p.devices))
   const trash = trashFeed(data.purchases, data.generalExpenses)
   const trashMenus = trashedMenus(data.menus)
 
@@ -82,6 +85,11 @@ export function Settings() {
                 <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
               ))}
             </ul>
+            {canManage && namesInUse.length > 0 ? (
+              <Button variant="outline" className="w-full" onClick={() => setLettingIn(true)}>
+                <Smartphone /> Habilitar otro equipo
+              </Button>
+            ) : null}
             {canManage ? (
               <div className="space-y-2 rounded-xl border border-dashed p-3">
                 <Field label="Sumar un participante">
@@ -156,6 +164,7 @@ export function Settings() {
         </section>
       </div>
 
+      {lettingIn && canManage ? <LetInPanel people={namesInUse} onChange={(id, letIn) => void store.updateParticipant(token, id, { letIn })} onClose={() => setLettingIn(false)} /> : null}
       {changing ? (
         <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
           <div className="pb-2">
@@ -413,23 +422,6 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           ) : null}
         </div>
       )}
-      {/* Un nombre en uso está cerrado: desde acá entra un equipo más, y se vuelve a cerrar solo. */}
-      {canManage && !editing && p.active && inUse(p.devices) ? (
-        <div className="-mt-2 flex items-center justify-between gap-2 pl-12 pr-2 text-[13px]">
-          {p.letIn ? (
-            <>
-              <p className="text-muted-foreground">Puede entrar un equipo más</p>
-              <Button variant="ghost" size="sm" className="px-2" onClick={() => store.updateParticipant(token, p.id, { letIn: false })} aria-label={`Cancelar otro equipo para ${p.name}`}>
-                Cancelar
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 px-2" onClick={() => store.updateParticipant(token, p.id, { letIn: true })} aria-label={`Habilitar otro equipo para ${p.name}`}>
-              <Smartphone /> Habilitar otro equipo
-            </Button>
-          )}
-        </div>
-      ) : null}
       {photo && canManage ? (
         <PhotoPanel
           person={p}
