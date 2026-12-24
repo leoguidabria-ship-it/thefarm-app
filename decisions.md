@@ -658,3 +658,9 @@
 **Qué se decide**: en `DateField`, el indicador nativo (`::-webkit-calendar-picker-indicator`) se estira a todo el campo transparente, y el borde del foco se dibuja aparte. Completa la decisión del 2026-12-14 sobre el input transparente. `G20` lo verifica.
 **Por qué**: Leo avisó que el calendario demoraba. En Chrome y Edge de computadora, un input de fecha abre el calendario solo desde su ícono, que quedaba invisible en los últimos píxeles y ni siquiera debajo del ícono dibujado: tocar la fecha no hacía nada. Se descartó `showPicker()`: suma una segunda apertura a la del sistema en el celular, y falla sin un toque de la persona.
 **La invalidaría**: un navegador que ignore ese indicador y no abra el calendario al tocar el campo.
+
+## 2026-12-24 · [entrada] Las cuatro fotos nuevas van al principio, y la pileta nueva abre
+
+**Qué se decide**: `src/assets/entrada.mp4` suma cuatro fotos propias antes de las que ya estaban: la pileta desde otro ángulo, que ahora abre; la selfie de tres con las costillas; y la parrilla. Desde ahí sigue igual. Dura 7,96 s.
+**Por qué**: Leo las pasó y pidió sumarlas al inicio, mezcladas. La pileta sigue primera, como pidió el 2026-12-22; la foto anterior de la pileta se sigue viendo adentro de las letras. Las tres restantes entran en dos páginas porque el video no puede pasar de 8 s (C51).
+**La invalidaría**: que alguien que aparece pida salir, o fotos nuevas: en 8 s ya no entran más sin sacar alguna.
