@@ -2,6 +2,7 @@
 // mirando la pantalla, nunca el almacenamiento. Participantes: Ana, Beto, Caro.
 import { expect, test, type Page } from '@playwright/test'
 import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { volverIngreso } from './ingreso'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -26,7 +27,7 @@ async function expectSaldos(esperados: Record<string, string>) {
   }
 }
 
-async function cargar(tipo: 'Compra de despensa' | 'Gasto' | 'Transferencia' | 'Ingreso') {
+async function cargar(tipo: 'Compra de despensa' | 'Gasto' | 'Transferencia') {
   await tab('Compras').click()
   await page.getByRole('button', { name: 'Cargar' }).click()
   await page.getByRole('button', { name: tipo }).click()
@@ -211,13 +212,15 @@ test('F11 reparto exacto: cuenta lo que falta y no deja guardar hasta que da jus
   await expect(page.getByRole('button', { name: /Prueba/ })).toHaveCount(0)
 })
 
-test('F12 ingreso con una cuenta en el monto', async () => {
-  await cargar('Ingreso')
+test('F12 una cuenta en el monto, y un ingreso de antes sigue contando', async () => {
+  await cargar('Gasto')
   await page.getByLabel('Título', { exact: true }).fill('Devolución')
   await page.getByLabel('Monto').fill('1000+2000')
   await expect(page.getByText('= $ 3.000')).toBeVisible()
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('button', { name: /Devolución/ })).toContainText('$ 3.000')
+  await volverIngreso(groupUrl, 'Devolución')
+  await expect(page.getByRole('button', { name: /Devolución/ })).toContainText('Ingreso')
   await expectSaldos({ Ana: '$ 0', Beto: '+$ 2.000', Caro: '-$ 2.000' })
 })
 
@@ -432,7 +435,7 @@ test('F20 a 360 px nada se corta en el ticket ni en el menú', async () => {
 
 test('F21 ningún campo tiene texto de ejemplo adentro', async () => {
   const sinEjemplos = () => expect(page.locator('[placeholder]')).toHaveCount(0)
-  for (const tipo of ['Compra de despensa', 'Gasto', 'Transferencia', 'Ingreso'] as const) {
+  for (const tipo of ['Compra de despensa', 'Gasto', 'Transferencia'] as const) {
     await cargar(tipo)
     await sinEjemplos()
     if (tipo === 'Compra de despensa') {

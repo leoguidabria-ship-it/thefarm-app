@@ -622,3 +622,9 @@
 **Qué se decide**: debajo del nombre va un renglón con la función o un ejemplo. El renglón es parte del nombre del botón: un lector de pantalla lee lo mismo que se ve (axe, `label-content-name-mismatch`).
 **Por qué**: Leo no distinguía para qué era cada una.
 **La invalidaría**: que alguien siga cargando un gasto como compra, o al revés.
+
+## 2026-12-24 · [compras] «Ingreso» sale de «Cargar»
+
+**Qué se decide**: «Cargar» queda con tres opciones: Compra de despensa, Gasto y Transferencia. Los ingresos que un grupo ya tenga se siguen viendo, editando, exportando y contando en los saldos: el motor, el contrato y las reglas no cambian.
+**Por qué**: decisión de Leo: no le ve utilidad.
+**La invalidaría**: que al grupo le devuelvan plata, como una seña, y no sepa cómo cargarla.

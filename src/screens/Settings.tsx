@@ -315,7 +315,7 @@ function ExportMovements() {
       <Button variant="secondary" className="w-full" onClick={download}>
         <Download /> Exportar movimientos
       </Button>
-      <p className="text-[13px] text-muted-foreground">Baja un archivo para abrir en Excel o Google Sheets, con una fila por compra, menú, gasto, transferencia, ingreso y sobrante. Lo que está en la Papelera no va.</p>
+      <p className="text-[13px] text-muted-foreground">Baja un archivo para abrir en Excel o Google Sheets, con una fila por compra, menú, gasto, transferencia y sobrante. Lo que está en la Papelera no va.</p>
     </section>
   )
 }
