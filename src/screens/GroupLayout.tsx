@@ -131,7 +131,8 @@ export function GroupLayout() {
         {ctx.isAdmin ? <WhatsAppLink className="mx-3 mb-5 mt-auto" /> : null}
       </aside>
 
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none">
+      {/* En la computadora, Balances mide lo que la ventana: si algo no entra, se desplaza adentro de su columna. */}
+      <div className={cn('mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none', atHome && 'lg:h-dvh lg:min-h-[34rem]')}>
         <div className="sticky top-0 z-30">
           <header className="flex min-h-14 items-center gap-2 bg-background/95 px-4 pt-1 backdrop-blur lg:hidden">
             <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{data.group.name}</h1>
@@ -141,7 +142,7 @@ export function GroupLayout() {
           </header>
           <ConnectionNotice online={online} rejected={rejected} className="lg:px-10" />
         </div>
-        <div data-testid="group-main" className="flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pb-10 lg:pt-8">
+        <div data-testid="group-main" className={cn('flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8', atHome ? 'lg:min-h-0 lg:pb-6 lg:pt-6' : 'lg:pb-10')}>
           <Outlet />
         </div>
         <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">

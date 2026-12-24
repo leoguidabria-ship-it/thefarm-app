@@ -640,3 +640,9 @@
 **Qué se decide**: al elegir un ítem, «Cantidad usada» viene con todo lo disponible y dice «usás todo». Si se usó menos, tocar el campo selecciona el número y lo que se escribe lo reemplaza; «Usar todo» vuelve a la cantidad completa. Cambia el final de G3 de la spec 002, que la dejaba vacía; sigue sin haber textos de ejemplo adentro de los campos.
 **Por qué**: pedido de Leo: casi siempre se usa todo, y escribirlo ítem por ítem hace lenta la carga.
 **La invalidaría**: menús guardados con más de lo que se usó porque nadie corrigió la cantidad.
+
+## 2026-12-24 · [tablero] En la computadora, Balances entra entero en la ventana
+
+**Qué se decide**: los saldos pasan de una lista a una franja de fichas a lo ancho, y su desglose flota sin mover lo demás. «Sin asignar» sube al lado de las deudas, con un renglón por producto; las opciones aparecen al tocarlo, o de entrada si hay uno solo. La pantalla mide lo que la ventana, y una columna muy larga se desplaza adentro. Reemplaza «En la computadora, «Sin asignar» va debajo de las tres columnas», y ajusta el punto 7, C84 (las fichas miden hasta 60 px) y C86 (también a 1512 × 680, con «Sin asignar») de la spec 007. El celular no cambia.
+**Por qué**: pedido de Leo: con siete personas la lista empujaba «Sin asignar» fuera de su ventana, que mide menos de 800 px de alto.
+**La invalidaría**: un grupo tan grande que la franja ocupe tres renglones, o que alguien no note que una columna sigue más abajo.

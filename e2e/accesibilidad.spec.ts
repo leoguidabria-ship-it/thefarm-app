@@ -122,6 +122,7 @@ for (const [width, height] of TAMANOS) {
       await page.goto(groupUrl)
       await page.getByRole('region', { name: 'Saldos' }).getByRole('button', { name: /^Beto/ }).click()
       await ver('Balances con desglose')
+      await page.keyboard.press('Escape') // en la computadora flota encima de «Sin asignar»
       await desplegarSinAsignar(page)
       await boton('Repartir entre…').first().click()
       await ver('Repartir sobrante')
