@@ -610,3 +610,15 @@
 **Qué se decide**: en Ajustes, a menos de 1024 px, no va el botón de WhatsApp de la cabecera, y el enlace escrito aparece solo si «Copiar el enlace» falla. Quedan «Compartir por WhatsApp», «Copiar el enlace» y el aviso. En las demás secciones la cabecera sigue igual, y la computadora no cambia. Ajusta el punto 15 de la spec 007.
 **Por qué**: decisión de Leo al ver la pantalla: tres elementos hacían la misma acción. El enlace escrito sirve para copiarlo a mano, y eso hace falta solo cuando el equipo no deja copiar.
 **La invalidaría**: que alguien busque el enlace escrito y no lo encuentre.
+
+## 2026-12-24 · [compartir] «Compartir por WhatsApp» lleva el ícono de compartir
+
+**Qué se decide**: el globo de chat (`MessageCircle`) pasa a ser el de compartir (`Share2`), en todos los lugares donde está el botón. El verde y el texto no cambian.
+**Por qué**: decisión de Leo: el globo se leía como un chat. En el celular, el botón de arriba es solo el ícono.
+**La invalidaría**: que en el celular no se entienda que comparte por WhatsApp.
+
+## 2026-12-24 · [compras] Cada opción de «Cargar» dice para qué sirve
+
+**Qué se decide**: debajo del nombre va un renglón con la función o un ejemplo. El botón se sigue llamando como la opción y el renglón es su descripción para lectores de pantalla.
+**Por qué**: Leo no distinguía para qué era cada una.
+**La invalidaría**: que alguien siga cargando un gasto como compra, o al revés.
