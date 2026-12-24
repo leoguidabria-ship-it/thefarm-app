@@ -8,3 +8,8 @@
   `fromCache: false` es cierto que no existe.
 - `getAuth()` trae `apis.google.com`; `initializeAuth` sin `popupRedirectResolver`, no.
 - `connectAuthEmulator` dibuja un cartel en la página: se apaga con `disableWarnings`.
+- En las pruebas, un grupo recién creado puede no estar todavía en el servidor: otro equipo que abre el enlace ve «Este
+  grupo no existe» y no se recupera. Antes de abrirlo, esperar a que esté en el emulador (`enElServidor` en
+  `e2e/fotos.spec.ts`).
+- Una lista que escriben varios equipos se cambia con `arrayUnion` y `arrayRemove`. En `outbox.ts` van como `union` y
+  `remove`, porque un `FieldValue` no se puede guardar como texto.

@@ -76,6 +76,6 @@ export async function seedGroup(p: Page): Promise<string> {
   await expect(p.locator('[data-date="2026-12-30"]')).toContainText('Asado')
 
   await seccion(p, 'Balances').click()
-  await expect(p.getByTestId('who-pays')).toBeVisible()
+  await expect(p.getByRole('region', { name: 'Resumen' })).toBeVisible()
   return url
 }

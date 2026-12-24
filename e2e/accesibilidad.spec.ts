@@ -64,7 +64,7 @@ for (const [width, height] of TAMANOS) {
       problemas.push(...(await revisar('Menús')))
 
       await page.goto(groupUrl)
-      await expect(page.getByTestId('who-pays')).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Resumen' })).toBeVisible()
       problemas.push(...(await revisar('Balances')))
 
       await page.goto(`${groupUrl}/ajustes`)

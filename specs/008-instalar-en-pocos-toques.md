@@ -147,7 +147,19 @@ Probados rompiendo a propósito, y vuelto atrás:
 | P12 | En iPhone y iPad espera «Ver los tres pasos» y ningún paso en Ajustes, en vez de cinco pasos; arranca con la pantalla ya vista | Punto 6 y C101: los pasos están en la dirección que guarda el ícono. Sigue comprobando axe, el ancho y que instalada no hay sección |
 | C74 (`evals/pwa-dist.mjs`) | Busca el script que declara el manifiesto, y que no haya etiqueta escrita | Punto 4 |
 
-Las demás pruebas que pasan por «¿Quién sos?» no cambiaron: simulan una computadora, donde la pantalla no aparece.
+Al implementarla, las demás pruebas que pasan por «¿Quién sos?» no cambiaron: simulan una computadora, donde la pantalla no aparece.
+
+### Puesta al día con `main` (2026-12-23)
+
+Se unió `main` (`faea9e3`): la spec 009 y Balances sin «Quién paga ahora». Chocaron `ARCHITECTURE.md`, `decisions.md` y
+`evals/run.sh`, y quedaron las dos partes. El código de la app se unió sin choques y no se tocó.
+
+- **Con «nombre en uso»:** el ícono del iPhone es un equipo nuevo para la misma persona. No pregunta «¿Sos vos?», porque
+  lleva `soy`, y deja su marca como cualquier otro: la pone el almacén.
+- **Pruebas:** en P16, P17 y P20–P23 varios equipos eligen el mismo nombre, y ahora la app pregunta. `pick` contesta
+  «Sí, soy yo». Siguen comprobando lo mismo.
+- **W06 mide tiempo** (menos de 4 s, con 3 s de espera de la app): con la computadora a batería falla sin que nada esté
+  roto. Enchufada pasa igual en `main` y en esta rama. La revisión se corre enchufada.
 
 ### Lo que no se comprobó
 

@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useS
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
+import { PeoplePicker } from '@/components/PeoplePicker'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isStandalone } from '@/data/installPrompt'
@@ -216,28 +217,21 @@ function WhoAreYou({ token, data, adminName }: { token: string; data: GroupSnaps
         <h1 id="who-title" className="text-2xl font-bold">¿Quién sos?</h1>
         <p className="text-muted-foreground">Elegí tu nombre en «{data.group.name}». Lo recordamos en este equipo.</p>
       </div>
-      <ul className="space-y-2">
-        {active.map((p) => (
-          <li key={p.id}>
-            <Button variant="outline" className="w-full justify-start" onClick={() => store.setMe(token, p.id)}>
-              {p.name}
+      <PeoplePicker people={active} meId={store.getMe(token)} myCode={store.deviceCode()} onPick={(id) => store.setMe(token, id)}>
+        {adminName ? (
+          <p className="border-t pt-4 text-muted-foreground">¿No estás en la lista? Pedile a {adminName} que te sume.</p>
+        ) : (
+          <div className="space-y-2 border-t pt-4">
+            <Field label="¿No estás en la lista? Sumate con tu nombre">
+              <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+            </Field>
+            <ErrorNote message={error} />
+            <Button variant="secondary" className="w-full" onClick={join}>
+              Sumarme
             </Button>
-          </li>
-        ))}
-      </ul>
-      {adminName ? (
-        <p className="border-t pt-4 text-muted-foreground">¿No estás en la lista? Pedile a {adminName} que te sume.</p>
-      ) : (
-        <div className="space-y-2 border-t pt-4">
-          <Field label="¿No estás en la lista? Sumate con tu nombre">
-            <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          </Field>
-          <ErrorNote message={error} />
-          <Button variant="secondary" className="w-full" onClick={join}>
-            Sumarme
-          </Button>
-        </div>
-      )}
+          </div>
+        )}
+      </PeoplePicker>
     </main>
   )
 }

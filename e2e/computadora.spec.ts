@@ -130,11 +130,11 @@ test('K05 el menú se abre a la derecha y «Armar un menú» pone uno nuevo vac�
   await expect(page.getByText('Elegí un menú o armá uno nuevo')).toBeVisible()
 })
 
-test('K06 en Balances, «Quién paga ahora» y la primera deuda se ven sin desplazar', async () => {
+test('K06 en Balances, el resumen y la primera deuda se ven sin desplazar', async () => {
   await seccion('Balances').click()
-  await expect(page.getByTestId('who-pays')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Resumen' })).toBeVisible()
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  await expect(page.getByRole('region', { name: 'Quién paga ahora' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('region', { name: 'Resumen' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('region', { name: 'Deudas' }).getByRole('listitem').first()).toBeInViewport({ ratio: 1 })
 })
 
@@ -173,7 +173,7 @@ test('K08 con el sistema en oscuro el fondo es oscuro y el texto claro; en claro
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto(groupUrl)
-    await expect(page.getByTestId('who-pays')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Resumen' })).toBeVisible()
     const oscuro = await luminancias(page)
     expect(oscuro.fondo, `oscuro ${width}`).toBeLessThan(0.2)
     expect(oscuro.texto, `oscuro ${width}`).toBeGreaterThan(0.5)
@@ -370,7 +370,7 @@ test('G02 toda petición del navegador va a la app o al emulador', async ({ brow
   await p.getByRole('button', { name: 'Sumar ítem' }).click()
   await p.keyboard.press('Escape')
   await p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Balances' }).click()
-  await expect(p.getByTestId('who-pays')).toBeVisible()
+  await expect(p.getByRole('region', { name: 'Resumen' })).toBeVisible()
   await p.evaluate(() => document.fonts.ready)
   expect(afuera).toEqual([])
   await ctx.close()

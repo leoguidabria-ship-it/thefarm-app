@@ -213,7 +213,8 @@ test('T14 a 1280 × 800, con 7 personas y 6 deudas, el tablero entra sin desplaz
   await sieteConSeisDeudas(p)
   const entero = async () => {
     expect(await p.evaluate(() => window.scrollY)).toBe(0)
-    for (const nombre of ['Quién paga ahora', 'Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú']) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
+    await expect(region(p, 'Quién paga ahora')).toHaveCount(0)
+    for (const nombre of ['Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú']) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
     await expect(region(p, 'Deudas').getByRole('listitem')).toHaveCount(6)
   }
   await entero()
@@ -485,9 +486,10 @@ test('T22 en el celular «Sin asignar» arranca plegado en un renglón, y desple
     const toque = (await ver.boundingBox())!
     expect(Math.min(toque.width, toque.height)).toBeGreaterThanOrEqual(44)
   }
-  // A 375 × 812, sin desplazar: quién paga y dónde empiezan las deudas.
+  // A 375 × 812, sin desplazar: el resumen y dónde empiezan las deudas.
   expect(await p.evaluate(() => window.scrollY)).toBe(0)
-  await expect(region(p, 'Quién paga ahora')).toBeInViewport({ ratio: 1 })
+  await expect(region(p, 'Quién paga ahora')).toHaveCount(0)
+  await expect(region(p, 'Resumen')).toBeInViewport({ ratio: 1 })
   await expect(region(p, 'Deudas').getByRole('heading', { name: 'Quién le paga a quién' })).toBeInViewport({ ratio: 1 })
 
   await desplegarSinAsignar(p)
@@ -537,7 +539,7 @@ for (const esquema of ['light', 'dark'] as const) {
       await compra(p, 'Coto')
       await menu(p, 'Asado', dia(1), 'Hielo', '1')
       await balances(p)
-      await expect(p.getByTestId('who-pays')).toBeVisible()
+      await expect(p.getByRole('region', { name: 'Resumen' })).toBeVisible()
       await revisar('Balances')
       await desplegarSinAsignar(p)
       await revisar('Balances con «Sin asignar» a la vista')

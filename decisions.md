@@ -562,3 +562,45 @@
 **Qué se decide**: P19 abre `channel: 'chrome'` con un perfil propio en `node_modules/.tmp/`.
 **Por qué**: el navegador sin ventana de Playwright contesta «sin errores de instalación» aun sin manifiesto, y el Chromium completo de Playwright no arranca en esta máquina.
 **La invalidaría**: que se corran las pruebas en una máquina sin Chrome, o que el navegador de Playwright informe esos errores.
+
+## 2026-12-22 · [en uso] La marca de equipos la mantiene el almacén, no las pantallas
+
+**Qué se decide**: con el grupo listo, `firestoreGroupStore.ts` pone el código de este equipo en la persona elegida y lo saca de las demás, una vez por grupo abierto y persona, y solo si falta. Se escribe con `arrayUnion` y `arrayRemove`, en el campo `devices`.
+**Por qué**: elegir, sumarse, crear el grupo, cambiar de nombre y haber elegido antes de esta versión terminan en lo mismo, así que un solo lugar los cubre y ninguna pantalla tiene que acordarse. Las listas de Firestore hacen que dos equipos a la vez no se pisen. Comparar con lo que ya hay evita escribir en cada apertura, y mirar una sola vez por persona evita repetir en ronda una escritura que el servidor rechace.
+**La invalidaría**: que haya cuentas, o que la marca necesite fecha de último uso.
+
+## 2026-12-22 · [en uso] Hay un código por equipo, el mismo para todos sus grupos
+
+**Qué se decide**: `lagranja/device` guarda 12 bytes al azar en hexadecimal, creados la primera vez que se abre un grupo.
+**Por qué**: en cada equipo hay un solo grupo (spec 007), y un código por grupo suma claves sin ocultar nada: quien ve un grupo no ve los otros.
+**La invalidaría**: que un equipo vuelva a tener varios grupos a la vista de la misma gente.
+
+## 2026-12-22 · [en uso] La pregunta «¿Sos vos?» reemplaza a la lista, sin abrir otra ventana
+
+**Qué se decide**: al tocar un nombre en uso, la lista se cambia por la foto, el nombre, «Ya lo está usando otro celular. ¿Sos vos?» y los dos botones, tanto en la entrada como dentro del panel de «Cambiar quién sos». «En uso» no forma parte del nombre del botón: es su descripción.
+**Por qué**: en Ajustes la lista ya está en un panel, y otro encima tapa de dónde se vino. El botón se sigue llamando como la persona (C106).
+**La invalidaría**: que R31 diga que el aviso no se entiende.
+
+## 2026-12-22 · [fotos] La foto es siempre un JPEG de 192 × 192 achicado con un lienzo
+
+**Qué se decide**: se abre en un `<img>`, se recorta el cuadrado del medio y se exporta en JPEG, con calidad de 0,85 hacia abajo hasta que el texto mide menos de 20.000 caracteres. El fondo es blanco. Sin librerías.
+**Por qué**: el `<img>` aplica la orientación del archivo en los navegadores actuales y el lienzo descarta el resto de los datos. JPEG se escribe en todos; Safari no escribe WebP desde un lienzo.
+**La invalidaría**: que una foto salga acostada en el iPhone de alguien.
+
+## 2026-12-22 · [fotos] Las iniciales usan seis pares de colores que la paleta ya tenía
+
+**Qué se decide**: naranja, crema, azul de la barra, verde claro, verde de WhatsApp y el par invertido de texto y fondo, elegido por el `id` de la persona. `evals/theme-contrast.mjs` mide los seis (4,5:1). El círculo mide 40 px en «¿Quién sos?», con botones de 48, y 36 px en Ajustes, dentro de un botón de 44.
+**Por qué**: no hace falta ningún color nuevo y cada par ya tiene su versión oscura. Con 8 personas la lista entra en 375 × 812.
+**La invalidaría**: que dos personas con el mismo color se confundan y no tengan foto.
+
+## 2026-12-22 · [pruebas] C17 admite `avatar` y `devices`, y S01 mira que estén los nombres
+
+**Qué se decide**: C17 espera cuatro líneas de diferencia con el contrato de `31acb49`. S01 comprueba que hay tres renglones y que cada uno contiene su nombre, en orden, en vez del texto exacto.
+**Por qué**: la spec 009 suma los dos campos y agrega a cada renglón la inicial y «en uso».
+**La invalidaría**: que otra spec vuelva a tocar el contrato o la lista.
+
+## 2026-12-23 · [tablero] «Quién paga ahora» se va de Balances
+
+**Qué se decide**: el recuadro sale del celular y de la computadora, y con él la cuenta que lo alimentaba (`whoPaysNow`). Los tres montos ocupan toda la fila. Reemplaza lo que dicen los puntos 2, 6 y 7 y el C86 de la spec 007, y lo que piden de él las specs 001, 002 y 003.
+**Por qué**: decisión de Leo al probarlo con datos de su grupo. Era una sugerencia para la próxima compra, se leía como una deuda que había que pagar ya, y en un empate nombraba a una sola persona. Lo que cada uno debe ya está en «Quién le paga a quién».
+**La invalidaría**: que el grupo pida saber a quién le conviene pagar la próxima compra.

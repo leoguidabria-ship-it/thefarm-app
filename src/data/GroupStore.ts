@@ -81,7 +81,8 @@ export interface GroupStore {
   setAdmin(token: string, participantId: string): Promise<void>
   /** Con `joining`, la persona se suma a sí misma desde «¿Quién sos?»: la línea la nombra a ella. */
   addParticipant(token: string, name: string, options?: { joining?: boolean }): Promise<Participant>
-  updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean }): Promise<void>
+  /** `avatar: null` saca la foto. La foto no deja línea de Actividad (spec 009, D5). */
+  updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean; avatar?: string | null }): Promise<void>
 
   /**
    * Alta o edición. Con `opened` (el documento tal como se abrió) no guarda si ya no es igual a lo último
@@ -107,6 +108,11 @@ export interface GroupStore {
   /** Quién sos en este grupo, en este equipo. */
   getMe(token: string): string | null
   setMe(token: string, participantId: string): void
+  /**
+   * El código al azar de este equipo. Con el grupo abierto, queda anotado en la persona elegida y en ninguna otra
+   * (spec 009): así los demás ven qué nombres están en uso.
+   */
+  deviceCode(): string
 
   /** Grupos abiertos en este equipo, el más reciente primero. */
   listRecent(): RecentGroup[]

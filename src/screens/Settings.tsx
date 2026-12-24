@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
+import { Avatar } from '@/components/Avatar'
+import { PeoplePicker } from '@/components/PeoplePicker'
+import { PhotoPanel } from '@/components/PhotoPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useInstall } from '@/data/installPrompt'
@@ -154,24 +157,17 @@ export function Settings() {
 
       {changing ? (
         <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
-          <ul className="space-y-2 pb-2">
-            {data.participants
-              .filter((p) => p.active)
-              .map((p) => (
-                <li key={p.id}>
-                  <Button
-                    variant={p.id === meId ? 'default' : 'outline'}
-                    className="w-full justify-start"
-                    onClick={() => {
-                      store.setMe(token, p.id)
-                      setChanging(false)
-                    }}
-                  >
-                    {p.name}
-                  </Button>
-                </li>
-              ))}
-          </ul>
+          <div className="pb-2">
+            <PeoplePicker
+              people={data.participants.filter((p) => p.active)}
+              meId={meId}
+              myCode={store.deviceCode()}
+              onPick={(id) => {
+                store.setMe(token, id)
+                setChanging(false)
+              }}
+            />
+          </div>
         </FormDrawer>
       ) : null}
     </div>
@@ -361,6 +357,7 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
   const { data, store, token, admin, canManage } = useGroup()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(p.name)
+  const [photo, setPhoto] = useState(false)
 
   const rename = async () => {
     const clean = name.trim()
@@ -372,9 +369,9 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
   }
 
   return (
-    <li aria-label={p.name} className="pl-3.5 pr-1">
+    <li aria-label={p.name} className="pl-2 pr-1">
       {editing ? (
-        <div className="space-y-2 py-3 pr-2.5">
+        <div className="space-y-2 py-3 pl-1.5 pr-2.5">
           <Input aria-label={`Nuevo nombre de ${p.name}`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>
@@ -387,7 +384,15 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
         </div>
       ) : (
         <div className="flex min-h-11 items-center justify-between gap-1">
-          <p className={cn('min-w-0 py-1 text-[15px] leading-tight font-medium wrap-anywhere', !p.active && 'text-muted-foreground')}>
+          {/* Tocar el círculo cambia la foto, para quien puede renombrar (spec 009, punto 3). */}
+          {canManage ? (
+            <button type="button" aria-label={`Foto de ${p.name}`} onClick={() => setPhoto(true)} className="flex size-11 shrink-0 items-center justify-center rounded-full">
+              <Avatar person={p} className="size-9 text-sm" />
+            </button>
+          ) : (
+            <Avatar person={p} className="m-1 size-9 text-sm" />
+          )}
+          <p className={cn('min-w-0 flex-1 py-1 text-[15px] leading-tight font-medium wrap-anywhere', !p.active && 'text-muted-foreground')}>
             {p.name}
             {isMe ? ' (vos)' : ''}
             {p.active ? '' : ' · desactivado'}
@@ -405,6 +410,16 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           ) : null}
         </div>
       )}
+      {photo && canManage ? (
+        <PhotoPanel
+          person={p}
+          onClose={() => setPhoto(false)}
+          onSave={(avatar) => {
+            void store.updateParticipant(token, p.id, { avatar })
+            setPhoto(false)
+          }}
+        />
+      ) : null}
     </li>
   )
 }

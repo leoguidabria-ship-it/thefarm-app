@@ -183,7 +183,7 @@ test('T19 sin señal la dirección sola muestra el tablero con sus datos', async
   await q.goto(`${base}/`)
   await expect(q).toHaveURL(`${base}${group}`)
   await enBalances(q)
-  await expect(q.getByTestId('who-pays')).toHaveText('Beto')
+  await expect(q.getByRole('region', { name: 'Deudas' }).getByRole('listitem', { name: 'Beto le paga a Ana' })).toBeVisible()
   await expect(q.getByRole('region', { name: 'Últimas compras' })).toContainText('Nafta')
   await expect(q.getByRole('region', { name: 'Saldos' })).toContainText('Ana')
 })
@@ -571,7 +571,13 @@ const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.
 const SCREEN = 'Poné La Granja en tu celular'
 const screen = (p: Page) => p.getByRole('heading', { name: SCREEN })
 const who = (p: Page) => p.getByRole('heading', { name: '¿Quién sos?' })
-const pick = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
+/** Elige un nombre. Si ya lo usa otro equipo, contesta que sí a «¿Sos vos?» (spec 009): en estas pruebas varios equipos son la misma persona. */
+async function pick(p: Page, name: string) {
+  const yes = p.getByRole('button', { name: 'Sí, soy yo' })
+  await p.getByRole('button', { name, exact: true }).click()
+  await expect.poll(async () => (await yes.isVisible()) || (await p.getByRole('heading', { name: '¿Quién sos?' }).count()) === 0).toBe(true)
+  if (await yes.isVisible()) await yes.click()
+}
 const installState = (p: Page) => p.evaluate(() => localStorage.getItem('lagranja/instalar'))
 const manifestLinks = (p: Page) => p.locator('link[rel="manifest"]')
 const myId = (p: Page, group: string) => p.evaluate((t) => localStorage.getItem(`lagranja/me/${t}`), group.split('/').pop()!)
@@ -871,7 +877,7 @@ test('P22 `soy` no hace pasar por otro: en el navegador se ignora, instalada exi
   expect(await myId(p, group)).toBe(ana)
   await section(p, 'Ajustes').click()
   await p.getByRole('button', { name: 'Cambiar quién sos' }).click()
-  await p.getByRole('dialog').getByRole('button', { name: 'Beto' }).click()
+  await pick(p, 'Beto')
   await p.goto(`${base}${group}/instalar?soy=${ana}`)
   await enBalances(p)
   expect(await myId(p, group)).toBe(beto)

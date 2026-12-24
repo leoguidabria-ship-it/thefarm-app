@@ -497,17 +497,6 @@ export function computeBalances(input: LedgerInput): BalanceResult {
   }
 }
 
-/** «Quién paga ahora»: el de saldo más negativo (empate: el primero alfabéticamente), o null si nadie debe. */
-export function whoPaysNow(balances: ParticipantBalance[]): string | null {
-  let best: { id: string; v: bigint } | null = null
-  for (const b of balances) {
-    const v = parseMoney(b.balance)
-    if (v >= 0n) continue
-    if (best === null || v < best.v || (v === best.v && cmpId(b.participantId, best.id) < 0)) best = { id: b.participantId, v }
-  }
-  return best === null ? null : best.id
-}
-
 /** Deudas simplificadas, greedy: el que más debe le paga al que más se le debe, hasta saldar. */
 export function simplifyDebts(balances: ParticipantBalance[]): Debt[] {
   const debtors: { id: string; v: bigint }[] = []
