@@ -270,9 +270,10 @@ test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, s
   // «Cargar» abre la misma elección que en Compras.
   await p.getByRole('button', { name: 'Cargar', exact: true }).click()
   const eleccion = p.getByRole('dialog', { name: '¿Qué querés cargar?' })
-  await expect(eleccion.getByRole('button')).toContainText(['Compra de despensa', 'Gasto', 'Transferencia', 'Ingreso'])
+  await expect(eleccion.getByRole('button')).toContainText(['Compra de despensa', 'Gasto', 'Transferencia'])
+  await expect(eleccion.getByRole('button', { name: /^Ingreso/ })).toHaveCount(0)
   // Cada una dice para qué sirve, también a un lector de pantalla: el renglón es parte del nombre del botón.
-  for (const nombre of [/^Compra de despensa .*para los menús/, /^Gasto .*la leña, el hielo o el pan/, /^Transferencia .*saldar lo que debe/, /^Ingreso .*la devolución de una seña/])
+  for (const nombre of [/^Compra de despensa .*para los menús/, /^Gasto .*la leña, el hielo o el pan/, /^Transferencia .*saldar lo que debe/])
     await expect(eleccion.getByRole('button', { name: nombre })).toBeVisible()
 })
 

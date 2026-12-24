@@ -29,7 +29,7 @@ export function Purchases() {
       </Button>
       {feed.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          Todavía no cargaste nada. Tocá «Cargar» para sumar un ticket de despensa, un gasto, una transferencia o un ingreso.
+          Todavía no cargaste nada. Tocá «Cargar» para sumar un ticket de despensa, un gasto o una transferencia.
         </p>
       ) : null}
       <ul className="space-y-2">

@@ -12,6 +12,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { crearGrupo, desplegarSinAsignar, enBalances } from './crear'
+import { volverIngreso } from './ingreso'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -99,7 +100,7 @@ async function cargarCompra(p: Page, titulo: string, producto: string, qty: stri
   await expect(p.getByRole('dialog')).toHaveCount(0)
 }
 
-async function cargarMovimiento(p: Page, tipo: 'Gasto' | 'Transferencia' | 'Ingreso', titulo: string, monto: string) {
+async function cargarMovimiento(p: Page, tipo: 'Gasto' | 'Transferencia', titulo: string, monto: string) {
   await ir(p, 'Compras')
   await p.getByRole('button', { name: 'Cargar' }).click()
   await p.getByRole('button', { name: tipo }).click()
@@ -165,20 +166,25 @@ test('N02 crear, editar, borrar y restaurar un menú', async () => {
   await hayLinea(ana, 'Ana restauró el menú «Almuerzo · Asado» · $ 15.000')
 })
 
-test('N03 crear, editar, borrar y restaurar un gasto, una transferencia y un ingreso', async () => {
+test('N03 crear, editar, borrar y restaurar un gasto y una transferencia; y un ingreso de antes', async () => {
   const casos = [
     { tipo: 'Gasto', titulo: 'Nafta', ve: /^Nafta/, papelera: 'Nafta', nombre: 'el gasto «Nafta»' },
     { tipo: 'Transferencia', titulo: '', ve: /^Ana → Beto/, papelera: 'Ana → Beto', nombre: 'la transferencia «Ana → Beto»' },
     { tipo: 'Ingreso', titulo: 'Devolución', ve: /^Devolución/, papelera: 'Devolución', nombre: 'el ingreso «Devolución»' },
   ] as const
   for (const c of casos) {
-    await cargarMovimiento(ana, c.tipo, c.titulo, '9000')
+    // Un ingreso ya no se carga: el de antes nace como gasto y se le cambia el tipo.
+    await cargarMovimiento(ana, c.tipo === 'Ingreso' ? 'Gasto' : c.tipo, c.titulo, '9000')
+    if (c.tipo === 'Ingreso') {
+      await volverIngreso(groupUrl, c.titulo)
+      await expect(tarjeta(ana, c.ve)).toContainText('Ingreso')
+    }
     await tarjeta(ana, c.ve).click()
     await ana.getByLabel('Monto').fill('9600')
     await guardar(ana)
     await expect(ana.getByRole('dialog')).toHaveCount(0)
     await borrarYRestaurar(ana, () => ir(ana, 'Compras').then(() => tarjeta(ana, c.ve).click()), c.papelera)
-    await hayLinea(ana, `Ana cargó ${c.nombre} · $ 9.000`)
+    if (c.tipo !== 'Ingreso') await hayLinea(ana, `Ana cargó ${c.nombre} · $ 9.000`)
     await hayLinea(ana, `Ana editó ${c.nombre} · $ 9.600`)
     await hayLinea(ana, `Ana borró ${c.nombre} · $ 9.600`)
     await hayLinea(ana, `Ana restauró ${c.nombre} · $ 9.600`)

@@ -1,5 +1,5 @@
 // «Cargar»: la elección y los formularios. Es la misma en Compras y en Balances (spec 007, punto 12).
-import { ArrowRightLeft, HandCoins, Receipt, ShoppingBasket } from 'lucide-react'
+import { ArrowRightLeft, Receipt, ShoppingBasket } from 'lucide-react'
 import { useState } from 'react'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
@@ -9,12 +9,14 @@ import { PurchaseForm } from './forms/PurchaseForm'
 
 export type FormState = { kind: 'purchase'; editing?: Purchase } | { kind: GeneralEntryType; editing?: GeneralExpense } | null
 
-/** Las cuatro opciones, cada una con para qué sirve y un ejemplo. */
+/**
+ * Las tres opciones, cada una con para qué sirve. «Ingreso» salió el 2026-12-24: los que ya están cargados se siguen
+ * viendo, editando y contando.
+ */
 const CHOICES = [
   { kind: 'purchase', label: 'Compra de despensa', help: 'Comida y bebida para los menús. El costo se divide entre quienes comen.', icon: ShoppingBasket },
   { kind: 'expense', label: 'Gasto', help: 'Lo que no va a un menú, como la leña, el hielo o el pan. Elegís entre quiénes se divide.', icon: Receipt },
   { kind: 'transfer', label: 'Transferencia', help: 'Plata que una persona le pasa a otra para saldar lo que debe.', icon: ArrowRightLeft },
-  { kind: 'income', label: 'Ingreso', help: 'Plata que vuelve al grupo, como la devolución de una seña.', icon: HandCoins },
 ] as const
 
 /** Las piezas van sueltas porque Compras, en la computadora, pone cada una en su lugar. */
