@@ -243,7 +243,10 @@ test('T14 en la computadora, con 7 personas y 6 deudas, el tablero entra sin des
   await expect(sin.getByRole('button', { name: 'Repartir entre…' })).toHaveCount(1)
   await expect(sin.getByRole('listitem', { name: 'Fideos' }).getByRole('button', { name: 'Repartir entre…' })).toBeVisible()
   // El recuadro no se corta, y las opciones del último quedan a la vista aunque la lista se deslice.
-  await sin.getByRole('listitem').last().getByRole('button').click()
+  // El orden entre compras es el de sus identificadores, al azar: el último puede ser el que ya está abierto.
+  const ultimo = sin.getByRole('listitem').last()
+  if (!(await ultimo.getByRole('button', { name: 'Repartir entre…' }).count())) await ultimo.getByRole('button').click()
+  await expect(ultimo.getByRole('button', { name: 'Repartir entre…' })).toBeVisible()
   await expect(sin).toBeInViewport({ ratio: 1 })
   await expect(sin.getByRole('button', { name: 'Se lo queda quien lo compró' })).toBeInViewport({ ratio: 1 })
   expect(await sobra()).toBeLessThanOrEqual(0)
