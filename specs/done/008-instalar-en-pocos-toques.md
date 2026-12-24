@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: implementada
 depends_on: [006, 007]
 ---
 
@@ -80,7 +80,7 @@ Después de publicar: `node evals/published.mjs <url>` y `node evals/published-a
 
 ## Rúbricas
 
-Leo las marca con la app publicada.
+Leo las marca con la app publicada. **Las dos, «sí», el 2026-12-24:** «Ya la probé en iPhone y Android y anda».
 
 | # | Pregunta |
 |---|---|
@@ -88,7 +88,7 @@ Leo las marca con la app publicada.
 | R28 | En un Android, ¿se instala con un botón y una confirmación? |
 
 🔍 Que el iPhone guarde la dirección de la página cuando no hay manifiesto se deduce de cómo funciona, no de una fuente de
-Apple. ❓ Lo cierra R27: no se puede probar sin un iPhone. Si no fuera así, el ícono abre «Entrá a tu grupo», como hoy.
+Apple. Leo la probó en un iPhone (R27) y anda.
 Desde iOS 26 todo sitio agregado a Inicio abre como app, sin manifiesto
 (https://webkit.org/blog/17333/webkit-features-in-safari-26-0/). En los anteriores hace falta la etiqueta
 `apple-mobile-web-app-capable`.
@@ -108,8 +108,11 @@ Desde iOS 26 todo sitio agregado a Inicio abre como app, sin manifiesto
 
 ## Avance
 
-2026-12-22 · Construido en la rama `spec-008-instalar`. Falta el Gate 2, publicar, `node evals/published.mjs <url>` y
-`node evals/published-app.mjs <url>`, y que Leo marque R27–R28; recién ahí se archiva.
+2026-12-22 · Construido en la rama `spec-008-instalar`. 2026-12-23 · Gate 2 con el «sí» de Leo y publicado (merge 09bff30,
+«116 pasan · 0 fallan»); contra lo publicado pasan C43, C44, C58, C75, C76, C77 y C93. 2026-12-24 · R27 y R28, «sí»:
+archivada.
+
+Lo que sigue es la evidencia del 2026-12-22, antes de unir `main`.
 
 `bash evals/run.sh`: **103 pasan · 0 fallan**.
 
@@ -165,7 +168,7 @@ Se unió `main` (`faea9e3`): la spec 009 y Balances sin «Quién paga ahora». C
   `actividad` va aparte.
 - **Resultado sobre 5fd3050:** «116 pasan · 0 fallan», 139 pruebas de Playwright, con `actividad` aparte.
 
-### Lo que no se comprobó
+### Lo que no se comprobó antes de publicar
 
 - Ningún iPhone ni iPad: que el ícono guarde `/g/<token>/instalar?soy=<id>` (R27), también cuando se llega sin recargar la
   página; que en iOS anteriores a 26 abra como app; los nombres y el lugar de los botones de Apple.
