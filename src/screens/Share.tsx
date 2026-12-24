@@ -32,7 +32,7 @@ export function WhatsAppLink({ className, iconOnly }: { className?: string; icon
   )
 }
 
-export function ShareButtons() {
+export function ShareButtons({ onCopyFailed }: { onCopyFailed?: () => void }) {
   const { url } = useInvite()
   const [note, setNote] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -51,6 +51,7 @@ export function ShareButtons() {
       setNote('Enlace copiado. Pegalo donde quieras compartirlo.')
     } catch {
       setNote('No se pudo copiar solo. Mantené apretado el enlace y copialo.')
+      onCopyFailed?.()
     }
   }
 

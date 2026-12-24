@@ -278,7 +278,7 @@ Un grupo de los recientes que ya no existe se saca de la lista y se pasa a «Ent
 Las secciones son cinco: Balances, Compras, Menús, Actividad y Ajustes; en la barra de abajo van en cinco columnas
 iguales. `GroupLayout` abre el grupo (y muestra su estado o el aviso sin conexión), pregunta «¿Quién sos?» si este
 equipo no lo sabe y dibuja la navegación. El corte es 1024 px (`lg:` y `useIsDesktop`): debajo, columna y barra
-inferior, con una cabecera (nombre del grupo, el botón de la sección y WhatsApp); desde ahí, barra lateral fija
+inferior, con una cabecera (nombre del grupo, el botón de la sección y WhatsApp, que en Ajustes no va); desde ahí, barra lateral fija
 (logo, nombre del grupo en hasta dos renglones, secciones y WhatsApp abajo), Compras y Menús con la lista a la
 izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos columnas.
 
@@ -321,7 +321,7 @@ No es un candado (spec 007, D6): la pantalla esconde, las reglas no lo impiden. 
 Los formularios (`src/screens/forms/`) usan todos `components/FormDrawer.tsx`, que elige su forma: panel desde
 abajo (menos de 1024 px), columna derecha (formulario `main` dentro de `DetailColumnContext`) o ventana
 centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y el pie con totales y botones queda fijo, `shrink-0`; el contenedor del panel es `overflow-clip` y nunca se desplaza).
-Papelera, «Invitar al grupo» (WhatsApp o copiar el enlace, `Share.tsx`), «Administrador», «Exportar movimientos» e «Instalar la app» («Instalarla en el celular»; nada si ya está instalada): secciones de Ajustes.
+Papelera, «Invitar al grupo» (WhatsApp o copiar el enlace, `Share.tsx`; el enlace escrito está a la vista en la computadora, y en el celular solo si no se pudo copiar), «Administrador», «Exportar movimientos» e «Instalar la app» («Instalarla en el celular»; nada si ya está instalada): secciones de Ajustes.
 «Entrá a tu grupo» deja pegar un enlace: la app instalada en un iPhone no comparte la memoria de Safari y los enlaces se abren en Safari.
 `screens/Activity.tsx` muestra la Actividad agrupada por día, lo más nuevo arriba, con «Ver más». Texto en español rioplatense.
 
