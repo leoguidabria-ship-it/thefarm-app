@@ -70,6 +70,9 @@ export interface PurchaseDraft {
   items: ItemDraft[]
 }
 
+/** El ejemplo debajo de una cantidad, según la unidad. */
+export const QTY_HINT: Record<ItemUnit, string> = { u: 'Ej.: 2', kg: 'Ej.: 0,45 son 450 g', l: 'Ej.: 0,75 son 750 ml' }
+
 export const blankItem = (): ItemDraft => ({ name: '', category: '', unit: 'u', priceMode: 'unit', qty: '', price: '' })
 
 const isBlankItem = (i: ItemDraft) => i.name.trim() === '' && i.qty.trim() === '' && i.price.trim() === ''

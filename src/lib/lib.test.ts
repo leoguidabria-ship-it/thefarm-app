@@ -3,7 +3,7 @@ import type { GeneralExpense, LeftoverResolution, Menu, Participant, Purchase, S
 import { generateGroupToken } from './ids'
 import { computeBalances, type LedgerInput } from './ledger'
 import { formatDate } from './dates'
-import { evalAmount, formatMoney, formatQty, formatSigned, parseAmount, parseQuantity, unitPriceFromTotal } from './money'
+import { evalAmount, formatMoney, formatQty, formatSigned, parseAmount, parsePercent, parseQuantity, unitPriceFromTotal } from './money'
 import { balanceBreakdown, headerTotals, validatePurchaseEdit } from './summary'
 
 // Los escenarios de la spec 001 (A11, A12, A13, A14, A18, A20), armados igual que en ledger.test.ts.
@@ -84,6 +84,11 @@ describe('pantallas · lógica de apoyo', () => {
     expect(q('1,5')).toEqual({ ok: true, value: 1500 })
     expect(q('2')).toEqual({ ok: true, value: 2000 })
     expect(q('0,25')).toEqual({ ok: true, value: 250 })
+    // Con punto da lo mismo: 450 g son 0.450 kg.
+    for (const t of ['0,45', '0.45', '0.450', '.45', ',45']) expect(q(t), t).toEqual({ ok: true, value: 450 })
+    expect(q('1.5')).toEqual({ ok: true, value: 1500 })
+    for (const t of ['.', ',', '1.2.3', '1.500,5', '1.2345']) expect(q(t).ok, t).toBe(false)
+    expect(parsePercent('33.33')).toEqual(parsePercent('33,33'))
     expect(q('1,2345').ok).toBe(false)
     expect(q('0').ok).toBe(false)
     expect(q('-1').ok).toBe(false)

@@ -70,11 +70,14 @@ export function parseAmountOrZero(text: string): ParseResult<MoneyString> {
 // Cantidades
 // ---------------------------------------------------------------------------------------------
 
-/** «1,5» → 1500. Hasta 3 decimales, mayor que cero. */
+/**
+ * «1,5» o «1.5» → 1500. Hasta 3 decimales, mayor que cero. El punto es decimal, no de miles como en los montos: hay
+ * teclados de celular que solo traen el punto, y al reabrir un ítem `toInputQty` nunca escribe puntos.
+ */
 export function parseQuantity(text: string): ParseResult<MilliQty> {
   const clean = text.trim()
   if (clean === '') return { ok: false, message: 'Escribí una cantidad' }
-  const m = /^(\d+)(?:,(\d*))?$/.exec(clean)
+  const m = /^(?=.*\d)(\d*)(?:[.,](\d*))?$/.exec(clean)
   if (!m) return { ok: false, message: 'Cantidad inválida. Escribí un número positivo, por ejemplo 2 o 1,5' }
   const decimals = m[2] ?? ''
   if (decimals.length > 3) return { ok: false, message: 'Hasta 3 decimales, por ejemplo 1,125' }
@@ -91,11 +94,11 @@ export function parseWholeNumber(text: string): ParseResult<number> {
   return { ok: true, value: Number(clean) }
 }
 
-/** «33,33» → 3333 (centésimas de punto porcentual; 10000 = 100 %). Hasta 2 decimales. */
+/** «33,33» o «33.33» → 3333 (centésimas de punto porcentual; 10000 = 100 %). Hasta 2 decimales. */
 export function parsePercent(text: string): ParseResult<number> {
   const clean = text.trim().replace(/%$/, '').trim()
   if (clean === '') return { ok: true, value: 0 }
-  const m = /^(\d+)(?:,(\d*))?$/.exec(clean)
+  const m = /^(\d+)(?:[.,](\d*))?$/.exec(clean)
   if (!m || (m[2] ?? '').length > 2) return { ok: false, message: 'Porcentaje inválido. Por ejemplo 25 o 33,33' }
   const v = BigInt(m[1]) * 100n + BigInt(((m[2] ?? '') + '00').slice(0, 2))
   if (v > 10000n) return { ok: false, message: 'El porcentaje no puede pasar de 100' }
