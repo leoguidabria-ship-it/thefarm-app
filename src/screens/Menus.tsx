@@ -31,7 +31,7 @@ export function Menus() {
       </Button>
       {menus.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          Todavía no hay menús. Cargá primero una compra en Compras y después armá el menú con lo que se comió.
+          Todavía no hay menús. Podés armarlos ahora y asignarles las compras después.
         </p>
       ) : null}
       {dates.map((date) => (
@@ -42,6 +42,7 @@ export function Menus() {
             .map((m) => {
               const d = menuDetails(data, m)
               const selected = m.id === selectedId
+              const waiting = m.consumptions.length === 0
               return (
                 <button
                   key={m.id}
@@ -52,12 +53,12 @@ export function Menus() {
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-semibold">{menuTitle(m)}</span>
-                    <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>
+                    {waiting ? null : <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>}
                   </span>
-                  <span className="block text-sm text-muted-foreground">{d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
+                  <span className="block text-sm text-muted-foreground">{waiting ? 'Sin compras asignadas' : d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
                   <span className="block text-sm text-muted-foreground">
                     {m.dinerIds.map(nameOf).join(', ')}
-                    {d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
+                    {!waiting && d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
                   </span>
                   {pending.has(m.id) ? <NotUploaded /> : null}
                 </button>

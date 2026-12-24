@@ -646,3 +646,9 @@
 **Qué se decide**: los saldos pasan de una lista a una franja de fichas a lo ancho, y su desglose flota sin mover lo demás. «Sin asignar» sube al lado de las deudas, con un renglón por producto; las opciones aparecen al tocarlo, o de entrada si hay uno solo. La pantalla mide lo que la ventana, y una columna muy larga se desplaza adentro. Reemplaza «En la computadora, «Sin asignar» va debajo de las tres columnas», y ajusta el punto 7, C84 (las fichas miden hasta 60 px) y C86 (también a 1512 × 680, con «Sin asignar») de la spec 007. El celular no cambia.
 **Por qué**: pedido de Leo: con siete personas la lista empujaba «Sin asignar» fuera de su ventana, que mide menos de 800 px de alto.
 **La invalidaría**: un grupo tan grande que la franja ocupe tres renglones, o que alguien no note que una columna sigue más abajo.
+
+## 2026-12-24 · [menús] Un menú se puede guardar sin ítems
+
+**Qué se decide**: «Guardar» ya no pide al menos un ítem; sí pide fecha y comensales. En la lista, un menú vacío dice «Sin compras asignadas» y no muestra montos, y en Actividad tampoco. Las compras se le asignan desde «Sin asignar» o abriéndolo. Los textos dejan de dar por hecho que ya se comió.
+**Por qué**: pedido de Leo: quiere armar primero los menús del finde e ir asignándoles las compras. El motor ya contaba un menú vacío como $ 0, así que los saldos no cambian.
+**La invalidaría**: menús vacíos que quedan olvidados y confunden la lista.
