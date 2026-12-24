@@ -160,6 +160,10 @@ Se unió `main` (`faea9e3`): la spec 009 y Balances sin «Quién paga ahora». C
   «Sí, soy yo». Siguen comprobando lo mismo.
 - **W06 mide tiempo** (menos de 4 s, con 3 s de espera de la app): con la computadora a batería falla sin que nada esté
   roto. Enchufada pasa igual en `main` y en esta rama. La revisión se corre enchufada.
+- **N08 cambia las reglas del emulador que comparten todas las pruebas.** Con más de una prueba a la vez, las demás no
+  pueden guardar mientras tanto (le pasó a T14). `playwright.config.ts` usa una sola; para correr de a varias, el proyecto
+  `actividad` va aparte.
+- **Resultado sobre 5fd3050:** «116 pasan · 0 fallan», 139 pruebas de Playwright, con `actividad` aparte.
 
 ### Lo que no se comprobó
 
