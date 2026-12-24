@@ -1,5 +1,5 @@
 // Invitar al grupo (spec 007, puntos 14 y 15): WhatsApp con el mensaje escrito, o copiar el enlace.
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { Check, Copy, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { inviteMessage, whatsappUrl } from '@/lib/invite'
@@ -26,7 +26,7 @@ export function WhatsAppLink({ className, iconOnly }: { className?: string; icon
       title={iconOnly ? 'Compartir por WhatsApp' : undefined}
       className={cn(buttonVariants({ variant: 'whatsapp', size: iconOnly ? 'icon' : 'default' }), iconOnly && '[&_svg]:size-5', className)}
     >
-      <MessageCircle aria-hidden="true" />
+      <Share2 aria-hidden="true" />
       {iconOnly ? null : 'Compartir por WhatsApp'}
     </a>
   )

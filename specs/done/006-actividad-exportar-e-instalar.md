@@ -1,5 +1,5 @@
 ---
-status: en curso
+status: implementada
 depends_on: [004, 005]
 ---
 
@@ -10,8 +10,8 @@ depends_on: [004, 005]
 **Avance (2026-12-21):** la parte A está publicada (merge 32381d5, «71 pasan · 0 fallan» sobre `main`). Leo pegó las
 reglas en Firebase; C45 y C71 pasaron contra el proyecto real. R15–R17: Leo dio los tres «sí» con la app publicada. La
 parte B está publicada (merge 82ae389, «80 pasan · 0 fallan» sobre `main`): contra la dirección pasaron C43, C44, C58, C75
-y C77. R18–R20: Leo dio los tres «sí» el 2026-12-22. Faltan C76 contra la dirección y R21, que necesitan publicar otro
-cambio de la app: se cierran con la spec 007.
+y C77. R18–R20: Leo dio los tres «sí» el 2026-12-22. C76 pasa contra la
+dirección desde el 2026-12-23. R21: Leo dio el «sí» el 2026-12-24 («Ya lo abrí dos veces y se actualizó»). Archivada.
 
 Con esta spec, cada grupo tiene una sección **Actividad** que muestra quién cargó, editó, borró o restauró cada cosa, y
 un botón para **bajar los movimientos** en un archivo que abre Excel o Google Sheets. En una segunda parte, La Granja se
