@@ -52,3 +52,5 @@ se lea ninguna patente. El logo no lleva ninguna foto.
 
 Desde el 2026-12-22 el video usa siete fotos propias del grupo y ninguna de banco. Leo confirmó ese día que las personas que
 aparecen están de acuerdo. Los originales no están en el repositorio.
+
+El 2026-12-24 se sumaron cuatro fotos propias más, al principio: son once. Se publican solo con la misma confirmación.
