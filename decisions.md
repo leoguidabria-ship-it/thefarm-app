@@ -652,3 +652,9 @@
 **Qué se decide**: «Guardar» ya no pide al menos un ítem; sí pide fecha y comensales. En la lista, un menú vacío dice «Sin compras asignadas» y no muestra montos, y en Actividad tampoco. Las compras se le asignan desde «Sin asignar» o abriéndolo. Los textos dejan de dar por hecho que ya se comió.
 **Por qué**: pedido de Leo: quiere armar primero los menús del finde e ir asignándoles las compras. El motor ya contaba un menú vacío como $ 0, así que los saldos no cambian.
 **La invalidaría**: menús vacíos que quedan olvidados y confunden la lista.
+
+## 2026-12-24 · [pantallas] El ícono del calendario ocupa todo el campo de fecha
+
+**Qué se decide**: en `DateField`, el indicador nativo (`::-webkit-calendar-picker-indicator`) se estira a todo el campo transparente, y el borde del foco se dibuja aparte. Completa la decisión del 2026-12-14 sobre el input transparente. `G20` lo verifica.
+**Por qué**: Leo avisó que el calendario demoraba. En Chrome y Edge de computadora, un input de fecha abre el calendario solo desde su ícono, que quedaba invisible en los últimos píxeles y ni siquiera debajo del ícono dibujado: tocar la fecha no hacía nada. Se descartó `showPicker()`: suma una segunda apertura a la del sistema en el celular, y falla sin un toque de la persona.
+**La invalidaría**: un navegador que ignore ese indicador y no abra el calendario al tocar el campo.

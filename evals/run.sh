@@ -140,7 +140,7 @@ c21() { # Siguen en verde los chequeos de las specs 001 y 002
   [ "$failed" -eq 0 ] && ok "C21 siguen en verde los chequeos de las specs 001 y 002 (C1-C18 y C20 sin FAIL)" || ko "C21 siguen en verde los chequeos de las specs 001 y 002"
 }
 c22() { # Pasan los flujos de computadora K01-K10
-  local out; pw_json; out=$(pw_ids K01 K02 K03 K04 K05 K06 K07 K08 K09 K10); local rc=$?
+  local out; pw_json; out=$(pw_ids K01 K02 K03 K04 K05 K06 K07 K08 K09 K10 G20); local rc=$?
   [ $rc -eq 0 ] && ok "C22 pasan los flujos de computadora ($out)" || { ko "C22 pasan los flujos de computadora"; ev "$out"; }
 }
 c23() { # Sin problemas de accesibilidad serios (axe, 6 pantallas x 2 tamaños x 2 esquemas)

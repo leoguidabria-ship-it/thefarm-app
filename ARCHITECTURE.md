@@ -352,7 +352,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `e2e/seed.ts` carga por la interfaz el grupo de muestra que usan esos dos archivos.
 - `e2e/compartido.spec.ts`: flujos `S01`–`S09` de la spec 004, con dos navegadores, y extras `G12` (claves viejas intactas),
   `G13` (abrir y guardar sin llegar al servidor), `G14` (choque en gastos y menús) y `G15` (accesibilidad de lo nuevo).
-- `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) está en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
+- `e2e/entrada.spec.ts`: flujos `W01`–`W11` y el extra `G18` (el logo no salta del video a la bienvenida). `G17` (el logo lleva la frase) y `G20` (la fecha abre el calendario tocando cualquier parte) están en `computadora.spec.ts`. `src/lib/entrada.test.ts`: `V01`–`V04`, la regla de cuándo se muestra.
 - Todas las pruebas, salvo las de `entrada.spec.ts`, arrancan con la entrada ya vista: `playwright.config.ts` guarda `lagranja/entrada` con la fecha de mañana en el `storageState`. Es el único lugar; la app no tiene ningún atajo.
 - `rules-test/firestore.rules.test.ts`: `X01`–`X08`, `X09`–`X12` del registro de Actividad, `X13` del administrador y `X14`–`X15` de la foto y la marca, con `@firebase/rules-unit-testing` y el proyecto `demo-reglas`.
 - `e2e/actividad.spec.ts`: flujos `N01`–`N11` de la spec 006 y el extra `G19` (accesibilidad de Actividad y Ajustes). Mira el servidor con la API del emulador como administrador (`Bearer owner`). `N08` pone en el emulador las reglas de `c878f7d` (las de antes) y las restaura. `N09` cuenta las consultas que viajan en el canal `Listen` de Firestore.

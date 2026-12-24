@@ -103,14 +103,15 @@ async function sieteConSeisDeudas(p: Page): Promise<string> {
   return url
 }
 
-/** Le saca el administrador a un grupo, como los que ya existían. */
+/** Le saca el administrador a un grupo, como los que ya existían. Espera a que llegue al servidor: si se cambia antes, el grupo llega después con su administrador. */
 async function sinAdministrador(url: string) {
+  await expect.poll(() => adminEnElServidor(url)).toBeDefined()
   const res = await fetch(`${DOCS}/groups/${token(url)}?updateMask.fieldPaths=adminId`, { method: 'PATCH', headers: { authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {} }) })
   expect(res.ok).toBe(true)
 }
 const adminEnElServidor = async (url: string): Promise<string | undefined> => {
   const res = await fetch(`${DOCS}/groups/${token(url)}`, { headers: { authorization: 'Bearer owner' } })
-  return ((await res.json()) as { fields: { adminId?: { stringValue: string } } }).fields.adminId?.stringValue
+  return ((await res.json()) as { fields?: { adminId?: { stringValue: string } } }).fields?.adminId?.stringValue
 }
 
 /** El enlace de WhatsApp lleva un solo parámetro, el mensaje de la spec, con un solo enlace: el del grupo. */
