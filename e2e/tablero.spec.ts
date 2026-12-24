@@ -173,7 +173,8 @@ test('T12 con 7 personas las listas son compactas y ninguna tarjeta tiene sombra
     await p.goto(url)
     await enBalances(p)
     if (width === 375) await region(p, 'Deudas').getByRole('button', { name: 'Ver las 6' }).click()
-    entre(await altos(region(p, 'Saldos').locator('li')), 7, 48)
+    // En la computadora son fichas de dos renglones.
+    entre(await altos(region(p, 'Saldos').locator('li')), 7, width === 375 ? 48 : 60)
     entre(await altos(region(p, 'Deudas').locator('li')), 6, 60)
     entre(await altos(region(p, 'Últimas compras').locator('li')), 3, 60)
     expect(await sombras()).toEqual([])
@@ -208,23 +209,58 @@ test('T13 Balances es la primera sección en las dos barras y la que abre el enl
   await expect(p.getByTestId('sidebar').getByRole('link', { name: 'Balances' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('T14 a 1280 × 800, con 7 personas y 6 deudas, el tablero entra sin desplazar', async ({ browser }) => {
+test('T14 en la computadora, con 7 personas y 6 deudas, el tablero entra sin desplazar, con «Sin asignar» a la vista', async ({ browser }) => {
   test.setTimeout(90_000)
   const p = await equipo(browser, COMPU)
   await sieteConSeisDeudas(p)
-  const entero = async () => {
-    expect(await p.evaluate(() => window.scrollY)).toBe(0)
-    await expect(region(p, 'Quién paga ahora')).toHaveCount(0)
-    for (const nombre of ['Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú']) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
-    await expect(region(p, 'Deudas').getByRole('listitem')).toHaveCount(6)
+  const sobra = () => p.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+  // La segunda medida es la ventana de Leo (2026-12-24): la barra del navegador y la de tareas le sacan alto.
+  const entero = async (...ademas: string[]) => {
+    for (const viewport of [COMPU.viewport, { width: 1512, height: 680 }]) {
+      await p.setViewportSize(viewport)
+      await expect.poll(sobra).toBeLessThanOrEqual(0)
+      await expect(region(p, 'Quién paga ahora')).toHaveCount(0)
+      for (const nombre of ['Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú', ...ademas]) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
+      await expect(region(p, 'Deudas').getByRole('listitem')).toHaveCount(6)
+      await expect(region(p, 'Saldos').getByRole('listitem')).toHaveCount(7)
+    }
   }
   await entero()
-  // Con «Sin asignar», que va abajo, sigue entrando.
+  // Con un producto sin asignar, se ve entero y con sus opciones.
   await compra(p, 'Coto', 'Carbón')
   await balances(p)
-  await expect(region(p, 'Sin asignar')).toBeAttached()
-  await p.evaluate(() => window.scrollTo(0, 0))
-  await entero()
+  await entero('Sin asignar')
+  const sin = region(p, 'Sin asignar')
+  await expect(sin.getByRole('button', { name: 'Se lo queda quien lo compró' })).toBeInViewport({ ratio: 1 })
+  // Con varios, un renglón cada uno; se abre el que se toca, y de a uno.
+  for (const producto of ['Fideos', 'Tomate', 'Queso']) await compra(p, `Super ${producto}`, producto)
+  await balances(p)
+  await entero('Sin asignar')
+  await expect(sin.getByRole('listitem')).toHaveCount(4)
+  await expect(sin.getByRole('button', { name: 'Repartir entre…' })).toHaveCount(0)
+  await sin.getByRole('button', { name: /^Queso/ }).click()
+  await sin.getByRole('button', { name: /^Fideos/ }).click()
+  await expect(sin.getByRole('button', { name: 'Repartir entre…' })).toHaveCount(1)
+  await expect(sin.getByRole('listitem', { name: 'Fideos' }).getByRole('button', { name: 'Repartir entre…' })).toBeVisible()
+  // El recuadro no se corta, y las opciones del último quedan a la vista aunque la lista se deslice.
+  await sin.getByRole('listitem').last().getByRole('button').click()
+  await expect(sin).toBeInViewport({ ratio: 1 })
+  await expect(sin.getByRole('button', { name: 'Se lo queda quien lo compró' })).toBeInViewport({ ratio: 1 })
+  expect(await sobra()).toBeLessThanOrEqual(0)
+  // El desglose flota sobre el tablero, entero en la pantalla, y se cierra con Escape o tocando afuera.
+  const desglose = region(p, 'Saldos').getByLabel('Desglose del saldo')
+  const fichas = region(p, 'Saldos').getByRole('listitem').getByRole('button')
+  for (const ficha of [fichas.first(), fichas.last()]) {
+    await ficha.click()
+    await expect(desglose).toHaveCount(1)
+    await expect(desglose).toBeInViewport({ ratio: 1 })
+    expect(await sobra()).toBeLessThanOrEqual(0)
+  }
+  await p.keyboard.press('Escape')
+  await expect(desglose).toHaveCount(0)
+  await fichas.first().click()
+  await p.getByRole('heading', { name: 'Balances', exact: true }).click()
+  await expect(desglose).toHaveCount(0)
 })
 
 test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, sin la Papelera; en el celular, 3 deudas y «Ver las 6»', async ({ browser }) => {

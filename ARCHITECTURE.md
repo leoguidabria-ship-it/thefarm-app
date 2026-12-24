@@ -287,7 +287,7 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 | Ancho | Orden |
 |---|---|
 | Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
-| Computadora | Los tres montos en una fila; tres columnas (deudas, saldos, últimas compras con próximo menú); debajo, «Sin asignar» y sobrantes. Los avisos van arriba |
+| Computadora | Los tres montos en una fila; los saldos en una franja de fichas, con el desglose flotando; debajo, columnas: deudas, «Sin asignar» con sobrantes (si hay) y últimas compras con próximo menú. Mide lo que la ventana: lo que no entra se desplaza adentro de su columna. Los avisos van arriba |
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 

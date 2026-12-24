@@ -29,10 +29,11 @@ export const enBalances = (p: Page) => expect(p.getByRole('heading', { name: 'Ba
 /** Este equipo se olvida de su grupo: `/` vuelve a mostrar «Entrá a tu grupo». */
 export const olvidarGrupo = (p: Page) => p.evaluate(() => localStorage.removeItem('lagranja/recent'))
 
-/** En el celular «Sin asignar» arranca plegado: lo despliega. En la computadora ya se ve todo. */
+/** Deja a la vista qué hacer con el primer producto: en el celular «Sin asignar» arranca plegado; en la computadora, cada producto, salvo que haya uno solo. */
 export async function desplegarSinAsignar(p: Page) {
   const sin = p.getByRole('region', { name: 'Sin asignar' })
   await expect(sin).toBeVisible()
   const ver = sin.getByRole('button', { name: 'Ver lo que está sin asignar' })
   if (await ver.count()) await ver.click()
+  else if (!(await sin.getByRole('button', { name: 'Repartir entre…' }).count())) await sin.getByRole('listitem').first().getByRole('button').click()
 }
