@@ -40,6 +40,7 @@ export function GroupLayout() {
   const inviting = useMatch('/g/:token/invitar') !== null
   const installing = useMatch('/g/:token/instalar') !== null
   const atHome = useMatch('/g/:token') !== null
+  const inSettings = useMatch('/g/:token/ajustes') !== null
   const soy = useSearchParams()[0].get('soy')
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const adminId = data?.group.adminId
@@ -135,7 +136,8 @@ export function GroupLayout() {
           <header className="flex min-h-14 items-center gap-2 bg-background/95 px-4 pt-1 backdrop-blur lg:hidden">
             <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{data.group.name}</h1>
             <div ref={setHeaderSlot} className="contents" />
-            {ctx.isAdmin ? <WhatsAppLink iconOnly /> : null}
+            {/* En Ajustes ya está «Compartir por WhatsApp», con el mismo mensaje. */}
+            {ctx.isAdmin && !inSettings ? <WhatsAppLink iconOnly /> : null}
           </header>
           <ConnectionNotice online={online} rejected={rejected} className="lg:px-10" />
         </div>

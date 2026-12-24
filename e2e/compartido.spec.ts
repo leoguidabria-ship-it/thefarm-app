@@ -358,17 +358,23 @@ test('G15 accesibilidad de lo nuevo, en claro y oscuro, a 375 y 1280', async ({ 
   expect(problemas).toEqual([])
 })
 
-test('G16 «Copiar el enlace», al lado de WhatsApp, lo copia aunque el celular tenga menú de compartir', async () => {
+test('G16 «Copiar el enlace», al lado de WhatsApp, lo copia aunque el celular tenga menú de compartir; en el celular nada se repite', async () => {
   await ana.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new Error('no se usa')), configurable: true })
     return navigator.clipboard.writeText('otra cosa')
   })
   for (const width of [375, 1280]) {
     await ana.setViewportSize({ width, height: 812 })
+    const celular = width < 1024
+    const deArriba = ana.locator('header').getByRole('link', { name: 'Compartir por WhatsApp' })
     await ir(ana, 'Compras')
+    await expect(deArriba).toHaveCount(celular ? 1 : 0)
     await ir(ana, 'Ajustes')
     const compartir = ana.getByRole('region', { name: 'Compartir' })
-    await expect(compartir.getByText(groupUrl)).toBeVisible()
+    // En el celular hay un solo WhatsApp y el enlace no está escrito. La computadora sigue con los dos y el enlace a la vista.
+    await expect(ana.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveCount(celular ? 1 : 2)
+    await expect(deArriba).toHaveCount(0)
+    await expect(compartir.getByText(groupUrl)).toBeVisible({ visible: !celular })
     await expect(compartir.getByText('Enlace copiado')).toHaveCount(0)
     const copiar = compartir.getByRole('button', { name: 'Copiar el enlace' })
     const caja = await copiar.boundingBox()
@@ -382,5 +388,14 @@ test('G16 «Copiar el enlace», al lado de WhatsApp, lo copia aunque el celular 
       expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
     }
   }
+  // Si el equipo no deja copiar, el enlace aparece escrito para copiarlo a mano.
   await ana.setViewportSize(CELULAR.viewport)
+  await ana.reload()
+  await ana.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { value: () => Promise.reject(new Error('no deja')), configurable: true }))
+  const compartir = ana.getByRole('region', { name: 'Compartir' })
+  await expect(compartir.getByText(groupUrl)).toBeHidden()
+  await compartir.getByRole('button', { name: 'Copiar el enlace' }).click()
+  await expect(compartir.getByText('No se pudo copiar solo.')).toBeVisible()
+  await expect(compartir.getByText(groupUrl)).toBeVisible()
+  await ana.reload()
 })

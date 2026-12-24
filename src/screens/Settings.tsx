@@ -175,17 +175,18 @@ export function Settings() {
 }
 
 /**
- * El enlace es la llave del grupo (spec 004, D5): quien lo tiene entra. Queda a la vista, además de los dos botones,
- * para copiarlo a mano si el equipo no deja.
+ * El enlace es la llave del grupo (spec 004, D5): quien lo tiene entra. En la computadora queda a la vista; en el celular
+ * repetía lo que hace «Copiar el enlace» y aparece solo si el equipo no deja copiar.
  */
 function ShareGroup() {
   const { url } = useInvite()
+  const [byHand, setByHand] = useState(false)
   return (
     <section aria-label="Compartir" className="space-y-2">
       <h3 className="text-sm font-semibold">Invitar al grupo</h3>
-      <ShareButtons />
+      <ShareButtons onCopyFailed={() => setByHand(true)} />
       <p className="text-[13px] text-muted-foreground">Quien tenga el enlace puede ver y editar todo el grupo, sin crear cuenta.</p>
-      <p className="select-all rounded-lg bg-secondary px-3 py-2 text-[13px] break-all text-secondary-foreground">{url}</p>
+      <p className={cn('select-all rounded-lg bg-secondary px-3 py-2 text-[13px] break-all text-secondary-foreground', !byHand && 'max-lg:hidden')}>{url}</p>
     </section>
   )
 }

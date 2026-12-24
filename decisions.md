@@ -604,3 +604,9 @@
 **Qué se decide**: el recuadro sale del celular y de la computadora, y con él la cuenta que lo alimentaba (`whoPaysNow`). Los tres montos ocupan toda la fila. Reemplaza lo que dicen los puntos 2, 6 y 7 y el C86 de la spec 007, y lo que piden de él las specs 001, 002 y 003.
 **Por qué**: decisión de Leo al probarlo con datos de su grupo. Era una sugerencia para la próxima compra, se leía como una deuda que había que pagar ya, y en un empate nombraba a una sola persona. Lo que cada uno debe ya está en «Quién le paga a quién».
 **La invalidaría**: que el grupo pida saber a quién le conviene pagar la próxima compra.
+
+## 2026-12-24 · [ajustes] En el celular, invitar no se repite en Ajustes
+
+**Qué se decide**: en Ajustes, a menos de 1024 px, no va el botón de WhatsApp de la cabecera, y el enlace escrito aparece solo si «Copiar el enlace» falla. Quedan «Compartir por WhatsApp», «Copiar el enlace» y el aviso. En las demás secciones la cabecera sigue igual, y la computadora no cambia. Ajusta el punto 15 de la spec 007.
+**Por qué**: decisión de Leo al ver la pantalla: tres elementos hacían la misma acción. El enlace escrito sirve para copiarlo a mano, y eso hace falta solo cuando el equipo no deja copiar.
+**La invalidaría**: que alguien busque el enlace escrito y no lo encuentre.
