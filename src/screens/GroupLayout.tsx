@@ -1,10 +1,11 @@
 import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
 import { PeoplePicker } from '@/components/PeoplePicker'
+import { useMealSlot } from '@/components/useMealSlot'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isStandalone } from '@/data/installPrompt'
@@ -12,8 +13,10 @@ import { useGroupState, useStore } from '@/data/StoreContext'
 import type { GroupSnapshot, GroupStatus } from '@/data/GroupStore'
 import type { Participant } from '@/types/domain'
 import { installPath } from '@/lib/install'
+import { currentMenu } from '@/lib/meals'
 import { cn } from '@/lib/utils'
 import { GroupContext, type GroupCtx } from './GroupContext'
+import { MealHero } from './MealHero'
 import { WhatsAppLink } from './Share'
 import { useInstallEntry } from './useInstallEntry'
 
@@ -44,6 +47,12 @@ export function GroupLayout() {
   const inSettings = useMatch('/g/:token/ajustes') !== null
   const soy = useSearchParams()[0].get('soy')
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null)
+  const slot = useMealSlot()
+  const meal = atHome && data ? currentMenu(data.menus, slot) : null
+  // Con un aviso arriba, la cabecera queda con su fondo y la foto empieza debajo.
+  const underHeader = meal !== null && online && !rejected
+  const { mainRef, reached } = useReachedHeader(underHeader)
   const adminId = data?.group.adminId
   // Un `adminId` que ya no está activo (lo desactivó una versión de antes) es como no tener: si no, nadie podría manejarlo.
   const admin = data?.participants.find((p) => p.id === adminId && p.active) ?? null
@@ -62,8 +71,9 @@ export function GroupLayout() {
       isAdmin: admin?.id === meId,
       canManage: admin === null || admin.id === meId,
       headerSlot,
+      heroSlot,
     }
-  }, [data, pending, online, meId, store, token, admin, headerSlot])
+  }, [data, pending, online, meId, store, token, admin, headerSlot, heroSlot])
 
   // El ícono del iPhone (spec 008, puntos 4 y 5): `soy` vale solo en la app instalada, para una persona activa, y nunca
   // pisa lo que este equipo ya eligió.
@@ -135,7 +145,10 @@ export function GroupLayout() {
       {/* En la computadora, Balances mide lo que la ventana: si algo no entra, se desplaza adentro de su columna. */}
       <div className={cn('mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none', atHome && 'lg:h-dvh lg:min-h-[34rem]')}>
         <div className="sticky top-0 z-30">
-          <header className="flex min-h-14 items-center gap-2 bg-background/95 px-4 pt-1 backdrop-blur lg:hidden">
+          <header
+            data-over-photo={underHeader && !reached ? '' : undefined}
+            className={cn('flex min-h-14 items-center gap-2 px-4 pt-1 lg:hidden', underHeader && !reached ? 'text-sidebar-foreground [--ring:var(--sidebar-ring)]' : 'bg-background/95 backdrop-blur')}
+          >
             <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{data.group.name}</h1>
             <div ref={setHeaderSlot} className="contents" />
             {/* En Ajustes ya está «Compartir por WhatsApp», con el mismo mensaje. */}
@@ -143,7 +156,16 @@ export function GroupLayout() {
           </header>
           <ConnectionNotice online={online} rejected={rejected} className="lg:px-10" />
         </div>
-        <div data-testid="group-main" className={cn('flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8', atHome ? 'lg:min-h-0 lg:pb-6 lg:pt-6' : 'lg:pb-10')}>
+        {meal ? <MealHero {...meal} today={slot.today} activeIds={ctx.active.map((p) => p.id)} underHeader={underHeader} actionRef={setHeroSlot} /> : null}
+        <div
+          ref={mainRef}
+          data-testid="group-main"
+          className={cn(
+            'flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8',
+            atHome ? 'lg:min-h-0 lg:pb-6 lg:pt-6' : 'lg:pb-10',
+            meal && 'relative -mt-5 rounded-t-[20px] bg-background lg:mt-0 lg:rounded-none lg:pt-4',
+          )}
+        >
           <Outlet />
         </div>
         <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -165,6 +187,27 @@ export function GroupLayout() {
     </GroupContext.Provider>
   )
 }
+
+/** Si lo de abajo de la foto ya llegó a la cabecera del celular: ahí deja de ser transparente. */
+function useReachedHeader(watching: boolean) {
+  const mainRef = useRef<HTMLDivElement>(null)
+  const [reached, setReached] = useState(false)
+  useEffect(() => {
+    if (!watching) return
+    const check = () => setReached((mainRef.current?.getBoundingClientRect().top ?? 0) <= HEADER_HEIGHT)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+  }, [watching])
+  return { mainRef, reached }
+}
+
+/** Lo que mide la cabecera del celular (`min-h-14`). */
+const HEADER_HEIGHT = 56
 
 const NOT_READY: Record<Exclude<GroupStatus, 'ready' | 'loading'>, { title: string; body: string }> = {
   missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a quien te invitó que te lo mande de nuevo.' },

@@ -4,7 +4,9 @@ import type { GeneralExpense, Menu, Purchase } from '../types/domain'
 import { adminActivity, activitySentence } from './activity'
 import { shortDate } from './dates'
 import { inviteMessage, whatsappUrl } from './invite'
-import { hasMovements, latestSpending, nextMenu } from './sorting'
+import { currentMenu, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
+import { fitInside, stockPhoto } from './menuPhoto'
+import { hasMovements, latestSpending } from './sorting'
 import { byBalance } from './summary'
 
 const purchase = (id: string, date: string, createdAt: number, deletedAt: number | null = null): Purchase => ({ id, title: id, paidBy: 'a', date, items: [], totalAmount: '100', deletedAt, createdAt })
@@ -27,10 +29,55 @@ describe('tablero', () => {
     expect(out.map((f) => (f.kind === 'purchase' ? f.purchase.id : f.entry.id))).toEqual(['nafta', 'hielo', 'super'])
   })
 
-  test('Q03 el próximo menú es el primero de hoy en adelante, sin la papelera', () => {
-    const menus = [menu('ayer', '2026-12-29', 'cena'), menu('borrado', '2026-12-30', 'almuerzo', 2), menu('cena', '2026-12-30', 'cena'), menu('despues', '2026-12-31', 'almuerzo')]
-    expect(nextMenu(menus, '2026-12-30')?.id).toBe('cena')
-    expect(nextMenu(menus, '2027-01-01')).toBeNull()
+  test('Q03 hasta las 15 toca el almuerzo y después la cena; si no hay, el primero que viene, sin la papelera', () => {
+    const menus = [
+      menu('cena29', '2026-12-29', 'cena'),
+      menu('borrado', '2026-12-30', 'almuerzo', 2),
+      menu('cena30', '2026-12-30', 'cena'),
+      menu('almuerzo31', '2026-12-31', 'almuerzo'),
+      menu('cena31', '2026-12-31', 'cena'),
+    ]
+    const at = (today: string, hour: number) => {
+      const c = currentMenu(menus, mealSlot(today, hour))
+      return c && [c.menu.id, c.then?.id ?? null]
+    }
+    expect(at('2026-12-20', 12)).toEqual(['cena29', 'cena30'])
+    for (const hour of [0, 9, 14]) expect(at('2026-12-31', hour), `${hour} h`).toEqual(['almuerzo31', 'cena31'])
+    for (const hour of [15, 20, 23]) expect(at('2026-12-31', hour), `${hour} h`).toEqual(['cena31', null])
+    expect(at('2026-12-30', 12)).toEqual(['cena30', 'almuerzo31'])
+    expect(at('2027-01-01', 0)).toBeNull()
+  })
+
+  test('Q08 el día y la comida se nombran como se dicen', () => {
+    const today = '2026-12-31'
+    const on = (date: string, mealType: Menu['mealType']) => ({ date, mealType })
+    expect([on('2026-12-31', 'almuerzo'), on('2026-12-31', 'cena'), on('2027-01-01', 'almuerzo'), on('2027-01-02', 'cena')].map((m) => mealHeadline(m, today))).toEqual(['Hoy almorzamos', 'Esta noche cenamos', 'Mañana almorzamos', 'El sábado 02/01 cenamos'])
+    expect([on('2026-12-31', 'cena'), on('2027-01-01', 'almuerzo'), on('2027-01-02', 'cena')].map((m) => mealWhen(m, today))).toEqual(['A la noche', 'Mañana al mediodía', 'Sábado 02/01 a la noche'])
+    expect(['2026-12-31', '2027-01-01', '2026-12-30', '2027-01-03'].map((d) => longDay(d, today))).toEqual(['Hoy, jueves 31/12', 'Mañana, viernes 01/01', 'Ayer, miércoles 30/12', 'Domingo 03/01'])
+    expect([eaters(['a'], ['a']), eaters(['a', 'b'], ['a', 'b', 'c']), eaters(['b', 'a', 'a'], ['a', 'b'])]).toEqual(['come 1', 'comen 2', 'comen los 2'])
+  })
+
+  test('Q09 la foto de un menú sale de la primera comida que nombra el título', () => {
+    const cases = {
+      'Bife de chorizo en costra de panko': 'milanesa',
+      'Frankfurter artesanal a las brasas': 'salchichas',
+      'Costillar en cocción lenta al fuego': 'costillar',
+      'Selección de pizzas a la parrilla': 'pizza',
+      'Cortes nobles de ternera, embutido y papas': 'asado',
+      'Vacío y ensalada': 'asado',
+      'Empanadas criollas de asado a cuchillo': 'empanadas',
+      'Salame de chacra, quesos y empanadas': 'picada',
+      'ÑOQUIS caseros': 'pastas',
+      'Sorrentinos de carne braseada': 'pastas',
+    }
+    for (const [title, photo] of Object.entries(cases)) expect(stockPhoto(title), title).toBe(photo)
+    for (const title of ['Pollo al horno', 'Bife de chorizo', '', undefined]) expect(stockPhoto(title), String(title)).toBeNull()
+  })
+
+  test('Q10 la foto propia se achica entera, sin deformarla ni agrandarla', () => {
+    expect(fitInside(4000, 3000, 1000)).toEqual({ width: 1000, height: 750 })
+    expect(fitInside(1500, 4500, 1000)).toEqual({ width: 333, height: 1000 })
+    expect(fitInside(640, 480, 1000)).toEqual({ width: 640, height: 480 })
   })
 
   test('Q04 un grupo sin nada vivo no tiene movimientos', () => {

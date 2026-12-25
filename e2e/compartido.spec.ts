@@ -289,8 +289,10 @@ test('G14 el aviso de choque vale para un gasto y para un menú', async () => {
   await ana.getByLabel('Cantidad usada').fill('1')
   await guardar(ana)
   await ir(beto, 'Menús')
-  await tarjeta(beto, /Almuerzo · Asado/).click()
-  await tarjeta(ana, /Almuerzo · Asado/).click()
+  for (const p of [beto, ana]) {
+    await tarjeta(p, /Almuerzo · Asado/).click()
+    await p.getByRole('button', { name: 'Editar', exact: true }).click()
+  }
   await beto.getByLabel('Título (opcional)').fill('Asado largo')
   await guardar(beto)
   await expect(ana.locator('[data-testid="group-main"]')).toContainText('Asado largo')

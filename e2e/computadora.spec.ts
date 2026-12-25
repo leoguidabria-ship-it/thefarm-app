@@ -115,6 +115,9 @@ test('K05 el menú se abre a la derecha y «Armar un menú» pone uno nuevo vac�
   await seccion('Menús').click()
   await expect(page.getByText('Elegí un menú o armá uno nuevo')).toBeVisible()
   await page.getByRole('button', { name: /Cena · Asado/ }).click()
+  const leer = page.getByRole('region', { name: 'Cena · Asado' })
+  await expect(leer.getByRole('region', { name: 'Qué hay' })).toContainText('Vacío')
+  await leer.getByRole('button', { name: 'Editar', exact: true }).click()
   const editar = page.getByRole('region', { name: 'Editar menú' })
   await expect(editar).toBeVisible()
   await expect(editar.getByRole('group', { name: 'Vacío' })).toBeVisible()
@@ -283,6 +286,7 @@ test('G08 ningún rótulo de opción se sale de su botón en los anchos más ang
     ] as const) {
       await page.goto(`${groupUrl}/${ruta}`)
       await page.getByRole('button', { name: abrir }).click()
+      if (ruta === 'menus') await page.getByRole('button', { name: 'Editar', exact: true }).click()
       const opciones = page.getByRole('group', { name: grupo })
       await expect(opciones).toBeVisible()
       await page.evaluate(() => document.fonts.ready)

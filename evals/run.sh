@@ -111,7 +111,7 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y en `avatar`, `devices` y `letIn` (spec 009); la 006 suma tipos al final
+c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007), en `avatar`, `devices` y `letIn` (spec 009) y en `photo` (2026-12-25); la 006 suma tipos al final
   local cur old stat added extra
   cur=$(mktemp); old=$(mktemp)
   # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
@@ -121,8 +121,8 @@ c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007) y
   added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
   extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
   rm -f "$cur" "$old"
-  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]|letIn\?: boolean);) //.*#\1#')
-  { [ "$stat" = "5 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  letIn?: boolean;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices y letIn (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices y letIn"; ev "numstat=$stat líneas=$added al final=$extra"; }
+  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]|letIn\?: boolean|photo\?: string \| null);) //.*#\1#')
+  { [ "$stat" = "6 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  letIn?: boolean;\n+  photo?: string | null;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn y photo (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn y photo"; ev "numstat=$stat líneas=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -632,7 +632,22 @@ c118() { # La marca no dice nada de la persona
   { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C118 se guarda solo un código al azar, con las reglas de antes y sin líneas de Actividad (L05, X15, J10)" || { ko "C118 la marca no dice nada de la persona"; ev "$out $u $v $diff"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119
+c120() { # Lo que se come, arriba de Balances (2026-12-25)
+  local out u rc diff
+  diff=$(git diff --stat a856d1d -- firestore.rules)
+  pw_json; out=$(pw_ids T14 T15 T21 T23 T24 T25 T26); rc=$?
+  u=$(vt_ids src/lib Q03 Q08 Q09 Q10) || rc=1
+  { [ $rc -eq 0 ] && [ -z "$diff" ]; } && ok "C120 arriba de Balances va el almuerzo o la cena según la hora, con su foto, y las reglas son las de antes (T14, T15, T21, T23-T26, Q03, Q08-Q10)" || { ko "C120 lo que se come, arriba de Balances"; ev "$out $u $diff"; }
+}
+c121() { # Las fotos de los menús pesan poco: se guardan en cada celular para andar sin señal
+  local n pesadas falta="" f
+  n=$(ls src/assets/menus/*.webp | wc -l)
+  pesadas=$(find src/assets/menus -size +120k)
+  for f in src/assets/menus/*.webp; do grep -qF "$(basename "$f")" docs/fotos-menus.md || falta="$falta $(basename "$f")"; done
+  { [ "$n" -eq 8 ] && [ -z "$pesadas$falta" ]; } && ok "C121 las ocho fotos de menús pesan menos de 120 KB y tienen su origen anotado" || { ko "C121 las fotos de menús"; ev "hay $n · pesan de más: $pesadas · sin origen:$falta"; }
+}
+
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

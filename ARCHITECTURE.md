@@ -38,7 +38,7 @@ La app está publicada en Vercel desde el 2026-12-21. Se instala como app y abre
 
 Copia de la sección 5 de `docs/research/2026-12-12-plan-de-desarrollo.md` más una línea: `deletedAt?: number | null` en
 `LeftoverResolution` (spec 002, D8), desde la spec 007, `adminId?: string` en `Group`, y desde la spec 009,
-`avatar?: string | null`, `devices?: string[]` y `letIn?: boolean` en `Participant`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
+`avatar?: string | null`, `devices?: string[]` y `letIn?: boolean` en `Participant`, y `photo?: string | null` en `Menu`. Al final, después de la marca `// --- Spec 006`, `ActivityEntry` (una línea de
 Actividad) con `ActivityAction` y `ActivitySubject`; los tipos de antes no cambian (C17). Plata:
 `MoneyString` (entero en la unidad mínima, serializado). Cantidades: `MilliQty` (entero en
 milésimas; 1000 = 1).
@@ -201,7 +201,9 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
 | `groupLink.ts` | `groupTokenFrom`: el token que hay en un enlace, en un mensaje o suelto |
 | `install.ts` | `installMode`: qué muestra «Instalar la app» en cada equipo; `isIOS`, `isPhone`, `canOfferScreen` (cuándo se puede mostrar la pantalla de instalar) e `installPath` |
-| `sorting.ts` | Orden de las listas (D15), qué va a la papelera y lo que muestra el tablero: `latestSpending` (3 compras o gastos), `nextMenu` y `hasMovements` |
+| `sorting.ts` | Orden de las listas (D15), qué va a la papelera y lo que muestra el tablero: `latestSpending` (3 compras o gastos) y `hasMovements` |
+| `meals.ts` | Qué se come y cómo se nombra el día: `mealSlot` (almuerzo hasta las 15, después cena), `currentMenu` (el que toca, o el primero que viene, y el que le sigue), `mealHeadline`, `mealWhen`, `longDay` y `eaters` |
+| `menuPhoto.ts` | `stockPhoto`: qué foto de la app le toca a un título, por la primera comida que nombra; `fitInside`, las medidas de la foto propia |
 | `invite.ts` | La invitación: el mensaje y la dirección `https://wa.me/?text=` |
 
 ### El archivo de movimientos — `src/lib/export.ts`
@@ -289,8 +291,23 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 
 | Ancho | Orden |
 |---|---|
-| Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, próximo menú, sobrantes resueltos |
-| Computadora | Los tres montos en una fila; los saldos en una franja de fichas, con el desglose flotando; debajo, columnas: deudas, «Sin asignar» con sobrantes (si hay) y últimas compras con próximo menú. Mide lo que la ventana: lo que no entra se desplaza adentro de su columna. Los avisos van arriba |
+| Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, sobrantes resueltos |
+| Computadora | Los tres montos en una fila; los saldos en una franja de fichas, con el desglose flotando; debajo, columnas: deudas, «Sin asignar» con sobrantes (si hay) y últimas compras. Mide lo que la ventana: lo que no entra se desplaza adentro de su columna. Los avisos van arriba |
+
+**Qué se come** (`screens/MealHero.tsx`, lo pone `GroupLayout`): arriba de todo y a todo el ancho, el menú que toca con su
+foto y el que le sigue; los dos abren ese menú en Menús (`state.ver`). `useMealSlot` mira el reloj del equipo cada 30 s y
+al volver a la app. Sin menús por venir no se muestra. En el celular pasa por debajo de la cabecera, que es transparente
+hasta que lo de abajo la alcanza; con un aviso de conexión arriba, la cabecera queda con su fondo. En la computadora la
+foto cede alto (`.comida`) para que el tablero entre entero, y «Cargar compra o gasto» va encima de ella (`heroSlot`).
+
+**Fotos de los menús** (`components/MenuPhoto.tsx`): la propia (`Menu.photo`) o, si no tiene, la de la app para ese título
+(`src/assets/menus/`, origen y licencias en `docs/fotos-menus.md`); sin ninguna, queda el fondo azul. La propia se elige en
+el formulario del menú, se achica en el equipo a 1000 px de lado y menos de 120.000 caracteres (`shrinkMenuPhoto`) y viaja
+adentro del menú: no hay almacenamiento aparte ni cambian las reglas. Un equipo con una versión anterior de la app que
+edite ese menú le borra la foto.
+
+**Menús**: la lista empieza por hoy; lo que pasó queda en «Ya pasaron», salvo que no haya nada por venir. Tocar un menú lo
+abre para leer (`MenuView.tsx`); «Editar» lleva al formulario.
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 
@@ -339,8 +356,8 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
-- `src/lib/tablero.test.ts`: `Q01`–`Q07`, lo que calculan el tablero y la invitación (spec 007).
-- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, y `T23` (menús antes que las compras); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
+- `src/lib/tablero.test.ts`: `Q01`–`Q10`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
+- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) y `T24`–`T26` (lo que se come, Menús para leer y la foto propia); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
 - `src/lib/avatar.test.ts`: `L01`–`L04`, qué se dibuja, el color y la marca; `src/data/device.test.ts`: `L05`, el código del equipo (spec 009).

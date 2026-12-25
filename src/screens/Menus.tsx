@@ -1,32 +1,79 @@
-import { Plus } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { DetailColumnContext } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { useIsDesktop } from '@/components/useIsDesktop'
-import { formatDate } from '@/lib/dates'
+import { useMealSlot } from '@/components/useMealSlot'
+import { longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { sortMenus } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import type { Menu } from '@/types/domain'
 import { useGroup } from './GroupContext'
+import { MenuView } from './MenuView'
 import { NotUploaded } from './NotUploaded'
 import { MenuForm } from './forms/MenuForm'
 import { EmptyDetail } from './Purchases'
 import { menuTitle } from '@/lib/titles'
 
+type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | null
+
 export function Menus() {
   const { data, pending, nameOf } = useGroup()
   const desktop = useIsDesktop()
-  const [form, setForm] = useState<{ editing?: Menu } | null>(null)
+  const { today } = useMealSlot()
+  // Desde la foto de Balances se llega con un menú para ver.
+  const { state } = useLocation() as { state: { ver?: string } | null }
+  const [panel, setPanel] = useState<Panel>(state?.ver ? { kind: 'view', id: state.ver } : null)
+  const [showPast, setShowPast] = useState(false)
   const menus = sortMenus(data.menus)
-  const dates = [...new Set(menus.map((m) => m.date))]
-  const selectedId = form?.editing?.id ?? null
+  const coming = menus.filter((m) => m.date >= today)
+  const past = menus.filter((m) => m.date < today)
+  const viewed = panel?.kind === 'view' ? (menus.find((m) => m.id === panel.id) ?? null) : null
+  const selectedId = viewed?.id ?? (panel?.kind === 'edit' ? panel.menu.id : null)
+  // Terminado el finde no queda nada por venir: se ven todos, sin nada que desplegar.
+  const folds = past.length > 0 && coming.length > 0
+
+  const days = (some: Menu[]) =>
+    [...new Set(some.map((m) => m.date))].map((date) => (
+      <section key={date} data-date={date} aria-label={longDay(date, today)} className="space-y-2">
+        <h3 className="text-sm font-semibold">{longDay(date, today)}</h3>
+        {some
+          .filter((m) => m.date === date)
+          .map((m) => {
+            const d = menuDetails(data, m)
+            const selected = m.id === selectedId
+            const waiting = m.consumptions.length === 0
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPanel({ kind: 'view', id: m.id })}
+                aria-current={selected ? 'true' : undefined}
+                className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{menuTitle(m)}</span>
+                  {waiting ? null : <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>}
+                </span>
+                <span className="block text-sm text-muted-foreground">{waiting ? 'Sin compras asignadas' : d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {m.dinerIds.map(nameOf).join(', ')}
+                  {!waiting && d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
+                </span>
+                {pending.has(m.id) ? <NotUploaded /> : null}
+              </button>
+            )
+          })}
+      </section>
+    ))
 
   const list = (
     <div className="space-y-5">
       <h2 className="text-xl font-bold lg:text-2xl">Menús</h2>
-      <Button className="w-full" onClick={() => setForm({})}>
+      <Button className="w-full" onClick={() => setPanel({ kind: 'new' })}>
         <Plus /> Armar un menú
       </Button>
       {menus.length === 0 ? (
@@ -34,47 +81,35 @@ export function Menus() {
           Todavía no hay menús. Podés armarlos ahora y asignarles las compras después.
         </p>
       ) : null}
-      {dates.map((date) => (
-        <section key={date} data-date={date} aria-label={formatDate(date)} className="space-y-2">
-          <h3 className="text-sm font-semibold">{formatDate(date)}</h3>
-          {menus
-            .filter((m) => m.date === date)
-            .map((m) => {
-              const d = menuDetails(data, m)
-              const selected = m.id === selectedId
-              const waiting = m.consumptions.length === 0
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setForm({ editing: m })}
-                  aria-current={selected ? 'true' : undefined}
-                  className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')}
-                >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">{menuTitle(m)}</span>
-                    {waiting ? null : <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span>}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">{waiting ? 'Sin compras asignadas' : d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {m.dinerIds.map(nameOf).join(', ')}
-                    {!waiting && d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
-                  </span>
-                  {pending.has(m.id) ? <NotUploaded /> : null}
-                </button>
-              )
-            })}
-        </section>
-      ))}
+      {days(folds ? coming : menus)}
+      {folds ? (
+        <>
+          <button type="button" aria-expanded={showPast} onClick={() => setShowPast(!showPast)} className="surface flex min-h-11 w-full items-center gap-2 px-3 text-left text-[15px] hover:bg-accent/60">
+            <span className="flex-1">
+              <span className="font-semibold">Ya pasaron</span> <span className="text-muted-foreground">· {past.length === 1 ? '1 menú' : `${past.length} menús`}</span>
+            </span>
+            <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', showPast && 'rotate-180')} />
+          </button>
+          {showPast ? days(past) : null}
+        </>
+      ) : null}
     </div>
   )
-  const menuForm = form ? <MenuForm key={form.editing?.id ?? 'new'} editing={form.editing} onClose={() => setForm(null)} /> : null
+  const close = () => setPanel(null)
+  const detail =
+    viewed !== null ? (
+      <MenuView key={viewed.id} menu={viewed} today={today} onEdit={() => setPanel({ kind: 'edit', menu: viewed })} onClose={close} />
+    ) : panel?.kind === 'edit' ? (
+      <MenuForm key={panel.menu.id} editing={panel.menu} onClose={close} />
+    ) : panel?.kind === 'new' ? (
+      <MenuForm key="new" onClose={close} />
+    ) : null
 
   if (!desktop) {
     return (
       <div>
         {list}
-        {menuForm}
+        {detail}
       </div>
     )
   }
@@ -84,7 +119,7 @@ export function Menus() {
     <div className="grid grid-cols-[clamp(17rem,calc(43.75vw-11rem),24rem)_minmax(0,44rem)] items-start gap-8">
       {list}
       <div className="sticky top-8 h-[calc(100dvh-4rem)] min-h-[28rem]">
-        <DetailColumnContext.Provider value={true}>{menuForm ?? <EmptyDetail>Elegí un menú o armá uno nuevo</EmptyDetail>}</DetailColumnContext.Provider>
+        <DetailColumnContext.Provider value={true}>{detail ?? <EmptyDetail>Elegí un menú o armá uno nuevo</EmptyDetail>}</DetailColumnContext.Provider>
       </div>
     </div>
   )

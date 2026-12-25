@@ -59,6 +59,9 @@
   --entrada-6: #030e1f;
   --entrada-trazo: #ffffff;
   --entrada-linea: rgb(255 255 255 / 0.45);
+  /* Lo que se come: el azul que oscurece la foto y las letras blancas. Igual en claro y en oscuro. */
+  --comida-fondo: #06172c;
+  --comida-texto: #ffffff;
 }
 
 html {
@@ -117,6 +120,9 @@ html {
     --entrada-6: #030e1f;
     --entrada-trazo: #ffffff;
     --entrada-linea: rgb(255 255 255 / 0.45);
+    /* Lo que se come: el azul que oscurece la foto y las letras blancas. Igual en claro y en oscuro. */
+    --comida-fondo: #06172c;
+    --comida-texto: #ffffff;
   }
 }
 
@@ -163,6 +169,9 @@ html {
   --radius-btn: var(--r-btn);
 }
 
+/* Una ventana de computadora baja, como la de una notebook con la barra del navegador. */
+@custom-variant bajo (@media (min-width: 64rem) and (max-height: 49rem));
+
 /* Una tarjeta: liviana, sin sombra (spec 007, D2). */
 @utility surface {
   background-color: var(--card);
@@ -205,6 +214,43 @@ html {
       transition-duration: 0s !important;
       animation-duration: 0s !important;
     }
+  }
+}
+
+/*
+ * Lo que se come, arriba de Balances. La sombra es del mismo azul que el fondo: sin foto, las letras se leen igual.
+ * En la computadora la foto cede alto para que el tablero entre entero en la ventana.
+ */
+.comida {
+  background-color: var(--comida-fondo);
+  color: var(--comida-texto);
+}
+.comida-raya {
+  border-color: rgb(255 255 255 / 0.35);
+}
+.comida-sombra {
+  background: linear-gradient(180deg, rgb(6 23 44 / 0.78) 0, rgb(6 23 44 / 0.12) 6rem);
+}
+/* Crece con las letras: un título largo o una foto clara se leen igual. */
+.comida-pie {
+  padding-top: 4rem;
+  background: linear-gradient(180deg, transparent 0, rgb(6 23 44 / 0.74) 4rem, rgb(6 23 44 / 0.95) 100%);
+}
+@media (min-width: 64rem) {
+  .comida {
+    height: clamp(9.5rem, calc(100dvh - 32.75rem), 20rem);
+  }
+  /* La foto ocupa la derecha, para que se vea el plato y no un pedazo, y se funde con el azul de la izquierda. */
+  .comida-foto {
+    left: auto;
+    width: 64%;
+  }
+  .comida-sombra {
+    background: linear-gradient(90deg, rgb(6 23 44) 36%, rgb(6 23 44 / 0.78) max(54%, 43rem), rgb(6 23 44 / 0.06) max(84%, 60rem));
+  }
+  .comida-pie {
+    padding-top: 0;
+    background: none;
   }
 }
 

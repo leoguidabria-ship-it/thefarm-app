@@ -670,3 +670,23 @@
 **Qué se decide**: en «¿Quién sos?» y en «Cambiar quién sos», un nombre que ya usa otro equipo se ve en gris y no deja entrar, tampoco a quien administra. En Ajustes, quien administra tiene «Habilitar otro equipo», un botón debajo de la lista que abre un panel con los nombres en uso: entra un equipo más y se vuelve a cerrar solo (`letIn`). Los equipos que ya estaban adentro siguen. Reemplaza el punto 8 y D8 de la spec 009, y «La pregunta «¿Sos vos?» reemplaza a la lista»: ya no se pregunta.
 **Por qué**: pedido de Leo: si un nombre está en uso, nadie más tiene que poder entrar con él. La app reconoce equipos y no personas, así que sin una forma de habilitar, quien cambia de celular o borra los datos del navegador queda afuera. No cambian las reglas de Firebase ni queda en Actividad. El botón no va en cada fila porque la llevaba a más de 60 px (C84).
 **La invalidaría**: que haya cuentas, o que habilitar equipos le dé trabajo seguido a quien administra.
+
+## 2026-12-25 · [tablero] Arriba de Balances va lo que se come, con foto y según la hora
+
+**Qué se decide**: Balances abre con el menú que toca, a todo el ancho y con foto: hasta las 15 el almuerzo de ese día, después la cena; si no hay, el primero que viene. Abajo, el siguiente. Con la foto, el título «Balances» queda solo para lectores de pantalla.
+**Por qué**: pedido de Leo: que un invitado sepa de un vistazo qué se come. Eligió esta propuesta entre tres. De 0 a 9 h Leo no dijo qué mostrar; va el almuerzo de ese día.
+**Reemplaza a**: «Próximo menú» de la spec 007 (puntos 6 y 11), que era un renglón al final.
+**La invalidaría**: que el grupo arme desayunos o meriendas, o que coma en horarios que no se corten a las 15.
+
+## 2026-12-25 · [menús] La foto sale del título, o la pone el grupo
+
+**Qué se decide**: la app trae ocho fotos elegidas por Leo y usa la de la primera comida que nombra el título. Cualquier menú puede llevar una foto propia, que se guarda adentro del menú. Sin foto queda el fondo azul.
+**Por qué**: así las fotos aparecen sin tocar lo que el grupo ya cargó y siguen al título si cambia. Adentro del menú no hace falta otro servicio ni cambiar las reglas de Firebase.
+**La invalidaría**: que se carguen tantos menús con foto propia que abrir el grupo se ponga lento.
+
+## 2026-12-25 · [menús] Tocar un menú lo abre para leer, y lo que ya pasó se pliega
+
+**Qué se decide**: un menú se abre con su foto, qué hay y quiénes comen; se edita con «Editar». La lista empieza por hoy.
+**Por qué**: quien solo quiere saber qué se come caía en un formulario y podía cambiarlo sin querer.
+**Reemplaza a**: que tocar un menú abriera el formulario.
+**La invalidaría**: que casi siempre se abran para editarlos.

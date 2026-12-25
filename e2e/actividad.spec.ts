@@ -42,6 +42,10 @@ test.afterAll(async () => {
 type Seccion = 'Menús' | 'Compras' | 'Balances' | 'Ajustes' | 'Actividad'
 const ir = (p: Page, name: Seccion) => p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name }).click()
 const tarjeta = (p: Page, name: string | RegExp) => p.getByRole('button', { name })
+const abrirMenu = async (p: Page, name: RegExp) => {
+  await tarjeta(p, name).click()
+  await p.getByRole('button', { name: 'Editar', exact: true }).click()
+}
 const guardar = (p: Page) => p.getByRole('button', { name: 'Guardar', exact: true }).click()
 const lineas = (p: Page) => p.getByTestId('activity-line')
 
@@ -154,11 +158,11 @@ test('N02 crear, editar, borrar y restaurar un menú', async () => {
   await ana.getByLabel('Cantidad usada').fill('1')
   await guardar(ana)
   await expect(ana.getByRole('dialog')).toHaveCount(0)
-  await tarjeta(ana, /Almuerzo · Asado/).click()
+  await abrirMenu(ana, /Almuerzo · Asado/)
   await ana.getByLabel('Cantidad usada').fill('1,5')
   await guardar(ana)
   await expect(ana.getByRole('dialog')).toHaveCount(0)
-  await borrarYRestaurar(ana, () => ir(ana, 'Menús').then(() => tarjeta(ana, /Almuerzo · Asado/).click()), 'Asado')
+  await borrarYRestaurar(ana, () => ir(ana, 'Menús').then(() => abrirMenu(ana, /Almuerzo · Asado/)), 'Asado')
 
   await hayLinea(ana, 'Ana cargó el menú «Almuerzo · Asado» · $ 10.000')
   await hayLinea(ana, 'Ana editó el menú «Almuerzo · Asado» · $ 15.000')
