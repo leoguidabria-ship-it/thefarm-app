@@ -690,3 +690,9 @@
 **Por qué**: quien solo quiere saber qué se come caía en un formulario y podía cambiarlo sin querer.
 **Reemplaza a**: que tocar un menú abriera el formulario.
 **La invalidaría**: que casi siempre se abran para editarlos.
+
+## 2026-12-25 · [menús] El crédito de la foto de la milanesa va en Ajustes
+
+**Qué se decide**: al abrir un menú no se lee de quién es la foto. El crédito queda en una línea al final de Ajustes.
+**Por qué**: Leo pidió sacarlo del menú. La licencia (CC BY 2.5 AR) obliga a nombrar al autor, pero no dice que tenga que ser al lado de la foto.
+**La invalidaría**: cambiar esa foto por una que no pida crédito; ahí la línea se saca.

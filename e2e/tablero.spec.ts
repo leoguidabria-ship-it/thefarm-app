@@ -711,9 +711,10 @@ test('T26 un menú puede llevar la foto del grupo: se achica entera, la ven todo
     await expect(p.getByRole('dialog', { name: 'Cena · Milanesas' })).toBeVisible()
   }
   const editar = () => p.getByRole('button', { name: 'Editar', exact: true }).click()
-  // La de la app lleva el crédito de quien la hizo.
+  // El crédito de la foto de la app no va en el menú: está en Ajustes.
   await abrir()
-  await expect(p.getByText(/Foto: Gobierno de la Ciudad Autónoma de Buenos Aires/)).toBeVisible()
+  await expect(p.getByRole('dialog').getByTestId('menu-photo')).toHaveAttribute('src', /milanesa/)
+  await expect(p.getByText(/Gobierno de la Ciudad|CC BY/)).toHaveCount(0)
   await editar()
   const campo = region(p, 'Foto del menú')
   const elegir = async (name: string, mimeType: string, buffer: Buffer) => {
@@ -737,7 +738,6 @@ test('T26 un menú puede llevar la foto del grupo: se achica entera, la ven todo
   expect(medida[2]).toBeLessThan(120_000)
 
   await abrir()
-  await expect(p.getByText(/Foto: Gobierno/)).toHaveCount(0)
   await editar()
   await p.getByRole('group', { name: 'Tipo de comida' }).getByRole('button', { name: 'Almuerzo' }).click()
   await guardar(p)
@@ -749,6 +749,9 @@ test('T26 un menú puede llevar la foto del grupo: se achica entera, la ven todo
   await expect(campo).toContainText('La puso la app por el título')
   await guardar(p)
   await expect(vista).toHaveAttribute('src', /milanesa/)
+  await p.goto(`${url}/ajustes`)
+  await expect(p.getByText(/Foto de la milanesa: Gobierno de la Ciudad Autónoma de Buenos Aires/)).toBeVisible()
+  await expect(p.getByRole('link', { name: 'CC BY 2.5 AR' })).toHaveAttribute('href', /creativecommons\.org\/licenses\/by\/2\.5\/ar/)
 })
 
 for (const esquema of ['light', 'dark'] as const) {

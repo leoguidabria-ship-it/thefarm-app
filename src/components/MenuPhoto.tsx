@@ -12,13 +12,9 @@ import { stockPhoto, type StockPhoto } from '@/lib/menuPhoto'
 import { cn } from '@/lib/utils'
 import type { Menu } from '@/types/domain'
 
-// `at`: qué parte queda a la vista cuando el lugar es más ancho o más alto que la foto. El origen de cada una: docs/fotos-menus.md.
-const STOCK: Record<StockPhoto, { src: string; at: string; credit?: { author: string; license: string; url: string } }> = {
-  milanesa: {
-    src: milanesa,
-    at: 'object-[50%_62%]',
-    credit: { author: 'Gobierno de la Ciudad Autónoma de Buenos Aires', license: 'CC BY 2.5 AR', url: 'https://creativecommons.org/licenses/by/2.5/ar/deed.es' },
-  },
+// `at`: qué parte queda a la vista cuando el lugar es más ancho o más alto que la foto. El origen de cada una: docs/fotos-menus.md. La de la milanesa pide crédito: está en Ajustes.
+const STOCK: Record<StockPhoto, { src: string; at: string }> = {
+  milanesa: { src: milanesa, at: 'object-[50%_62%]' },
   salchichas: { src: salchichas, at: 'object-[50%_45%]' },
   costillar: { src: costillar, at: 'object-[50%_60%]' },
   pizza: { src: pizza, at: 'object-[50%_45%]' },
@@ -33,7 +29,7 @@ type Pictured = Pick<Menu, 'title' | 'photo'>
 /** La foto de un menú: la propia o, si no tiene, la de la app para su título. Null si no hay ninguna. */
 export function photoOf(menu: Pictured) {
   const own = shownPhoto(menu.photo)
-  if (own) return { src: own, at: 'object-center', credit: undefined }
+  if (own) return { src: own, at: 'object-center' }
   const key = stockPhoto(menu.title)
   return key ? STOCK[key] : null
 }

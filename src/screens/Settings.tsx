@@ -164,6 +164,14 @@ export function Settings() {
         </section>
       </div>
 
+      {/* La licencia de esa foto pide nombrar a su autor (docs/fotos-menus.md). */}
+      <p className="text-xs text-muted-foreground">
+        Foto de la milanesa: Gobierno de la Ciudad Autónoma de Buenos Aires, recortada ·{' '}
+        <a href="https://creativecommons.org/licenses/by/2.5/ar/deed.es" target="_blank" rel="noopener noreferrer" className="underline">
+          CC BY 2.5 AR
+        </a>
+      </p>
+
       {lettingIn && canManage ? <LetInPanel people={namesInUse} onChange={(id, letIn) => void store.updateParticipant(token, id, { letIn })} onClose={() => setLettingIn(false)} /> : null}
       {changing ? (
         <FormDrawer open onClose={() => setChanging(false)} title="¿Quién sos?">
