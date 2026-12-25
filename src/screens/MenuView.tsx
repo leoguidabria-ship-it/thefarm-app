@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { FormDrawer } from '@/components/FormDrawer'
-import { MenuPhoto, photoOf } from '@/components/MenuPhoto'
+import { MenuPhoto } from '@/components/MenuPhoto'
 import { Button } from '@/components/ui/button'
 import { longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
@@ -15,7 +15,6 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
   const { data } = useGroup()
   const d = menuDetails(data, menu)
   const diners = data.participants.filter((p) => menu.dinerIds.includes(p.id))
-  const photo = photoOf(menu)
 
   return (
     <FormDrawer
@@ -35,19 +34,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
         </>
       }
     >
-      {photo ? (
-        <figure className="space-y-1">
-          <MenuPhoto menu={menu} className="h-48 w-full rounded-xl lg:h-64" />
-          {photo.credit ? (
-            <figcaption className="text-xs text-muted-foreground">
-              Foto: {photo.credit.author}, recortada ·{' '}
-              <a href={photo.credit.url} target="_blank" rel="noopener noreferrer" className="underline">
-                {photo.credit.license}
-              </a>
-            </figcaption>
-          ) : null}
-        </figure>
-      ) : null}
+      <MenuPhoto menu={menu} className="h-48 w-full rounded-xl lg:h-64" />
       <section aria-label="Qué hay" className="space-y-2">
         <h3 className="text-sm font-semibold">Qué hay</h3>
         {d.items.length === 0 ? (

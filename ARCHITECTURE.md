@@ -301,7 +301,7 @@ hasta que lo de abajo la alcanza; con un aviso de conexión arriba, la cabecera 
 foto cede alto (`.comida`) para que el tablero entre entero, y «Cargar compra o gasto» va encima de ella (`heroSlot`).
 
 **Fotos de los menús** (`components/MenuPhoto.tsx`): la propia (`Menu.photo`) o, si no tiene, la de la app para ese título
-(`src/assets/menus/`, origen y licencias en `docs/fotos-menus.md`); sin ninguna, queda el fondo azul. La propia se elige en
+(`src/assets/menus/`, origen y licencias en `docs/fotos-menus.md`; el crédito que pide una va al final de Ajustes); sin ninguna, queda el fondo azul. La propia se elige en
 el formulario del menú, se achica en el equipo a 1000 px de lado y menos de 120.000 caracteres (`shrinkMenuPhoto`) y viaja
 adentro del menú: no hay almacenamiento aparte ni cambian las reglas. Un equipo con una versión anterior de la app que
 edite ese menú le borra la foto.

@@ -14,4 +14,5 @@ Las ocho que trae la app, en `src/assets/menus/`. Las eligió Leo el 2026-12-25.
 | `picada.webp` | CC0 | https://commons.wikimedia.org/wiki/File:Caf%C3%A9_du_Gros_Caillou_(Lyon)_-_plateaux_charcuterie_et_fromage.jpg |
 | `pastas.webp` | Pexels (uso libre) | https://www.pexels.com/photo/34565210/ |
 
-Solo la de la milanesa pide nombrar a su autor: el crédito se lee al abrir un menú que la use (`MenuView.tsx`).
+Solo la de la milanesa pide nombrar a su autor: el crédito está al final de Ajustes
+(`Settings.tsx`). Si se cambia esa foto, se saca.
