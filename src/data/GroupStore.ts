@@ -94,7 +94,7 @@ export interface GroupStore {
   savePurchase(token: string, purchase: Purchase, opened?: Purchase): Promise<SaveResult<Purchase>>
   saveMenu(token: string, menu: Menu, opened?: Menu): Promise<SaveResult<Menu>>
   saveGeneralExpense(token: string, expense: GeneralExpense, opened?: GeneralExpense): Promise<SaveResult<GeneralExpense>>
-  /** «Marcar como pagado»: guarda la transferencia que salda una deuda. */
+  /** «Marcar pagado»: guarda la transferencia que salda una deuda. */
   markPaid(token: string, transfer: GeneralExpense): Promise<void>
   saveLeftoverResolution(token: string, resolution: LeftoverResolution): Promise<void>
 

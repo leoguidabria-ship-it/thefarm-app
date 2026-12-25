@@ -195,7 +195,7 @@ test('N03 crear, editar, borrar y restaurar un gasto y una transferencia; y un i
   }
 })
 
-test('N04 asignar y deshacer un sobrante, y «Marcar como pagado»', async () => {
+test('N04 asignar y deshacer un sobrante, y «Marcar pagado»', async () => {
   await ir(ana, 'Balances')
   const sin = ana.getByRole('region', { name: 'Sin asignar' })
   await desplegarSinAsignar(ana)
@@ -209,7 +209,7 @@ test('N04 asignar y deshacer un sobrante, y «Marcar como pagado»', async () =>
   const quien = (await deuda.getAttribute('aria-label')) ?? ''
   const monto = (await deuda.locator('strong').last().textContent()) ?? ''
   const [de, a] = quien.split(' le paga a ')
-  await deuda.getByRole('button', { name: 'Marcar como pagado' }).click()
+  await deuda.getByRole('button', { name: 'Marcar pagado' }).click()
   await expect(ana.getByRole('region', { name: 'Deudas' }).getByText('No hay deudas pendientes.')).toBeVisible()
 
   await hayLinea(ana, 'Ana asignó el sobrante de «Vacío» · $ 5.000')

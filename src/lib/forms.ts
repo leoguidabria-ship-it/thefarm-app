@@ -68,6 +68,8 @@ export interface PurchaseDraft {
   date: string
   paidBy: string
   items: ItemDraft[]
+  /** Un ítem nuevo a medio cargar: todavía no es parte del ticket. */
+  item?: ItemDraft
 }
 
 /** El ejemplo debajo de una cantidad, según la unidad. */
@@ -75,7 +77,7 @@ export const QTY_HINT: Record<ItemUnit, string> = { u: 'Ej.: 2', kg: 'Ej.: 0,45 
 
 export const blankItem = (): ItemDraft => ({ name: '', category: '', unit: 'u', priceMode: 'unit', qty: '', price: '' })
 
-const isBlankItem = (i: ItemDraft) => i.name.trim() === '' && i.qty.trim() === '' && i.price.trim() === ''
+export const isBlankItem = (i: ItemDraft) => i.name.trim() === '' && i.qty.trim() === '' && i.price.trim() === ''
 
 export function blankPurchase(date: string, paidBy: string): PurchaseDraft {
   return { title: '', date, paidBy, items: [] }
@@ -329,7 +331,7 @@ export function buildExpense(draft: ExpenseDraft, existing?: GeneralExpense): Pa
   }
 }
 
-/** La transferencia que salda una deuda simplificada: «Marcar como pagado». */
+/** La transferencia que salda una deuda simplificada: «Marcar pagado». */
 export function transferFromDebt(debt: Debt, date: string): GeneralExpense {
   return {
     id: newId(),

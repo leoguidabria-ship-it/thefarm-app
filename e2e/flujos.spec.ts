@@ -177,9 +177,9 @@ test('F08 deshacer un sobrante y volver a adjudicarlo', async () => {
   await expectSaldos({ Ana: '+$ 17.500', Beto: '-$ 5.000', Caro: '-$ 12.500' })
 })
 
-test('F09 «Marcar como pagado» carga la transferencia', async () => {
+test('F09 «Marcar pagado» carga la transferencia', async () => {
   const deudas = page.getByRole('region', { name: 'Deudas' })
-  await deudas.getByRole('listitem', { name: 'Caro le paga a Ana' }).getByRole('button', { name: 'Marcar como pagado' }).click()
+  await deudas.getByRole('listitem', { name: 'Caro le paga a Ana' }).getByRole('button', { name: 'Marcar pagado' }).click()
   await expectSaldos({ Ana: '+$ 5.000', Beto: '-$ 5.000', Caro: '$ 0' })
   await expect(deudas.getByRole('listitem')).toHaveCount(1)
   await expect(deudas.getByRole('listitem', { name: 'Beto le paga a Ana' })).toContainText('$ 5.000')

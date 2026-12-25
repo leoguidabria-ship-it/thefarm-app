@@ -3,7 +3,10 @@ import { ArrowRightLeft, Receipt, ShoppingBasket } from 'lucide-react'
 import { useState } from 'react'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
+import { readUnfinished } from '@/data/device'
+import type { ExpenseDraft, PurchaseDraft } from '@/lib/forms'
 import type { GeneralEntryType, GeneralExpense, Purchase } from '@/types/domain'
+import { useGroup } from './GroupContext'
 import { ExpenseForm } from './forms/ExpenseForm'
 import { PurchaseForm } from './forms/PurchaseForm'
 
@@ -19,8 +22,18 @@ const CHOICES = [
   { kind: 'transfer', label: 'Transferencia', help: 'Plata que una persona le pasa a otra para saldar lo que debe.', icon: ArrowRightLeft },
 ] as const
 
+/** «Sin terminar: Coto del 30 · 3 ítems», o null si no quedó nada a medias. */
+function unfinished(token: string, meId: string, kind: (typeof CHOICES)[number]['kind']): string | null {
+  const draft = readUnfinished<unknown, PurchaseDraft | ExpenseDraft>(token, meId, kind)?.draft
+  if (!draft) return null
+  const items = 'items' in draft ? draft.items.length : 0
+  const what = [draft.title.trim(), items === 0 ? '' : items === 1 ? '1 ítem' : `${items} ítems`].filter((x) => x !== '').join(' · ')
+  return what === '' ? 'Quedó sin terminar' : `Sin terminar: ${what}`
+}
+
 /** Las piezas van sueltas porque Compras, en la computadora, pone cada una en su lugar. */
 export function useLoadFlow() {
+  const { token, meId } = useGroup()
   const [choosing, setChoosing] = useState(false)
   const [form, setForm] = useState<FormState>(null)
 
@@ -49,6 +62,9 @@ export function useLoadFlow() {
               <span className="block text-[13px] leading-snug font-normal text-muted-foreground">
                 {help}
               </span>
+              {unfinished(token, meId, kind) ? (
+                <span className="mt-1 block text-[13px] leading-snug text-primary-text">{unfinished(token, meId, kind)}</span>
+              ) : null}
             </span>
           </Button>
         ))}

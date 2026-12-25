@@ -15,6 +15,7 @@ import type { GeneralEntryType, GeneralExpense, SplitMode } from '@/types/domain
 import { useGroup } from '../GroupContext'
 import { entryTitle } from '@/lib/titles'
 import { useGuardedSave } from './useGuardedSave'
+import { RestoredNote, useUnfinished } from './useUnfinished'
 
 interface Props {
   type: GeneralEntryType
@@ -39,19 +40,24 @@ const VALUE_LABEL: Record<SplitMode, string> = { equal: '', shares: 'partes', pe
 
 export function ExpenseForm({ type, onClose, editing }: Props) {
   const { data, store, token, meId, active, nameOf } = useGroup()
-  // Lo que se está editando, tal como se abrió.
-  const [opened, setOpened] = useState(editing)
-  const [draft, setDraft] = useState<ExpenseDraft>(() =>
-    editing ? expenseToDraft(editing) : blankExpense(type, todayISO(), meId, type === 'transfer' ? [] : active.map((p) => p.id)),
-  )
+  const { draft, setDraft, opened, restored, restart, forget } = useUnfinished<GeneralExpense, ExpenseDraft>({
+    form: editing ? `${type}-${editing.id}` : type,
+    editing,
+    toDraft: expenseToDraft,
+    blank: () => blankExpense(type, todayISO(), meId, type === 'transfer' ? [] : active.map((p) => p.id)),
+  })
+  // Terminado o cancelado: no queda nada a medias. Cerrar de otra forma (tocar afuera, Esc, atrás) lo conserva.
+  const finish = () => {
+    forget()
+    onClose()
+  }
   const [error, setError] = useState<string | null>(null)
   const guarded = useGuardedSave<GeneralExpense>({
     write: (next, base) => store.saveGeneralExpense(token, next, base),
     titleOf: (e) => entryTitle(e, nameOf),
-    onClose,
+    onClose: finish,
     onReload: (current) => {
-      setOpened(current)
-      setDraft(expenseToDraft(current))
+      restart(current)
       setError(null)
     },
   })
@@ -79,7 +85,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
   const trash = async () => {
     if (!opened) return
     await store.remove(token, 'expense', opened.id)
-    onClose()
+    finish()
   }
 
   const blocked = remaining !== null && !remaining.zero
@@ -104,7 +110,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
                   <Trash2 /> Borrar
                 </Button>
               ) : null}
-              <Button variant="outline" className="flex-1" onClick={onClose}>
+              <Button variant="outline" className="flex-1" onClick={finish}>
                 Cancelar
               </Button>
               <Button className="flex-1" onClick={save} disabled={blocked}>
@@ -114,6 +120,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
           </div>
         }
       >
+        {restored ? <RestoredNote editing={Boolean(editing)} onDiscard={() => { restart(editing); setError(null) }} /> : null}
         <Field label={isTransfer ? 'Título (opcional)' : 'Título'} hint={type === 'income' ? 'Ej.: Devolución.' : isTransfer ? 'Ej.: Pago del asado.' : 'Ej.: Nafta.'}>
           <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
         </Field>

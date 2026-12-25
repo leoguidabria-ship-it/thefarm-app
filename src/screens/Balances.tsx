@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronDown, Plus, Undo2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -7,7 +7,7 @@ import { useIsDesktop } from '@/components/useIsDesktop'
 import { shortDate, todayISO } from '@/lib/dates'
 import { buildResolution, qtyForInput, transferFromDebt } from '@/lib/forms'
 import type { MenuDraft } from '@/lib/forms'
-import { computeBalances, simplifyDebts } from '@/lib/ledger'
+import { computeBalances, simplifyDebts, type Debt } from '@/lib/ledger'
 import { formatMoney, formatQty, formatSigned } from '@/lib/money'
 import { hasMovements, latestSpending } from '@/lib/sorting'
 import { balanceBreakdown, byBalance, headerTotals, resolvedLeftovers, unassignedItems, type BalanceBreakdown, type UnassignedItem } from '@/lib/summary'
@@ -33,6 +33,9 @@ const BREAKDOWN_ROWS: { key: keyof Omit<BalanceBreakdown, 'total'>; label: strin
 /** Cuántas deudas se ven en el celular antes de «Ver las N» (spec 007, punto 9). */
 const DEBTS_SHOWN = 3
 
+/** Dentro de este rato, dos toques en «Marcar pagado» son uno. */
+const DOUBLE_TAP_MS = 600
+
 type View = { kind: 'assign'; item: UnassignedItem } | { kind: 'split'; item: UnassignedItem } | { kind: 'newMenu'; draft: MenuDraft } | null
 
 export function Balances() {
@@ -43,6 +46,15 @@ export function Balances() {
   const [view, setView] = useState<View>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // El último pago marcado en esta visita: mientras siga guardado, se puede deshacer.
+  const [paid, setPaid] = useState<{ id: string; text: string } | null>(null)
+  const paidAt = useRef(-Infinity)
+  const paidRef = useRef<HTMLDivElement>(null)
+  const paidShown = paid !== null && data.generalExpenses.some((e) => e.id === paid.id && !e.deletedAt)
+  // El botón tocado desaparece con su deuda: el foco pasa al aviso, que queda a la vista y a un Tab de «Deshacer».
+  useEffect(() => {
+    if (paidShown) paidRef.current?.focus()
+  }, [paidShown, paid?.id])
 
   const result = useMemo(() => computeBalances(data), [data])
   const totals = useMemo(() => headerTotals(data, meId), [data, meId])
@@ -188,36 +200,65 @@ export function Balances() {
       </ul>
     </Section>
   )
+  // Al marcar una deuda la lista se corre: el segundo toque de un doble toque caería en otra fila o en «Deshacer».
+  const tooSoon = (e: MouseEvent) => e.timeStamp - paidAt.current < DOUBLE_TAP_MS
+  const markPaid = (e: MouseEvent, d: Debt) => {
+    if (tooSoon(e)) return
+    paidAt.current = e.timeStamp
+    const transfer = transferFromDebt(d, todayISO())
+    setPaid({ id: transfer.id, text: `${nameOf(d.from)} le pagó ${formatMoney(d.amount)} a ${nameOf(d.to)}` })
+    void store.markPaid(token, transfer)
+  }
+  const undoPaid = (e: MouseEvent) => {
+    if (!paid || tooSoon(e)) return
+    paidAt.current = e.timeStamp
+    setPaid(null)
+    void store.remove(token, 'expense', paid.id)
+  }
   const shownDebts = desktop || allDebts ? debts : debts.slice(0, DEBTS_SHOWN)
   const deudas = (
     <Section label="Deudas" title="Quién le paga a quién">
-      <div className="surface overflow-clip">
-        {debts.length === 0 ? (
-          <p className="px-3.5 py-3 text-sm text-muted-foreground">No hay deudas pendientes.</p>
-        ) : (
-          <ul className="divide-y">
-            {shownDebts.map((d) => {
-              const who = `${nameOf(d.from)} le paga a ${nameOf(d.to)}`
-              return (
-                <li key={`${d.from}-${d.to}`} aria-label={who} className="flex min-h-11 items-center gap-1.5 pl-3.5 pr-1">
-                  <p className="min-w-0 flex-1 py-1 text-[15px] leading-tight">
-                    <strong>{nameOf(d.from)}</strong> <span className="text-muted-foreground">le paga a</span> <strong>{nameOf(d.to)}</strong>
-                  </p>
-                  <strong className="whitespace-nowrap text-[15px]">{formatMoney(d.amount)}</strong>
-                  {/* El botón se ve chico; lo que se toca mide 44 px. */}
-                  <button type="button" aria-label={`Marcar como pagado: ${who}`} onClick={() => store.markPaid(token, transferFromDebt(d, todayISO()))} className="group grid min-h-11 min-w-11 shrink-0 place-items-center rounded-btn px-1.5 focus-visible:-outline-offset-2">
-                    <span className="rounded-btn border border-input px-2.5 py-1 text-[13px] font-semibold group-hover:bg-accent">Pagado</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {!desktop && debts.length > DEBTS_SHOWN ? (
-          <button type="button" aria-expanded={allDebts} onClick={() => setAllDebts(!allDebts)} className="min-h-11 w-full border-t text-sm font-bold text-primary-text hover:bg-accent/60 focus-visible:-outline-offset-2">
-            {allDebts ? 'Ver menos' : `Ver las ${debts.length}`}
-          </button>
-        ) : null}
+      <div>
+        {/* La región está siempre, para que el aviso se anuncie; vacía no ocupa lugar. */}
+        <div role="status">
+          {paidShown ? (
+            <div ref={paidRef} tabIndex={-1} className="mb-2 flex min-h-11 scroll-mt-20 items-center justify-between gap-2 rounded-xl bg-secondary py-0.5 pl-3.5 pr-1 text-secondary-foreground outline-none">
+              <span className="min-w-0 py-1 text-[15px] leading-tight font-medium">{paid.text}</span>
+              <Button variant="ghost" size="sm" className="shrink-0 hover:bg-transparent" onClick={undoPaid}>
+                <Undo2 /> Deshacer
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <div className="surface overflow-clip">
+          {debts.length === 0 ? (
+            <p className="px-3.5 py-3 text-sm text-muted-foreground">No hay deudas pendientes.</p>
+          ) : (
+            <ul className="divide-y">
+              {shownDebts.map((d) => {
+                const who = `${nameOf(d.from)} le paga a ${nameOf(d.to)}`
+                return (
+                  <li key={`${d.from}-${d.to}`} aria-label={who} className="flex min-h-11 items-center gap-1.5 pl-3.5 pr-1">
+                    {/* Con `py-0.5`, los nombres en dos renglones no agrandan la fila: en la computadora tienen que entrar seis. */}
+                    <p className="min-w-0 flex-1 py-0.5 text-[15px] leading-tight">
+                      <strong>{nameOf(d.from)}</strong> <span className="text-muted-foreground">le paga a</span> <strong>{nameOf(d.to)}</strong>
+                    </p>
+                    <strong className="whitespace-nowrap text-[15px]">{formatMoney(d.amount)}</strong>
+                    {/* El botón se ve chico; lo que se toca mide 44 px. */}
+                    <button type="button" aria-label={`Marcar pagado: ${who}`} onClick={(e) => markPaid(e, d)} className="group grid min-h-11 min-w-11 shrink-0 place-items-center rounded-btn px-1.5 focus-visible:-outline-offset-2">
+                      <span className="rounded-btn border border-input px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap group-hover:bg-accent">Marcar pagado</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {!desktop && debts.length > DEBTS_SHOWN ? (
+            <button type="button" aria-expanded={allDebts} onClick={() => setAllDebts(!allDebts)} className="min-h-11 w-full border-t text-sm font-bold text-primary-text hover:bg-accent/60 focus-visible:-outline-offset-2">
+              {allDebts ? 'Ver menos' : `Ver las ${debts.length}`}
+            </button>
+          ) : null}
+        </div>
       </div>
     </Section>
   )

@@ -647,7 +647,10 @@ c121() { # Las fotos de los menús pesan poco: se guardan en cada celular para a
   { [ "$n" -eq 8 ] && [ -z "$pesadas$falta" ]; } && ok "C121 las ocho fotos de menús pesan menos de 120 KB y tienen su origen anotado" || { ko "C121 las fotos de menús"; ev "hay $n · pesan de más: $pesadas · sin origen:$falta"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121
+c122() { t007 C122 "lo que queda a medio cargar no se pierde y no pisa lo de otra persona" T27 T28 T29; }
+c123() { t007 C123 "«Marcar pagado» se puede deshacer y un doble toque marca una sola deuda" T30 F09 N04; }
+
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

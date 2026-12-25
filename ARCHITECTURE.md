@@ -83,7 +83,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
-| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`), `lagranja/instalar` (`vista` o `pendiente`: «Instalarla en el celular»), `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
+| `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`), `lagranja/instalar` (`vista` o `pendiente`: «Instalarla en el celular»), `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) `lagranja/borrador/{token}/{quién}/{formulario}` (lo que quedó a medio cargar; ver «Formularios a medio cargar») y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
 | `savedApp.ts` | Pide que la app se guarde en el equipo y decide cuándo pasar a una versión nueva («La app guardada en el equipo») |
 | `installPrompt.ts` | Guarda el aviso de instalación del navegador desde el arranque: `useInstallOffer`, `useInstall` (qué ofrecer en este equipo) e `isStandalone` (abierta desde su ícono) |
 | `same.ts` | Igualdad de contenido entre dos documentos |
@@ -112,7 +112,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
   choque devuelve antes de escribir, así que no deja línea; sin señal, la línea queda pendiente con el cambio y viaja
   con él en `outbox.ts`. Crear el grupo no deja línea. `setAdmin` cambia solo `adminId` y anota un `edit` de
   participante: «Ana tomó la administración del grupo» si quien actúa es esa persona, y si no, «Ana le pasó la
-  administración del grupo a Beto». «Marcar como pagado» es `markPaid`; quien se suma desde «¿Quién
+  administración del grupo a Beto». «Marcar pagado» es `markPaid`; quien se suma desde «¿Quién
   sos?» usa `addParticipant(…, { joining: true })` y la línea es suya. Borrar y restaurar anotan el monto que tenía en
   la lista. Desactivar y reactivar también dejan línea.
 - **Leer la Actividad** (`watchActivity`, D7): ningún oyente del registro mientras no está abierta. Abierta, escucha
@@ -311,6 +311,18 @@ abre para leer (`MenuView.tsx`); «Editar» lleva al formulario.
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 
+«Marcar pagado» guarda la transferencia y muestra arriba de las deudas «X le pagó $ N a Y» con «Deshacer», que la manda a
+la papelera. El aviso es del último pago y dura hasta salir de Balances; después se borra desde Compras. Dos toques en
+menos de 600 ms cuentan como uno: la lista se corre y el segundo caería en otra deuda.
+
+### Formularios a medio cargar
+
+- `screens/forms/useUnfinished.tsx`: compra, gasto, transferencia y menú, nuevos o en edición, guardan lo escrito en `localStorage` con cada cambio. No se comparte: es de este equipo y de quien lo usa.
+- Lo conservan tocar afuera, Esc, atrás, cambiar de sección y cerrar la app. Lo borran guardar, «Cancelar», «Empezar de cero» o «Descartarlos», y mandar el documento a la papelera.
+- Se anuncia en «¿Qué querés cargar?» («Sin terminar: Coto del 30 · 2 ítems»), en el botón de Menús («Seguir con el menú sin terminar») y arriba del formulario.
+- En edición se guarda también el documento tal como se abrió: si otra persona lo cambió, al guardar sigue apareciendo el aviso de `useGuardedSave`.
+- Un ítem nuevo a medias va en `PurchaseDraft.item` y no cuenta en el ticket.
+
 ### Instalarla en el celular
 
 Un celular es un iPhone, un iPad (`isIOS`: uno que se presenta como Mac se reconoce por la pantalla táctil) o un Android.
@@ -357,7 +369,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
 - `src/lib/tablero.test.ts`: `Q01`–`Q10`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
-- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) y `T24`–`T26` (lo que se come, Menús para leer y la foto propia); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
+- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) `T24`–`T26` (lo que se come, Menús para leer y la foto propia), `T27`–`T29` (formularios a medio cargar) y `T30` (marcar y deshacer un pago); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
 - `src/lib/avatar.test.ts`: `L01`–`L04`, qué se dibuja, el color y la marca; `src/data/device.test.ts`: `L05`, el código del equipo (spec 009).

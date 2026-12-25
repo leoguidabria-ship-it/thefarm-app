@@ -6,7 +6,7 @@ import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
-import { blankPurchase, buildPurchase, previewPurchase, purchaseToDraft, type ItemDraft } from '@/lib/forms'
+import { blankPurchase, buildPurchase, isBlankItem, previewPurchase, purchaseToDraft, type ItemDraft, type PurchaseDraft } from '@/lib/forms'
 import { formatMoney, formatQty, parseQuantity } from '@/lib/money'
 import { validatePurchaseEdit } from '@/lib/summary'
 import type { Purchase } from '@/types/domain'
@@ -14,6 +14,7 @@ import { useGroup } from '../GroupContext'
 import { CATEGORY_ICONS } from './categoryIcons'
 import { ItemPanel } from './ItemPanel'
 import { useGuardedSave } from './useGuardedSave'
+import { RestoredNote, useUnfinished } from './useUnfinished'
 
 interface Props {
   onClose: () => void
@@ -25,9 +26,17 @@ type Panel = { index: number | null } | null
 
 export function PurchaseForm({ onClose, editing }: Props) {
   const { data, store, token, meId, nameOf } = useGroup()
-  // Lo que se está editando, tal como se abrió.
-  const [opened, setOpened] = useState(editing)
-  const [draft, setDraft] = useState(() => (editing ? purchaseToDraft(editing) : blankPurchase(todayISO(), meId)))
+  const { draft, setDraft, opened, restored, restart, forget } = useUnfinished<Purchase, PurchaseDraft>({
+    form: editing ? `purchase-${editing.id}` : 'purchase',
+    editing,
+    toDraft: purchaseToDraft,
+    blank: () => blankPurchase(todayISO(), meId),
+  })
+  // Terminado o cancelado: no queda nada a medias. Cerrar de otra forma (tocar afuera, Esc, atrás) lo conserva.
+  const finish = () => {
+    forget()
+    onClose()
+  }
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel>(null)
   // Se marca en el momento del toque, antes de que React redibuje: ver el `onClose` del ticket.
@@ -39,10 +48,9 @@ export function PurchaseForm({ onClose, editing }: Props) {
   const guarded = useGuardedSave<Purchase>({
     write: (next, base) => store.savePurchase(token, next, base),
     titleOf: (p) => p.title,
-    onClose,
+    onClose: finish,
     onReload: (current) => {
-      setOpened(current)
-      setDraft(purchaseToDraft(current))
+      restart(current)
       setError(null)
     },
   })
@@ -50,7 +58,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
   const payers = data.participants.filter((p) => p.active || p.id === draft.paidBy)
 
   const addItem = (item: ItemDraft) => {
-    setDraft((d) => ({ ...d, items: [...d.items, item] }))
+    setDraft((d) => ({ ...d, items: [...d.items, item], item: undefined }))
     setError(null)
   }
   const replaceItem = (index: number, item: ItemDraft) => setDraft((d) => ({ ...d, items: d.items.map((it, j) => (j === index ? item : it)) }))
@@ -79,7 +87,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
   const trash = async () => {
     if (!opened) return
     await store.remove(token, 'purchase', opened.id)
-    onClose()
+    finish()
   }
 
   return (
@@ -104,7 +112,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
                   <Trash2 /> Borrar
                 </Button>
               ) : null}
-              <Button variant="outline" className="flex-1" onClick={onClose}>
+              <Button variant="outline" className="flex-1" onClick={finish}>
                 Cancelar
               </Button>
               <Button className="flex-1" onClick={save}>
@@ -114,6 +122,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
           </div>
         }
       >
+        {restored ? <RestoredNote editing={Boolean(editing)} onDiscard={() => { restart(editing); setError(null) }} /> : null}
         <Field label="¿Dónde compraste?" hint="Para reconocer el ticket en la lista. Ej.: Coto del 30.">
           <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
         </Field>
@@ -165,7 +174,18 @@ export function PurchaseForm({ onClose, editing }: Props) {
       </FormDrawer>
 
       {guarded.notice}
-      {panel && panel.index === null ? <ItemPanel onClose={() => showPanel(null)} onDone={(it) => { addItem(it); showPanel(null) }} onDoneAndOther={addItem} /> : null}
+      {panel && panel.index === null ? (
+        <ItemPanel
+          unfinished={draft.item}
+          onChange={(item) => setDraft((d) => ({ ...d, item: isBlankItem(item) ? undefined : item }))}
+          onClose={() => showPanel(null)}
+          onDone={(it) => {
+            addItem(it)
+            showPanel(null)
+          }}
+          onDoneAndOther={addItem}
+        />
+      ) : null}
       {panel && panel.index !== null ? (
         <ItemPanel
           key={panel.index}

@@ -9,10 +9,15 @@ import { Input } from '@/components/ui/input'
 import { blankItem, checkItem, QTY_HINT, previewPurchase, type ItemDraft } from '@/lib/forms'
 import { formatMoney } from '@/lib/money'
 import { CATEGORY_ICONS } from './categoryIcons'
+import { RestoredNote } from './useUnfinished'
 
 interface Props {
   /** El ítem a editar; sin él, es un ítem nuevo. */
   editing?: ItemDraft
+  /** Un ítem nuevo que quedó a medio cargar. */
+  unfinished?: ItemDraft
+  /** Avisa cada cambio de un ítem nuevo, para que cerrar el panel no lo pierda. */
+  onChange?: (item: ItemDraft) => void
   onClose: () => void
   /** Devuelve el ítem cargado. En edición, un mensaje de error cierra nada: se muestra en el panel. */
   onDone: (item: ItemDraft) => void
@@ -22,13 +27,18 @@ interface Props {
 }
 
 /** Panel de un solo ítem del ticket (G7). */
-export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }: Props) {
-  const [draft, setDraft] = useState<ItemDraft>(() => editing ?? blankItem())
+export function ItemPanel({ editing, unfinished, onChange, onClose, onDone, onDoneAndOther, onRemove }: Props) {
+  const [draft, setDraft] = useState<ItemDraft>(() => editing ?? unfinished ?? blankItem())
+  const [restored, setRestored] = useState(unfinished !== undefined)
   const [error, setError] = useState<string | null>(null)
   // Cambia en cada «Listo y otro»: remonta el campo Producto y le devuelve el cursor.
   const [round, setRound] = useState(0)
   const preview = previewPurchase([draft]).lines[0]
-  const set = (patch: Partial<ItemDraft>) => setDraft({ ...draft, ...patch })
+  const change = (next: ItemDraft) => {
+    setDraft(next)
+    onChange?.(next)
+  }
+  const set = (patch: Partial<ItemDraft>) => change({ ...draft, ...patch })
   const productId = useId()
 
   const finish = (next: (item: ItemDraft) => void) => {
@@ -43,6 +53,7 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
       // Conserva categoría, unidad y forma de precio; el resto queda vacío.
       setDraft({ ...blankItem(), category: item.category, unit: item.unit, priceMode: item.priceMode })
       setError(null)
+      setRestored(false)
       setRound(round + 1)
     })
 
@@ -78,6 +89,16 @@ export function ItemPanel({ editing, onClose, onDone, onDoneAndOther, onRemove }
         </div>
       }
     >
+      {restored ? (
+        <RestoredNote
+          onDiscard={() => {
+            change(blankItem())
+            setError(null)
+            setRestored(false)
+            setRound(round + 1)
+          }}
+        />
+      ) : null}
       <div className="space-y-1.5" key={round}>
         <label htmlFor={productId} className="text-sm font-medium leading-none">
           Producto
