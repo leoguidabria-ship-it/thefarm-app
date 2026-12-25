@@ -239,7 +239,8 @@ export function Balances() {
                 const who = `${nameOf(d.from)} le paga a ${nameOf(d.to)}`
                 return (
                   <li key={`${d.from}-${d.to}`} aria-label={who} className="flex min-h-11 items-center gap-1.5 pl-3.5 pr-1">
-                    <p className="min-w-0 flex-1 py-1 text-[15px] leading-tight">
+                    {/* Con `py-0.5`, los nombres en dos renglones no agrandan la fila: en la computadora tienen que entrar seis. */}
+                    <p className="min-w-0 flex-1 py-0.5 text-[15px] leading-tight">
                       <strong>{nameOf(d.from)}</strong> <span className="text-muted-foreground">le paga a</span> <strong>{nameOf(d.to)}</strong>
                     </p>
                     <strong className="whitespace-nowrap text-[15px]">{formatMoney(d.amount)}</strong>
