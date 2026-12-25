@@ -115,6 +115,8 @@ for (const [width, height] of TAMANOS) {
 
       await page.goto(`${groupUrl}/menus`)
       await boton(/Cena · Asado/).click()
+      await ver('Menú para leer')
+      await page.getByRole('button', { name: 'Editar', exact: true }).click()
       await ver('Menú en edición')
       await boton('Agregar ítem').click()
       await ver('Menú, elegir ítem')
@@ -152,6 +154,7 @@ test('G07 accesibilidad de «¿Quién sos?» y de la papelera con cosas', async 
   await page.getByRole('button', { name: 'Borrar' }).click()
   await page.goto(`${groupUrl}/menus`)
   await page.getByRole('button', { name: /Cena · Asado/ }).click()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
   await page.getByRole('button', { name: 'Borrar' }).click()
   // «¿Quién sos?» sale en un equipo que no dijo quién es: al que creó el grupo se le saca lo elegido.
   await llenarCrear(page, 'Otro finde', ['Ana', 'Beto'])

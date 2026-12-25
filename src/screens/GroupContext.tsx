@@ -25,6 +25,8 @@ export interface GroupCtx {
   canManage: boolean
   /** El lugar de la cabecera del celular donde una sección pone su botón. */
   headerSlot: HTMLElement | null
+  /** El lugar sobre la foto de «Qué se come» donde Balances pone su botón en la computadora. Null si no hay menú para mostrar. */
+  heroSlot: HTMLElement | null
 }
 
 export const GroupContext = createContext<GroupCtx | null>(null)

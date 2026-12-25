@@ -3,6 +3,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { ruido } from './dibujos'
 
 const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-lagranja/databases/(default)/documents'
 const SIETE = ['Ana', 'Beto', 'Caro', 'Dani', 'Emi', 'Fede', 'Gabi']
@@ -75,12 +76,15 @@ async function menu(p: Page, titulo: string, fecha: string, producto = 'Hielo', 
   await p.getByRole('group', { name: 'Elegir ítem' }).getByRole('button', { name: new RegExp(producto) }).click()
   await p.getByRole('group', { name: producto }).getByLabel('Cantidad usada').fill(unidades)
   await guardar(p)
+  // Lo que ya pasó queda plegado cuando hay otros por venir.
+  if (fecha < dia(0)) await p.getByRole('button', { name: /^Ya pasaron/ }).click()
   await expect(p.locator(`[data-date="${fecha}"]`)).toContainText(titulo)
 }
 
 async function borrar(p: Page, donde: 'Compras' | 'Menús', nombre: RegExp) {
   await seccion(p, donde).click()
   await p.getByRole('button', { name: nombre }).click()
+  if (donde === 'Menús') await p.getByRole('button', { name: 'Editar', exact: true }).click()
   await p.getByRole('button', { name: 'Borrar' }).click()
   await expect(p.getByRole('dialog')).toHaveCount(0)
 }
@@ -221,7 +225,7 @@ test('T14 en la computadora, con 7 personas y 6 deudas, el tablero entra sin des
       await p.setViewportSize(viewport)
       await expect.poll(sobra).toBeLessThanOrEqual(0)
       await expect(region(p, 'Quién paga ahora')).toHaveCount(0)
-      for (const nombre of ['Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Próximo menú', ...ademas]) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
+      for (const nombre of ['Resumen', 'Deudas', 'Saldos', 'Últimas compras', 'Qué se come', ...ademas]) await expect(region(p, nombre)).toBeInViewport({ ratio: 1 })
       await expect(region(p, 'Deudas').getByRole('listitem')).toHaveCount(6)
       await expect(region(p, 'Saldos').getByRole('listitem')).toHaveCount(7)
     }
@@ -263,11 +267,11 @@ test('T14 en la computadora, con 7 personas y 6 deudas, el tablero entra sin des
   await p.keyboard.press('Escape')
   await expect(desglose).toHaveCount(0)
   await fichas.first().click()
-  await p.getByRole('heading', { name: 'Balances', exact: true }).click()
+  await region(p, 'Resumen').click()
   await expect(desglose).toHaveCount(0)
 })
 
-test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, sin la Papelera; en el celular, 3 deudas y «Ver las 6»', async ({ browser }) => {
+test('T15 saldos ordenados, últimas compras y lo que se come como lo cargado, sin la Papelera; en el celular, 3 deudas y «Ver las 6»', async ({ browser }) => {
   test.setTimeout(90_000)
   const p = await equipo(browser)
   await sieteConSeisDeudas(p)
@@ -290,8 +294,8 @@ test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, s
   await expect(ultimas).toHaveCount(3)
   await expect(ultimas).toContainText(['Fiambre', 'Verdulería', 'Leña'])
   await expect(ultimas.nth(2)).toContainText(`Caro · ${dia(0).slice(8)}/${dia(0).slice(5, 7)}`)
-  await expect(region(p, 'Próximo menú')).toContainText('Cena · Asado')
-  await expect(region(p, 'Próximo menú')).toContainText('comen 7')
+  await expect(region(p, 'Qué se come')).toContainText('Mañana cenamos · comen los 7')
+  await expect(region(p, 'Qué se come').getByRole('heading')).toHaveText('Asado')
   await expect(p.getByText(/Borrado|Tirado|Ya pasó/)).toHaveCount(0)
 
   const deudas = region(p, 'Deudas')
@@ -304,7 +308,9 @@ test('T15 saldos ordenados, últimas compras y próximo menú como lo cargado, s
   await ultimas.first().getByRole('link').click()
   await expect(p.getByRole('heading', { name: 'Compras', exact: true })).toBeVisible()
   await balances(p)
-  await region(p, 'Próximo menú').getByRole('link').click()
+  await region(p, 'Qué se come').getByRole('link').first().click()
+  await expect(p.getByRole('dialog', { name: 'Cena · Asado' })).toContainText('Hielo')
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await expect(p.getByRole('heading', { name: 'Menús', exact: true })).toBeVisible()
   await balances(p)
   // «Cargar» abre la misma elección que en Compras.
@@ -572,7 +578,8 @@ test('T23 primero los menús y después las compras: un menú se guarda sin íte
   }
   // Sin compras no mueve la plata, y Balances ya anuncia el próximo.
   await balances(p)
-  await expect(region(p, 'Próximo menú')).toContainText('Almuerzo · Asado')
+  await expect(region(p, 'Qué se come')).toContainText('Mañana almorzamos')
+  await expect(region(p, 'Qué se come').getByRole('heading')).toHaveText('Asado')
   await expect(region(p, 'Deudas')).toContainText('No hay deudas pendientes')
   await seccion(p, 'Actividad').click()
   await expect(p.getByText(/Ana cargó el menú «Almuerzo · Asado»/)).not.toContainText('$')
@@ -589,6 +596,7 @@ test('T23 primero los menús y después las compras: un menú se guarda sin íte
   await compra(p, 'Almacén', 'Fideos')
   await seccion(p, 'Menús').click()
   await p.getByRole('button', { name: /Pastas/ }).click()
+  await p.getByRole('button', { name: 'Editar', exact: true }).click()
   await p.getByRole('button', { name: 'Agregar ítem' }).click()
   await p.getByRole('group', { name: 'Elegir ítem' }).getByRole('button', { name: /Fideos/ }).click()
   await guardar(p)
@@ -601,6 +609,146 @@ test('T23 primero los menús y después las compras: un menú se guarda sin íte
   await p.getByRole('group', { name: 'Comensales' }).getByRole('button', { name: 'Ninguno' }).click()
   await p.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(p.getByRole('alert')).toContainText('Elegí quiénes comen')
+})
+
+/** Menús sin compras, como los arma quien planea el finde. */
+async function planear(p: Page, menus: [titulo: string, comida: 'Almuerzo' | 'Cena', fecha: string][]) {
+  await seccion(p, 'Menús').click()
+  for (const [titulo, comida, fecha] of menus) {
+    await p.getByRole('button', { name: 'Armar un menú' }).click()
+    await p.getByLabel('Fecha').fill(fecha)
+    await p.getByRole('group', { name: 'Tipo de comida' }).getByRole('button', { name: comida }).click()
+    await p.getByLabel('Título (opcional)').fill(titulo)
+    await guardar(p)
+    await expect(p.locator(`[data-date="${fecha}"]`)).toContainText(titulo)
+  }
+}
+/** Pone el reloj del equipo a esa hora, como si se volviera a la app. */
+async function alas(p: Page, fecha: string, hora: string) {
+  await p.clock.setFixedTime(new Date(`${fecha}T${hora}:00`))
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+}
+
+test('T24 arriba de Balances va lo que se come: el almuerzo hasta las 15 y después la cena, con su foto, y cambia con la app abierta', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  await crearGrupo(p, 'Finde planeado', ['Ana', 'Beto'])
+  await expect(region(p, 'Qué se come')).toHaveCount(0)
+  await planear(p, [['Pizzas a la parrilla', 'Almuerzo', dia(1)], ['Pollo al horno', 'Cena', dia(1)], ['Sorrentinos', 'Almuerzo', dia(2)]])
+  await balances(p)
+  const comida = region(p, 'Qué se come')
+  const foto = comida.getByTestId('menu-photo')
+  const muestra = async (cuando: string, titulo: string, sigue: string | null) => {
+    await expect(comida).toContainText(`${cuando} · comen los 2`)
+    await expect(comida.getByRole('heading')).toHaveText(titulo)
+    if (sigue) await expect(comida).toContainText(sigue)
+    else await expect(comida.getByRole('link')).toHaveCount(1)
+  }
+  await muestra('Mañana almorzamos', 'Pizzas a la parrilla', 'Mañana a la noche: Pollo al horno')
+  await alas(p, dia(1), '00:10')
+  await muestra('Hoy almorzamos', 'Pizzas a la parrilla', 'A la noche: Pollo al horno')
+  await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(900)
+  await alas(p, dia(1), '14:59')
+  await muestra('Hoy almorzamos', 'Pizzas a la parrilla', 'A la noche: Pollo al horno')
+  await alas(p, dia(1), '15:00')
+  // La app no tiene una foto para ese plato: queda el fondo azul, con lo mismo escrito.
+  await muestra('Esta noche cenamos', 'Pollo al horno', 'Mañana al mediodía: Sorrentinos')
+  await expect(foto).toHaveCount(0)
+  await alas(p, dia(2), '09:00')
+  await muestra('Hoy almorzamos', 'Sorrentinos', null)
+  await expect(foto).toBeVisible()
+  await alas(p, dia(2), '15:00')
+  await expect(comida).toHaveCount(0)
+
+  // En el celular la foto pasa por debajo de la cabecera, que recupera su fondo al bajar.
+  await alas(p, dia(1), '12:00')
+  const cabecera = p.getByRole('banner')
+  await expect(cabecera).toHaveAttribute('data-over-photo', '')
+  expect((await comida.boundingBox())!.y).toBe(0)
+  await p.setViewportSize({ width: 375, height: 420 })
+  await p.mouse.move(180, 300)
+  await p.mouse.wheel(0, 2_000)
+  await expect(cabecera).not.toHaveAttribute('data-over-photo')
+})
+
+test('T25 Menús empieza por hoy, pliega lo que ya pasó y abre cada menú para leer', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  await crearGrupo(p, 'Finde planeado', ['Ana', 'Beto'])
+  await planear(p, [['Asado', 'Almuerzo', dia(0)], ['Pastas', 'Cena', dia(1)], ['Picada', 'Cena', dia(2)]])
+  const encabezados = p.getByTestId('group-main').getByRole('heading', { level: 3 })
+  await expect(encabezados).toHaveText([/^Hoy, /, /^Mañana, /, /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d\d\/\d\d$/])
+  await expect(p.getByRole('button', { name: /Ya pasaron/ })).toHaveCount(0)
+  await alas(p, dia(2), '10:00')
+  await expect(encabezados).toHaveText([/^Hoy, /])
+  const pasaron = p.getByRole('button', { name: 'Ya pasaron · 2 menús' })
+  await expect(p.getByRole('button', { name: /Pastas/ })).toHaveCount(0)
+  await pasaron.click()
+  await expect(encabezados).toHaveText([/^Hoy, /, /^(?!Ayer)/, /^Ayer, /])
+
+  await p.getByRole('button', { name: /Pastas/ }).click()
+  const leer = p.getByRole('dialog', { name: 'Cena · Pastas' })
+  await expect(leer).toContainText('Todavía no tiene compras asignadas')
+  await expect(region(p, 'Quiénes comen')).toContainText('Comen 2')
+  await expect(region(p, 'Quiénes comen').getByRole('listitem')).toHaveText([/Ana/, /Beto/])
+  await expect(leer.getByRole('textbox')).toHaveCount(0)
+  await leer.getByRole('button', { name: 'Editar', exact: true }).click()
+  await expect(p.getByLabel('Título (opcional)')).toHaveValue('Pastas')
+  await p.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  // Cuando pasaron todos no hay nada que desplegar: se ven.
+  await alas(p, dia(9), '10:00')
+  await expect(pasaron).toHaveCount(0)
+  await expect(encabezados).toHaveCount(3)
+})
+
+test('T26 un menú puede llevar la foto del grupo: se achica entera, la ven todos, sobrevive a una edición y se puede quitar', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde planeado', ['Ana', 'Beto'])
+  await planear(p, [['Milanesas', 'Cena', dia(1)]])
+  const abrir = async () => {
+    await p.getByRole('button', { name: /Milanesas/ }).click()
+    await expect(p.getByRole('dialog', { name: 'Cena · Milanesas' })).toBeVisible()
+  }
+  const editar = () => p.getByRole('button', { name: 'Editar', exact: true }).click()
+  // La de la app lleva el crédito de quien la hizo.
+  await abrir()
+  await expect(p.getByText(/Foto: Gobierno de la Ciudad Autónoma de Buenos Aires/)).toBeVisible()
+  await editar()
+  const campo = region(p, 'Foto del menú')
+  const elegir = async (name: string, mimeType: string, buffer: Buffer) => {
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), campo.getByRole('button', { name: 'Cambiar foto' }).click()])
+    await chooser.setFiles({ name, mimeType, buffer })
+  }
+  await elegir('nota.txt', 'text/plain', Buffer.from('esto no es una imagen'))
+  await expect(campo).toContainText('No se pudo abrir ese archivo como imagen')
+  await elegir('plato.png', 'image/png', await ruido(p, 1600))
+  await expect(campo).toContainText('Es la que eligieron ustedes')
+  await guardar(p)
+
+  // Otro equipo ve esa foto, y no la de la app.
+  const beto = await equipo(browser)
+  await beto.goto(url)
+  await beto.getByRole('button', { name: 'Beto', exact: true }).click()
+  const vista = region(beto, 'Qué se come').getByTestId('menu-photo')
+  await expect(vista).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
+  const medida = await vista.evaluate(async (img: HTMLImageElement) => (await img.decode(), [img.naturalWidth, img.naturalHeight, img.src.length]))
+  expect(medida.slice(0, 2)).toEqual([1000, 1000])
+  expect(medida[2]).toBeLessThan(120_000)
+
+  await abrir()
+  await expect(p.getByText(/Foto: Gobierno/)).toHaveCount(0)
+  await editar()
+  await p.getByRole('group', { name: 'Tipo de comida' }).getByRole('button', { name: 'Almuerzo' }).click()
+  await guardar(p)
+  await expect(region(beto, 'Qué se come')).toContainText('Mañana almorzamos')
+  await expect(vista).toHaveAttribute('src', /^data:image\/jpeg/)
+  await p.getByRole('button', { name: /Milanesas/ }).click()
+  await editar()
+  await campo.getByRole('button', { name: 'Quitar la nuestra' }).click()
+  await expect(campo).toContainText('La puso la app por el título')
+  await guardar(p)
+  await expect(vista).toHaveAttribute('src', /milanesa/)
 })
 
 for (const esquema of ['light', 'dark'] as const) {
@@ -637,6 +785,12 @@ for (const esquema of ['light', 'dark'] as const) {
       await balances(p)
       await expect(p.getByRole('region', { name: 'Resumen' })).toBeVisible()
       await revisar('Balances')
+      await region(p, 'Qué se come').getByRole('link').first().click()
+      await expect(p.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
+      await p.waitForTimeout(500)
+      await revisar('Menú para leer')
+      await p.getByRole('button', { name: 'Cerrar', exact: true }).click()
+      await balances(p)
       await desplegarSinAsignar(p)
       await revisar('Balances con «Sin asignar» a la vista')
       await seccion(p, 'Ajustes').click()

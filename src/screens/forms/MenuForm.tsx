@@ -1,10 +1,12 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ChoiceButtons } from '@/components/ChoiceButtons'
 import { DateField } from '@/components/DateField'
 import { DinerPicker } from '@/components/DinerPicker'
 import { ErrorNote, Field } from '@/components/Field'
 import { FormDrawer } from '@/components/FormDrawer'
+import { MenuPhoto, photoOf } from '@/components/MenuPhoto'
+import { shrinkMenuPhoto } from '@/components/shrinkPhoto'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
@@ -200,8 +202,57 @@ export function MenuForm({ onClose, editing, initial }: Props) {
             </Button>
           )}
         </section>
+        <PhotoField title={draft.title} photo={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
       </FormDrawer>
       {guarded.notice}
     </>
+  )
+}
+
+/** La foto del menú: la propia o, si no eligieron ninguna, la de la app para ese título. */
+function PhotoField({ title, photo, onChange }: { title: string; photo: string | null; onChange: (photo: string | null) => void }) {
+  const file = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  const menu = { title, photo }
+  const shown = photoOf(menu) !== null
+
+  const choose = async (chosen: File | undefined) => {
+    if (!chosen) return
+    setError(null)
+    try {
+      onChange(await shrinkMenuPhoto(chosen))
+    } catch {
+      setError('No se pudo abrir ese archivo como imagen. Elegí una foto.')
+    }
+  }
+
+  return (
+    <section aria-label="Foto del menú" className="space-y-2">
+      <h3 className="text-sm font-semibold">Foto (opcional)</h3>
+      <MenuPhoto menu={menu} className="h-36 w-full rounded-xl" />
+      <p className="text-[13px] text-muted-foreground">{photo ? 'Es la que eligieron ustedes.' : shown ? 'La puso la app por el título.' : 'La app no tiene una para este título.'}</p>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void choose(e.target.files?.[0])
+          // Así elegir otra vez el mismo archivo vuelve a avisar.
+          e.target.value = ''
+        }}
+      />
+      <div className="flex gap-2">
+        <Button variant="outline" className="flex-1" onClick={() => file.current?.click()}>
+          {shown ? 'Cambiar foto' : 'Elegir foto'}
+        </Button>
+        {photo ? (
+          <Button variant="outline" className="flex-1" onClick={() => onChange(null)}>
+            Quitar la nuestra
+          </Button>
+        ) : null}
+      </div>
+      <ErrorNote message={error} />
+    </section>
   )
 }

@@ -360,12 +360,14 @@ export interface MenuDraft {
   date: string
   mealType: MealType
   title: string
+  /** La foto propia, o null si va la de la app. */
+  photo: string | null
   dinerIds: string[]
   lines: MenuLineDraft[]
 }
 
 export function blankMenu(date: string, dinerIds: string[], lines: MenuLineDraft[] = []): MenuDraft {
-  return { date, mealType: 'almuerzo', title: '', dinerIds, lines }
+  return { date, mealType: 'almuerzo', title: '', photo: null, dinerIds, lines }
 }
 
 export function menuToDraft(m: Menu): MenuDraft {
@@ -373,6 +375,7 @@ export function menuToDraft(m: Menu): MenuDraft {
     date: m.date,
     mealType: m.mealType,
     title: m.title ?? '',
+    photo: m.photo ?? null,
     dinerIds: [...m.dinerIds],
     lines: m.consumptions.map((c) => ({ purchaseId: c.purchaseId, purchaseItemId: c.purchaseItemId, qty: toInputQty(c.qtyUsed) })),
   }
@@ -506,6 +509,7 @@ export function buildMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu):
       date: draft.date,
       mealType: draft.mealType,
       title: draft.title.trim() === '' ? undefined : draft.title.trim(),
+      ...(draft.photo ? { photo: draft.photo } : {}),
       dinerIds: [...draft.dinerIds],
       consumptions: draft.lines.map((l, i) => ({
         purchaseId: l.purchaseId,

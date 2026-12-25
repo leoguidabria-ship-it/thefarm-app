@@ -60,6 +60,7 @@ export interface Menu {
   date: string; // YYYY-MM-DD
   mealType: MealType;
   title?: string;
+  photo?: string | null; // La foto propia, adentro del grupo; sin ella va la de la app para ese título
   dinerIds: string[];
   consumptions: MenuConsumption[];
   deletedAt?: number | null;

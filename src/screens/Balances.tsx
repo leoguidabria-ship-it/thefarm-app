@@ -9,9 +9,8 @@ import { buildResolution, qtyForInput, transferFromDebt } from '@/lib/forms'
 import type { MenuDraft } from '@/lib/forms'
 import { computeBalances, simplifyDebts } from '@/lib/ledger'
 import { formatMoney, formatQty, formatSigned } from '@/lib/money'
-import { hasMovements, latestSpending, nextMenu } from '@/lib/sorting'
+import { hasMovements, latestSpending } from '@/lib/sorting'
 import { balanceBreakdown, byBalance, headerTotals, resolvedLeftovers, unassignedItems, type BalanceBreakdown, type UnassignedItem } from '@/lib/summary'
-import { menuTitle } from '@/lib/titles'
 import { cn } from '@/lib/utils'
 import { useGroup } from './GroupContext'
 import { AssignToMenuDrawer, SplitLeftoverDrawer } from './forms/LeftoverDrawers'
@@ -37,7 +36,7 @@ const DEBTS_SHOWN = 3
 type View = { kind: 'assign'; item: UnassignedItem } | { kind: 'split'; item: UnassignedItem } | { kind: 'newMenu'; draft: MenuDraft } | null
 
 export function Balances() {
-  const { data, store, token, meId, nameOf, headerSlot } = useGroup()
+  const { data, store, token, meId, nameOf, headerSlot, heroSlot } = useGroup()
   const desktop = useIsDesktop()
   const load = useLoadFlow()
   const [allDebts, setAllDebts] = useState(false)
@@ -52,7 +51,6 @@ export function Balances() {
   const resolved = useMemo(() => resolvedLeftovers(data), [data])
   const hasUnassigned = leftovers.length > 0
   const latest = latestSpending(data.purchases, data.generalExpenses)
-  const next = nextMenu(data.menus, todayISO())
   const empty = !hasMovements(data)
   const saldoRows = byBalance(data.participants.map((p) => ({ p, balance: result.balances.find((b) => b.participantId === p.id)?.balance ?? '0' })))
 
@@ -246,16 +244,6 @@ export function Balances() {
         </ul>
       </Section>
     ) : null
-  const proximo = next ? (
-    <Section label="Próximo menú" title="Próximo menú">
-      <Link to="menus" className="surface block min-h-11 px-3.5 py-1.5 hover:bg-accent/60">
-        <span className="block truncate text-[15px] leading-tight">{menuTitle(next)}</span>
-        <span className="block text-[13px] leading-tight text-muted-foreground">
-          {shortDate(next.date)} · {new Set(next.dinerIds).size === 1 ? 'come 1' : `comen ${new Set(next.dinerIds).size}`}
-        </span>
-      </Link>
-    </Section>
-  ) : null
   // Un grupo recién creado: se invita a cargar la primera compra, sin tarjetas vacías.
   const empezar = (
     <section aria-label="Empezar" className="space-y-3 rounded-xl border border-dashed p-6 text-center lg:mx-auto lg:max-w-lg">
@@ -299,7 +287,6 @@ export function Balances() {
             {deudas}
             {saldos}
             {ultimas}
-            {proximo}
             {resueltos}
           </>
         )}
@@ -314,10 +301,18 @@ export function Balances() {
   const hasMiddle = sinAsignar !== null || resueltos !== null
   return (
     <div className={cn(!empty && 'flex h-full flex-col gap-4', empty && 'space-y-5')}>
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <h2 className="text-[28px] font-bold leading-tight">Balances</h2>
-        {cargar('Cargar compra o gasto')}
-      </div>
+      {/* Con la foto de lo que se come, el botón va encima de ella y el título no hace falta a la vista. */}
+      {heroSlot ? (
+        <>
+          <h2 className="sr-only">Balances</h2>
+          {createPortal(cargar('Cargar compra o gasto'), heroSlot)}
+        </>
+      ) : (
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <h2 className="text-[28px] font-bold leading-tight">Balances</h2>
+          {cargar('Cargar compra o gasto')}
+        </div>
+      )}
       {empty ? (
         empezar
       ) : (
@@ -335,7 +330,6 @@ export function Balances() {
             ) : null}
             <div className={column}>
               {ultimas}
-              {proximo}
             </div>
           </div>
         </>

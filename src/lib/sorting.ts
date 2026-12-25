@@ -30,11 +30,6 @@ export function latestSpending(purchases: Purchase[], entries: GeneralExpense[],
   ).slice(0, count)
 }
 
-/** El primer menú de hoy en adelante (spec 007, punto 11). `today` como `YYYY-MM-DD`. */
-export function nextMenu(menus: Menu[], today: string): Menu | null {
-  return sortMenus(menus).find((m) => m.date >= today) ?? null
-}
-
 /** Hay algo cargado y fuera de la papelera: si no, Balances invita a cargar la primera compra. */
 export function hasMovements(data: { purchases: Purchase[]; menus: Menu[]; generalExpenses: GeneralExpense[] }): boolean {
   return [...data.purchases, ...data.menus, ...data.generalExpenses].some((x) => !x.deletedAt)
