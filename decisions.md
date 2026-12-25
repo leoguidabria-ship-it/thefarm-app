@@ -696,3 +696,15 @@
 **Qué se decide**: al abrir un menú no se lee de quién es la foto. El crédito queda en una línea al final de Ajustes.
 **Por qué**: Leo pidió sacarlo del menú. La licencia (CC BY 2.5 AR) obliga a nombrar al autor, pero no dice que tenga que ser al lado de la foto.
 **La invalidaría**: cambiar esa foto por una que no pida crédito; ahí la línea se saca.
+
+## 2026-12-25 · [formularios] Cerrar un formulario conserva lo escrito; solo «Cancelar» lo descarta
+
+**Qué se decide**: compra, gasto, transferencia y menú guardan lo escrito en este equipo con cada cambio y al reabrirlos siguen donde quedaron, con «Empezar de cero» a mano.
+**Por qué**: tocar afuera, volver atrás o cambiar de sección borraba un ticket entero sin aviso (revisión de diseño del 2026-12-25). Preguntar «¿descartar?» no cubre que el celular cierre la app, y agrega un paso a quien cierra a propósito.
+**La invalidaría**: que la misma persona cargue un ticket entre dos equipos; ahí lo que está a medias tendría que compartirse.
+
+## 2026-12-25 · [balances] Un pago se marca con un toque y se puede deshacer en el lugar
+
+**Qué se decide**: el botón dice «Marcar pagado». Después aparece «X le pagó $ N a Y» con «Deshacer», hasta marcar otro pago o salir de Balances.
+**Por qué**: «Pagado» se leía como un estado, y un toque equivocado solo se corregía borrando la transferencia en Compras. Deshacer molesta menos que confirmar cada pago, y sin reloj nadie corre para leerlo.
+**La invalidaría**: que se marquen por error pagos ajenos y nadie lo note a tiempo; ahí haría falta confirmar o limitar quién puede.

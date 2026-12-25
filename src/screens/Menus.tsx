@@ -5,6 +5,7 @@ import { DetailColumnContext } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { useIsDesktop } from '@/components/useIsDesktop'
 import { useMealSlot } from '@/components/useMealSlot'
+import { readUnfinished } from '@/data/device'
 import { longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { sortMenus } from '@/lib/sorting'
@@ -21,7 +22,7 @@ import { menuTitle } from '@/lib/titles'
 type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | null
 
 export function Menus() {
-  const { data, pending, nameOf } = useGroup()
+  const { data, pending, nameOf, token, meId } = useGroup()
   const desktop = useIsDesktop()
   const { today } = useMealSlot()
   // Desde la foto de Balances se llega con un menú para ver.
@@ -74,7 +75,7 @@ export function Menus() {
     <div className="space-y-5">
       <h2 className="text-xl font-bold lg:text-2xl">Menús</h2>
       <Button className="w-full" onClick={() => setPanel({ kind: 'new' })}>
-        <Plus /> Armar un menú
+        <Plus /> {panel?.kind !== 'new' && readUnfinished(token, meId, 'menu') ? 'Seguir con el menú sin terminar' : 'Armar un menú'}
       </Button>
       {menus.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">

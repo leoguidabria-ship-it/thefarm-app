@@ -16,6 +16,7 @@ import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
 import { menuTitle } from '@/lib/titles'
 import { useGuardedSave } from './useGuardedSave'
+import { RestoredNote, useUnfinished } from './useUnfinished'
 
 interface Props {
   onClose: () => void
@@ -32,19 +33,27 @@ const MEALS: { value: MealType; label: string }[] = [
 
 export function MenuForm({ onClose, editing, initial }: Props) {
   const { data, store, token, active } = useGroup()
-  // Lo que se está editando, tal como se abrió.
-  const [opened, setOpened] = useState(editing)
-  const [draft, setDraft] = useState<MenuDraft>(() => initial ?? (editing ? menuToDraft(editing) : blankMenu(todayISO(), active.map((p) => p.id))))
+  const { draft, setDraft, opened, restored, restart, forget } = useUnfinished<Menu, MenuDraft>({
+    // El que sale de un sobrante va aparte: no pisa a otro menú que haya quedado a medias.
+    form: editing ? `menu-${editing.id}` : initial ? `menu-con-${initial.lines.map((l) => l.purchaseItemId).join('-')}` : 'menu',
+    editing,
+    toDraft: menuToDraft,
+    blank: () => initial ?? blankMenu(todayISO(), active.map((p) => p.id)),
+  })
+  // Terminado o cancelado: no queda nada a medias. Cerrar de otra forma (tocar afuera, Esc, atrás) lo conserva.
+  const finish = () => {
+    forget()
+    onClose()
+  }
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const guarded = useGuardedSave<Menu>({
     write: (next, base) => store.saveMenu(token, next, base),
     titleOf: menuTitle,
-    onClose,
+    onClose: finish,
     onReload: (current) => {
-      setOpened(current)
-      setDraft(menuToDraft(current))
+      restart(current)
       setPicking(false)
       setError(null)
     },
@@ -65,7 +74,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
   const trash = async () => {
     if (!opened) return
     await store.remove(token, 'menu', opened.id)
-    onClose()
+    finish()
   }
 
   return (
@@ -96,7 +105,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
                   <Trash2 /> Borrar
                 </Button>
               ) : null}
-              <Button variant="outline" className="flex-1" onClick={onClose}>
+              <Button variant="outline" className="flex-1" onClick={finish}>
                 Cancelar
               </Button>
               <Button className="flex-1" onClick={save}>
@@ -106,6 +115,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           </div>
         }
       >
+        {restored ? <RestoredNote editing={Boolean(editing)} onDiscard={() => { restart(editing); setPicking(false); setError(null) }} /> : null}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
           <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
           <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />

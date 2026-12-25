@@ -2,6 +2,7 @@
 //   lagranja/me/{token}     quién sos en ese grupo
 //   lagranja/recent         grupos recientes del equipo
 //   lagranja/entrada        el último día en que se tocó la flecha de la bienvenida (spec 005)
+//   lagranja/borrador/{token}/{quién}/{formulario}   lo que quedó a medio cargar
 //   lagranja/instalar       `vista` si ya se ofreció instalarla; `pendiente` si el navegador avisó tarde (spec 008)
 // Las claves `thefarm/…` son de antes de compartir los datos: no se leen ni se tocan (spec 004, D2).
 import { newId } from '../lib/ids'
@@ -12,6 +13,38 @@ const ME_PREFIX = 'lagranja/me/'
 const MAX_RECENT = 20
 const ENTRY_KEY = 'lagranja/entrada'
 const INSTALL_KEY = 'lagranja/instalar'
+
+const UNFINISHED_PREFIX = 'lagranja/borrador/'
+/** Cambia si cambia la forma de lo guardado: lo de otra versión no se lee. */
+const UNFINISHED_VERSION = 1
+
+/** Un formulario a medio cargar: lo escrito y, si se estaba editando, el documento tal como se abrió. */
+export interface Unfinished<T, D> {
+  draft: D
+  opened?: T
+}
+
+const unfinishedKey = (token: string, meId: string, form: string) => `${UNFINISHED_PREFIX}${token}/${meId}/${form}`
+
+export function readUnfinished<T, D>(token: string, meId: string, form: string): Unfinished<T, D> | null {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(unfinishedKey(token, meId, form)) ?? 'null') as (Unfinished<T, D> & { v: number }) | null
+    return saved?.v === UNFINISHED_VERSION ? { draft: saved.draft, opened: saved.opened } : null
+  } catch {
+    return null
+  }
+}
+
+/** Con `null`, lo borra. */
+export function writeUnfinished<T, D>(token: string, meId: string, form: string, value: Unfinished<T, D> | null) {
+  try {
+    const key = unfinishedKey(token, meId, form)
+    if (value === null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, JSON.stringify({ v: UNFINISHED_VERSION, ...value }))
+  } catch {
+    // Sin almacenamiento: el formulario anda igual, pero lo que quede a medias se pierde al cerrarlo.
+  }
+}
 
 export type InstallOfferState = 'vista' | 'pendiente' | null
 
@@ -97,6 +130,7 @@ export function createDevice(onMeChanged: (token: string) => void) {
     },
     forgetRecent(token: string) {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(read().filter((r) => r.token !== token)))
+      for (const key of Object.keys(window.localStorage)) if (key.startsWith(`${UNFINISHED_PREFIX}${token}/`)) window.localStorage.removeItem(key)
       notify()
     },
     subscribeRecent(listener: () => void) {
