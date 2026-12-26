@@ -720,3 +720,9 @@
 **Qué se decide**: al guardar una compra, un gasto, una transferencia o un menú aparece «Compra guardada» (o lo que sea) durante 4 segundos, encima de la barra de abajo. Sin señal agrega «en este equipo».
 **Por qué**: el formulario se cerraba sin decir nada, y desde Balances lo cargado puede no verse. No pide nada, y por eso puede irse solo, a diferencia del aviso de un pago, que trae «Deshacer».
 **La invalidaría**: que tape algo que se necesite leer justo después de guardar.
+
+## 2026-12-26 · [pruebas] Una prueba salteada cuenta como falla
+
+**Qué se decide**: `pw_ids` rechaza las salteadas y C126 exige que pasen todas las pruebas de pantalla, las nombre o no otro chequeo.
+**Por qué**: G09 quedó vieja al cambiar cómo se abre un menú; al fallar salteó a G10, G11, G02, G17 y G20, y el resumen dio 121 en verde. Ningún chequeo nombraba a G09, y Playwright marca `ok` a una salteada.
+**La invalidaría**: que haga falta una prueba que se saltee a propósito, según el equipo.

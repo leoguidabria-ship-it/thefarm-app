@@ -897,6 +897,7 @@ test('P22 `soy` no hace pasar por otro: en el navegador se ignora, instalada exi
 })
 
 test('P23 axe sin problemas serios en la pantalla de instalar y en Ajustes, en claro y oscuro, a 375', async ({ browser }) => {
+  test.setTimeout(90_000) // doce revisiones de axe, como T21
   const { group } = await sharedGroup(browser)
   const check = async (p: Page, what: string) => {
     for (const colorScheme of ['light', 'dark'] as const) {
