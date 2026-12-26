@@ -313,6 +313,8 @@ test('G09 los botones del detalle y los montos de la lista entran enteros a 1024
     const tarjeta = page.getByRole('button', { name: abrir })
     await tarjeta.click()
     expect(await tarjeta.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    // Un menú se abre para leer: los tres botones están al editarlo.
+    if (ruta === 'menus') await page.getByRole('button', { name: 'Editar', exact: true }).click()
     const panel = page.getByTestId('detail-panel')
     const caja = (await panel.boundingBox())!
     for (const n of ['Borrar', 'Cancelar', 'Guardar']) {

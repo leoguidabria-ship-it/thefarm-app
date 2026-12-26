@@ -315,6 +315,13 @@ Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mis
 la papelera. El aviso es del último pago y dura hasta salir de Balances; después se borra desde Compras. Dos toques en
 menos de 600 ms cuentan como uno: la lista se corre y el segundo caería en otra deuda.
 
+«Quién le paga a quién» pone primero las deudas de quien mira (`ownFirst`), pague o cobre; el resto sigue en el orden del
+motor. En el celular se ven tres: sin esto, la propia podía quedar detrás de «Ver las N».
+
+**Aviso al guardar** (`components/SavedNotice.tsx`): lo pide `useGuardedSave` con `announce` del contexto cuando el
+documento quedó guardado («Compra guardada»; sin señal, «… en este equipo»). Vive en `GroupLayout`, así sigue a la vista
+al cerrarse el formulario o cambiar de sección. Se va a los 4 s, no mueve nada y deja pasar los toques.
+
 ### Formularios a medio cargar
 
 - `screens/forms/useUnfinished.tsx`: compra, gasto, transferencia y menú, nuevos o en edición, guardan lo escrito en `localStorage` con cada cambio. No se comparte: es de este equipo y de quien lo usa.

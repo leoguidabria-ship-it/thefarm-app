@@ -48,6 +48,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
   const guarded = useGuardedSave<Purchase>({
     write: (next, base) => store.savePurchase(token, next, base),
     titleOf: (p) => p.title,
+    saved: 'Compra guardada',
     onClose: finish,
     onReload: (current) => {
       restart(current)

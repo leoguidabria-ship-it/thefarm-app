@@ -88,10 +88,11 @@ pw_ran=0
 pw_json() {
   if [ $pw_ran -eq 0 ]; then npx playwright test --reporter=json > evals/playwright.json 2>/dev/null; pw_ran=1; fi
 }
-# pw_ids <prefijo-de-título>...: falla si alguno no está o no pasó. Llamar antes a pw_json fuera de
+# pw_ids <prefijo-de-título>...: falla si alguno no está, no pasó o quedó salteado (Playwright da `ok` a un salteado, y
+# una falla saltea a las que siguen en su archivo). Llamar antes a pw_json fuera de
 # un $(...): la marca pw_ran no sobrevive a una subshell.
 pw_ids() {
-  node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const ids=process.argv.slice(1);const miss=ids.filter(id=>!all.some(x=>x.title.startsWith(id+' ')&&x.ok));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log(ids.length+'/'+ids.length)" "$@" 2>&1
+  node -e "const r=require('./evals/playwright.json');const all=[];const walk=s=>{(s.specs||[]).forEach(x=>all.push(x));(s.suites||[]).forEach(walk)};r.suites.forEach(walk);const ids=process.argv.slice(1);const miss=ids.filter(id=>!all.some(x=>x.title.startsWith(id+' ')&&x.ok&&x.tests.every(t=>t.status!=='skipped')));if(miss.length){console.error('Faltan o fallan:',miss.join(', '));process.exit(1)}console.log(ids.length+'/'+ids.length)" "$@" 2>&1
 }
 c13() { # Pasan los 24 flujos en pantalla de celular (E4)
   local out
@@ -649,8 +650,19 @@ c121() { # Las fotos de los menús pesan poco: se guardan en cada celular para a
 
 c122() { t007 C122 "lo que queda a medio cargar no se pierde y no pisa lo de otra persona" T27 T28 T29; }
 c123() { t007 C123 "«Marcar pagado» se puede deshacer y un doble toque marca una sola deuda" T30 F09 N04; }
+c124() { t007 C124 "al guardar se avisa qué se guardó y el aviso se va solo" T31 S04; }
+c125() { # Tu deuda, primero
+  local out u rc; pw_json; out=$(pw_ids T32 T15); rc=$?
+  u=$(vt_ids src/lib Q11) || rc=1
+  [ $rc -eq 0 ] && ok "C125 en «Quién le paga a quién» las deudas propias van primero (T32, T15, Q11)" || { ko "C125 las deudas propias van primero"; ev "$out $u"; }
+}
+c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
+  local out rc; pw_json
+  out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
+  [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
+}
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

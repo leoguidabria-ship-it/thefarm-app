@@ -1,10 +1,11 @@
 import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import { ErrorNote, Field } from '@/components/Field'
 import { PeoplePicker } from '@/components/PeoplePicker'
+import { SavedNotice } from '@/components/SavedNotice'
 import { useMealSlot } from '@/components/useMealSlot'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,6 +49,9 @@ export function GroupLayout() {
   const soy = useSearchParams()[0].get('soy')
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null)
+  const [saved, setSaved] = useState<{ text: string } | null>(null)
+  const announce = useCallback((text: string) => setSaved({ text }), [])
+  const clearSaved = useCallback(() => setSaved(null), [])
   const slot = useMealSlot()
   const meal = atHome && data ? currentMenu(data.menus, slot) : null
   // Con un aviso arriba, la cabecera queda con su fondo y la foto empieza debajo.
@@ -72,8 +76,9 @@ export function GroupLayout() {
       canManage: admin === null || admin.id === meId,
       headerSlot,
       heroSlot,
+      announce,
     }
-  }, [data, pending, online, meId, store, token, admin, headerSlot, heroSlot])
+  }, [data, pending, online, meId, store, token, admin, headerSlot, heroSlot, announce])
 
   // El ícono del iPhone (spec 008, puntos 4 y 5): `soy` vale solo en la app instalada, para una persona activa, y nunca
   // pisa lo que este equipo ya eligió.
@@ -184,6 +189,7 @@ export function GroupLayout() {
           ))}
         </nav>
       </div>
+      <SavedNotice saved={saved} onDone={clearSaved} />
     </GroupContext.Provider>
   )
 }

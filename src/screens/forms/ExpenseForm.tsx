@@ -29,6 +29,8 @@ const TITLES: Record<GeneralEntryType, [string, string]> = {
   income: ['Ingreso', 'Editar ingreso'],
 }
 
+const SAVED: Record<GeneralEntryType, string> = { expense: 'Gasto guardado', transfer: 'Transferencia guardada', income: 'Ingreso guardado' }
+
 const MODES: { value: SplitMode; label: string }[] = [
   { value: 'equal', label: 'Igual' },
   { value: 'shares', label: 'Partes' },
@@ -55,6 +57,7 @@ export function ExpenseForm({ type, onClose, editing }: Props) {
   const guarded = useGuardedSave<GeneralExpense>({
     write: (next, base) => store.saveGeneralExpense(token, next, base),
     titleOf: (e) => entryTitle(e, nameOf),
+    saved: SAVED[type],
     onClose: finish,
     onReload: (current) => {
       restart(current)

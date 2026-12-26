@@ -941,6 +941,75 @@ test('T30 «Marcar pagado» avisa y se puede deshacer; un doble toque marca una 
   await expect(aviso).toBeEmpty()
 })
 
+test('T31 al guardar se avisa qué se guardó, sin tapar ni mover nada, y el aviso se va solo', async ({ browser }) => {
+  const p = await equipo(browser)
+  await crearGrupo(p, 'Finde con avisos', ['Ana', 'Beto'])
+  const aviso = p.getByTestId('saved-notice')
+  await expect(aviso).toBeEmpty()
+
+  await compra(p, 'Coto')
+  await expect(aviso).toHaveText('Compra guardada')
+  await expect(aviso.locator('p')).toBeInViewport({ ratio: 1 })
+  // Flota encima de la barra de abajo, y lo que queda debajo se puede tocar.
+  const caja = (await aviso.locator('p').boundingBox())!
+  expect(caja.y + caja.height).toBeLessThanOrEqual((await p.getByTestId('bottom-nav').boundingBox())!.y)
+  expect(await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="saved-notice"]') === null, [caja.x + caja.width / 2, caja.y + caja.height / 2])).toBe(true)
+  await expect(aviso).toBeEmpty({ timeout: 6000 })
+
+  // También al guardar una edición, y sigue a la vista al cambiar de sección.
+  await p.getByRole('button', { name: /Coto/ }).click()
+  await p.getByLabel('¿Dónde compraste?').fill('Coto del centro')
+  await guardar(p)
+  await expect(aviso).toHaveText('Compra guardada')
+  await seccion(p, 'Balances').click()
+  await expect(aviso).toHaveText('Compra guardada')
+  await gasto(p, 'Nafta', '9000', 'Ana (vos)', dia(0))
+  await expect(aviso).toHaveText('Gasto guardado')
+  await menu(p, 'Asado', dia(1))
+  await expect(aviso).toHaveText('Menú guardado')
+  await expect(aviso).toBeEmpty({ timeout: 6000 })
+
+  // Lo que no se guardó no avisa: ni con un error, ni al cancelar.
+  await cargar(p, 'Gasto')
+  await guardar(p)
+  await expect(p.getByRole('alert')).toBeVisible()
+  await expect(aviso).toBeEmpty()
+  await p.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await expect(aviso).toBeEmpty()
+
+  // Sin señal dice que quedó acá.
+  await p.context().setOffline(true)
+  await expect(p.getByText('Sin conexión.')).toBeAttached()
+  await gasto(p, 'Leña', '1000', 'Ana (vos)', dia(0))
+  await expect(aviso).toHaveText('Gasto guardado en este equipo')
+  await p.context().setOffline(false)
+
+  // En la computadora va centrado en lo que no es la barra lateral.
+  await p.setViewportSize(COMPU.viewport)
+  await gasto(p, 'Hielo', '2000', 'Ana (vos)', dia(0))
+  await expect(aviso.locator('p')).toBeInViewport({ ratio: 1 })
+  expect((await aviso.locator('p').boundingBox())!.x).toBeGreaterThan(240)
+})
+
+test('T32 cada persona ve primero sus propias deudas, aunque no sean de las tres primeras', async ({ browser }) => {
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde de cinco', ['Ana', 'Beto', 'Caro', 'Dani', 'Emi'])
+  await gasto(p, 'Alquiler', '50000', 'Ana (vos)', dia(0))
+  await balances(p)
+  const filas = (q: Page) => region(q, 'Deudas').getByRole('listitem')
+  await region(p, 'Deudas').getByRole('button', { name: 'Ver las 4' }).click()
+  await expect(filas(p)).toHaveCount(4)
+  // El orden entre deudas iguales es al azar: se entra como quien quedó último.
+  const ultima = (await filas(p).last().getAttribute('aria-label'))!
+  const otro = await equipo(browser)
+  await otro.goto(url)
+  await otro.getByRole('button', { name: ultima.split(' le paga a ')[0] }).click()
+  await enBalances(otro)
+  await expect(filas(otro)).toHaveCount(3)
+  await expect(filas(otro).first()).toHaveAccessibleName(ultima)
+})
+
 for (const esquema of ['light', 'dark'] as const) {
   for (const [width, height] of [
     [375, 812],
@@ -970,6 +1039,8 @@ for (const esquema of ['light', 'dark'] as const) {
       await enBalances(p)
       await revisar('Balances sin nada')
       await gasto(p, 'Nafta', '9000', 'Ana (vos)', dia(0))
+      await expect(p.getByTestId('saved-notice')).toHaveText('Gasto guardado')
+      await revisar('Compras con el aviso de guardado')
       await compra(p, 'Coto')
       await menu(p, 'Asado', dia(1), 'Hielo', '1')
       await balances(p)

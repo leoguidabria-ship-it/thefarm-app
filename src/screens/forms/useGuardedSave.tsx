@@ -2,12 +2,15 @@ import { useRef, useState } from 'react'
 import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import type { SaveResult } from '@/data/GroupStore'
+import { useGroup } from '../GroupContext'
 
 interface Options<T> {
   /** Guarda; con `opened`, solo si nadie lo cambió desde entonces. */
   write: (next: T, opened?: T) => Promise<SaveResult<T>>
   /** Cómo se llama esto en la lista. */
   titleOf: (doc: T) => string
+  /** Lo que se avisa al guardar: «Compra guardada». */
+  saved: string
   /** Cierra el formulario. */
   onClose: () => void
   /** «Ver lo nuevo»: el formulario descarta lo propio y sigue con la versión actual. */
@@ -18,7 +21,8 @@ interface Options<T> {
  * Guardar cuidando que otra persona no lo haya cambiado mientras se editaba (spec 004, D3).
  * `notice` se dibuja al lado del formulario, que sigue montado debajo con lo propio.
  */
-export function useGuardedSave<T extends { deletedAt?: number | null }>({ write, titleOf, onClose, onReload }: Options<T>) {
+export function useGuardedSave<T extends { deletedAt?: number | null }>({ write, titleOf, saved, onClose, onReload }: Options<T>) {
+  const { online, announce } = useGroup()
   const [clash, setClash] = useState<{ mine: T; opened: T; current: T } | null>(null)
   // Se marcan en el momento, antes de que React redibuje: un segundo toque en «Guardar» se compararía
   // con lo propio, y un Esc recién abierto el aviso le llegaría al formulario (ver G10).
@@ -35,7 +39,11 @@ export function useGuardedSave<T extends { deletedAt?: number | null }>({ write,
     busy.current = true
     try {
       const result = await write(mine, opened)
-      if (result.saved) return onClose()
+      if (result.saved) {
+        // Sin señal quedó acá y todavía no lo ve nadie más.
+        announce(online ? saved : `${saved} en este equipo`)
+        return onClose()
+      }
       clashing.current = true
       setClash({ mine, opened: opened as T, current: result.current })
     } finally {
