@@ -7,7 +7,7 @@ import { inviteMessage, whatsappUrl } from './invite'
 import { currentMenu, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
 import { fitInside, stockPhoto } from './menuPhoto'
 import { hasMovements, latestSpending } from './sorting'
-import { byBalance } from './summary'
+import { byBalance, ownFirst } from './summary'
 
 const purchase = (id: string, date: string, createdAt: number, deletedAt: number | null = null): Purchase => ({ id, title: id, paidBy: 'a', date, items: [], totalAmount: '100', deletedAt, createdAt })
 const entry = (id: string, type: GeneralExpense['type'], date: string, createdAt: number): GeneralExpense => ({
@@ -102,5 +102,14 @@ describe('tablero', () => {
 
   test('Q07 la fecha corta es día/mes', () => {
     expect(shortDate('2026-12-30')).toBe('30/12')
+  })
+
+  test('Q11 las deudas propias van primero, pague o cobre, sin cambiar el orden del resto', () => {
+    const d = (from: string, to: string) => ({ from, to, amount: '100' })
+    const debts = [d('b', 'a'), d('c', 'a'), d('d', 'a'), d('d', 'e')]
+    expect(ownFirst(debts, 'd')).toEqual([d('d', 'a'), d('d', 'e'), d('b', 'a'), d('c', 'a')])
+    expect(ownFirst(debts, 'e')).toEqual([d('d', 'e'), d('b', 'a'), d('c', 'a'), d('d', 'a')])
+    expect(ownFirst(debts, 'a')).toEqual(debts)
+    expect(ownFirst(debts, 'z')).toEqual(debts)
   })
 })

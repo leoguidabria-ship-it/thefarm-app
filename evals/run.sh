@@ -649,8 +649,14 @@ c121() { # Las fotos de los menús pesan poco: se guardan en cada celular para a
 
 c122() { t007 C122 "lo que queda a medio cargar no se pierde y no pisa lo de otra persona" T27 T28 T29; }
 c123() { t007 C123 "«Marcar pagado» se puede deshacer y un doble toque marca una sola deuda" T30 F09 N04; }
+c124() { t007 C124 "al guardar se avisa qué se guardó y el aviso se va solo" T31 S04; }
+c125() { # Tu deuda, primero
+  local out u rc; pw_json; out=$(pw_ids T32 T15); rc=$?
+  u=$(vt_ids src/lib Q11) || rc=1
+  [ $rc -eq 0 ] && ok "C125 en «Quién le paga a quién» las deudas propias van primero (T32, T15, Q11)" || { ko "C125 las deudas propias van primero"; ev "$out $u"; }
+}
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

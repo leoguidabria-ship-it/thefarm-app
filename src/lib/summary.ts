@@ -2,7 +2,7 @@
 // validación de edición de una compra (D12) y bandeja de sobrantes. Funciones puras; la plata se
 // opera acá con bigint y llega a las pantallas como MoneyString o ya formateada.
 import type { GeneralExpense, ItemUnit, LeftoverResolution, Menu, MilliQty, MoneyString, Purchase } from '../types/domain'
-import { computeAssignments, computeBalances, LedgerError, splitAmount, type LedgerInput, type Share } from './ledger'
+import { computeAssignments, computeBalances, LedgerError, splitAmount, type Debt, type LedgerInput, type Share } from './ledger'
 import { formatQty } from './money'
 
 // ---------------------------------------------------------------------------------------------
@@ -283,6 +283,11 @@ export function resolvedLeftovers(input: LedgerInput): ResolvedLeftover[] {
   return out.sort((a, b) => b.resolution.createdAt - a.resolution.createdAt)
 }
 
+/** Las deudas de esta persona van primero, pague o cobre; adentro de cada parte queda el orden que traían. */
+export function ownFirst(debts: Debt[], meId: string): Debt[] {
+  const mine = (d: Debt) => d.from === meId || d.to === meId
+  return [...debts.filter(mine), ...debts.filter((d) => !mine(d))]
+}
 
 // ---------------------------------------------------------------------------------------------
 // Detalle de un menú ya guardado

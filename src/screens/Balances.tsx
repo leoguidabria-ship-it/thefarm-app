@@ -10,7 +10,7 @@ import type { MenuDraft } from '@/lib/forms'
 import { computeBalances, simplifyDebts, type Debt } from '@/lib/ledger'
 import { formatMoney, formatQty, formatSigned } from '@/lib/money'
 import { hasMovements, latestSpending } from '@/lib/sorting'
-import { balanceBreakdown, byBalance, headerTotals, resolvedLeftovers, unassignedItems, type BalanceBreakdown, type UnassignedItem } from '@/lib/summary'
+import { balanceBreakdown, byBalance, headerTotals, ownFirst, resolvedLeftovers, unassignedItems, type BalanceBreakdown, type UnassignedItem } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { useGroup } from './GroupContext'
 import { AssignToMenuDrawer, SplitLeftoverDrawer } from './forms/LeftoverDrawers'
@@ -58,7 +58,7 @@ export function Balances() {
 
   const result = useMemo(() => computeBalances(data), [data])
   const totals = useMemo(() => headerTotals(data, meId), [data, meId])
-  const debts = useMemo(() => simplifyDebts(result.balances), [result])
+  const debts = useMemo(() => ownFirst(simplifyDebts(result.balances), meId), [result, meId])
   const leftovers = useMemo(() => unassignedItems(data), [data])
   const resolved = useMemo(() => resolvedLeftovers(data), [data])
   const hasUnassigned = leftovers.length > 0

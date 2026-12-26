@@ -51,6 +51,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
   const guarded = useGuardedSave<Menu>({
     write: (next, base) => store.saveMenu(token, next, base),
     titleOf: menuTitle,
+    saved: 'Menú guardado',
     onClose: finish,
     onReload: (current) => {
       restart(current)

@@ -27,6 +27,8 @@ export interface GroupCtx {
   headerSlot: HTMLElement | null
   /** El lugar sobre la foto de «Qué se come» donde Balances pone su botón en la computadora. Null si no hay menú para mostrar. */
   heroSlot: HTMLElement | null
+  /** Muestra un aviso corto que se va solo, como «Compra guardada». */
+  announce: (text: string) => void
 }
 
 export const GroupContext = createContext<GroupCtx | null>(null)
