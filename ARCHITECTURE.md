@@ -309,6 +309,13 @@ edite ese menú le borra la foto.
 **Menús**: la lista empieza por hoy; lo que pasó queda en «Ya pasaron», salvo que no haya nada por venir. Tocar un menú lo
 abre para leer (`MenuView.tsx`); «Editar» lleva al formulario.
 
+**Panificados** (budines, muffins): se suman en Menús con «Sumar un panificado» y se cargan con sus ingredientes. Por dentro
+son un `Menu` con `allDay: true`, así que costos, sobrantes, papelera y avisos son los mismos y no cambian las reglas de
+Firestore; `mealType` va en `almuerzo`, que es lo que ellas exigen, y no se mira. Son para todos: al guardar, los comensales
+son todos los activos (`withEveryone`). En la lista van al final del día. En Balances acompañan al menú en un renglón
+(«Todo el día: Budín, Muffins») y ocupan la foto solo si no queda ningún menú por venir. Un equipo con una versión anterior
+los muestra como un almuerzo y, si los edita, los vuelve un almuerzo.
+
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 
 «Marcar pagado» guarda la transferencia y muestra arriba de las deudas «X le pagó $ N a Y» con «Deshacer», que la manda a
@@ -375,7 +382,7 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
-- `src/lib/tablero.test.ts`: `Q01`–`Q10`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
+- `src/lib/tablero.test.ts`: `Q01`–`Q13`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
 - `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) `T24`–`T26` (lo que se come, Menús para leer y la foto propia), `T27`–`T29` (formularios a medio cargar) y `T30` (marcar y deshacer un pago); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).

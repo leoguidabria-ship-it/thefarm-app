@@ -6,8 +6,11 @@ import { shortDate } from './dates'
 import { inviteMessage, whatsappUrl } from './invite'
 import { currentMenu, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
 import { fitInside, stockPhoto } from './menuPhoto'
-import { hasMovements, latestSpending } from './sorting'
+import { movementsCsv } from './export'
+import { blankBaked, buildMenu, menuToDraft, withEveryone } from './forms'
+import { hasMovements, latestSpending, sortMenus } from './sorting'
 import { byBalance, ownFirst } from './summary'
+import { menuTitle } from './titles'
 
 const purchase = (id: string, date: string, createdAt: number, deletedAt: number | null = null): Purchase => ({ id, title: id, paidBy: 'a', date, items: [], totalAmount: '100', deletedAt, createdAt })
 const entry = (id: string, type: GeneralExpense['type'], date: string, createdAt: number): GeneralExpense => ({
@@ -111,5 +114,38 @@ describe('tablero', () => {
     expect(ownFirst(debts, 'e')).toEqual([d('d', 'e'), d('b', 'a'), d('c', 'a'), d('d', 'a')])
     expect(ownFirst(debts, 'a')).toEqual(debts)
     expect(ownFirst(debts, 'z')).toEqual(debts)
+  })
+
+  test('Q12 un panificado no ocupa el lugar de una comida: acompaña al menú, y va solo si no hay ninguno', () => {
+    const baked = (id: string, date: string): Menu => ({ ...menu(id, date, 'almuerzo'), allDay: true })
+    const at = (menus: Menu[], today: string, hour: number) => {
+      const c = currentMenu(menus, mealSlot(today, hour))
+      return c && [c.menu.id, c.then?.id ?? null, c.baked.map((m) => m.id)]
+    }
+    const all = [baked('budin30', '2026-12-30'), menu('cena30', '2026-12-30', 'cena'), baked('budin31', '2026-12-31'), baked('muffins31', '2026-12-31'), menu('almuerzo31', '2026-12-31', 'almuerzo')]
+    expect(sortMenus(all).map((m) => m.id)).toEqual(['cena30', 'budin30', 'almuerzo31', 'budin31', 'muffins31'])
+    expect(at(all, '2026-12-29', 12)).toEqual(['cena30', 'almuerzo31', ['budin30']])
+    expect(at(all, '2026-12-31', 12)).toEqual(['almuerzo31', null, ['budin31', 'muffins31']])
+    // A la tarde siguen estando, aunque el almuerzo ya haya pasado.
+    expect(at(all, '2026-12-31', 18)).toEqual(['budin31', null, ['muffins31']])
+    expect(at([...all, menu('cena01', '2027-01-01', 'cena')], '2026-12-31', 18)).toEqual(['cena01', null, ['budin31', 'muffins31']])
+    expect(at(all, '2027-01-01', 0)).toBeNull()
+    expect(['2026-12-31', '2027-01-01', '2027-01-02'].map((d) => mealHeadline(baked('b', d), '2026-12-31'))).toEqual(['Hoy, todo el día', 'Mañana, todo el día', 'El sábado 02/01, todo el día'])
+  })
+
+  test('Q13 un panificado es para todos, pide qué es y se nombra como tal en Actividad y en el archivo', () => {
+    const people = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), defaultWeight: 1, active: id !== 'c' }))
+    const input = { participants: people, purchases: [], menus: [], generalExpenses: [], leftoverResolutions: [] }
+    const draft = withEveryone(blankBaked('2026-12-31', ['a', 'b']), ['a', 'b'])
+    expect(buildMenu(input, draft)).toEqual({ ok: false, message: 'Poné qué es' })
+    const built = buildMenu(input, { ...draft, title: ' Budín ' })
+    if (!built.ok) throw new Error(built.message)
+    expect(built.value).toMatchObject({ allDay: true, title: 'Budín', dinerIds: ['a', 'b'] })
+    // Al editarlo entra quien se sumó después y sigue quien se fue; a un menú no le cambia los comensales.
+    expect(withEveryone(menuToDraft({ ...built.value, dinerIds: ['a', 'c'] }), ['a', 'b']).dinerIds).toEqual(['a', 'b', 'c'])
+    expect(withEveryone(menuToDraft(menu('m', '2026-12-31', 'cena')), ['a', 'b']).dinerIds).toEqual(['a'])
+    const line = { id: 'l', at: 1, actorId: 'a', action: 'create' as const, subject: 'menu' as const, subjectId: 'x', label: menuTitle(built.value), amount: null }
+    expect(activitySentence(line, () => 'Ana')).toBe('Ana cargó el panificado «Budín»')
+    expect(movementsCsv({ ...input, menus: [built.value] })).toContain('Panificado;Budín;')
   })
 })

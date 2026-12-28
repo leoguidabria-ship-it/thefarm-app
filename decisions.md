@@ -726,3 +726,9 @@
 **Qué se decide**: `pw_ids` rechaza las salteadas y C126 exige que pasen todas las pruebas de pantalla, las nombre o no otro chequeo.
 **Por qué**: G09 quedó vieja al cambiar cómo se abre un menú; al fallar salteó a G10, G11, G02, G17 y G20, y el resumen dio 121 en verde. Ningún chequeo nombraba a G09, y Playwright marca `ok` a una salteada.
 **La invalidaría**: que haga falta una prueba que se saltee a propósito, según el equipo.
+
+## 2026-12-28 · [menús] Un panificado es un menú de todo el día, para todos
+
+**Qué se decide**: budines, muffins y demás se cargan en Menús con «Sumar un panificado»: qué es, la fecha y sus ingredientes. No piden almuerzo o cena ni comensales. Se guardan como un menú con `allDay`.
+**Por qué**: Leo pidió algo con ingredientes que no esté atado a una comida y esté disponible para todos. Con otra colección habría que cambiar las reglas de Firebase y repetir costos, sobrantes y papelera.
+**La invalidaría**: que un panificado tenga que durar varios días o ser solo para algunos.

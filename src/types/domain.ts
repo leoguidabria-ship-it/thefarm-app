@@ -59,6 +59,7 @@ export interface Menu {
   id: string;
   date: string; // YYYY-MM-DD
   mealType: MealType;
+  allDay?: boolean; // Un panificado: está todo el día y es para todos. Su `mealType` no se mira
   title?: string;
   photo?: string | null; // La foto propia, adentro del grupo; sin ella va la de la app para ese título
   dinerIds: string[];

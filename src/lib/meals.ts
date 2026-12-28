@@ -16,10 +16,18 @@ export function mealSlot(today: string, hour: number): MealSlot {
   return { today, meal: hour < DINNER_HOUR ? 'almuerzo' : 'cena' }
 }
 
-/** El menú que toca ahora, o el primero que viene, y el que le sigue. Null si ya pasaron todos. */
-export function currentMenu(menus: Menu[], { today, meal }: MealSlot): { menu: Menu; then: Menu | null } | null {
-  const coming = sortMenus(menus).filter((m) => m.date > today || (m.date === today && (meal === 'almuerzo' || m.mealType === 'cena')))
-  return coming.length === 0 ? null : { menu: coming[0], then: coming[1] ?? null }
+/**
+ * El menú que toca ahora, o el primero que viene, y el que le sigue. Con él, los panificados de hoy o, si hoy no hay,
+ * los de su día. Sin menús por venir, el primer panificado. Null si ya pasó todo.
+ */
+export function currentMenu(menus: Menu[], { today, meal }: MealSlot): { menu: Menu; then: Menu | null; baked: Menu[] } | null {
+  const live = sortMenus(menus).filter((m) => m.date >= today)
+  const baked = live.filter((m) => m.allDay)
+  const coming = live.filter((m) => !m.allDay && (m.date > today || meal === 'almuerzo' || m.mealType === 'cena'))
+  const menu = coming[0] ?? baked[0]
+  if (!menu) return null
+  const day = baked.some((m) => m.date === today) ? today : menu.date
+  return { menu, then: coming[1] ?? null, baked: baked.filter((m) => m.date === day && m.id !== menu.id) }
 }
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -36,10 +44,11 @@ export function longDay(date: string, today: string): string {
   return near ? `${near}, ${day}` : day[0].toUpperCase() + day.slice(1)
 }
 
-/** `Hoy almorzamos`, `Esta noche cenamos`, `Mañana cenamos` o `El miércoles 30/12 cenamos`. */
-export function mealHeadline(m: Pick<Menu, 'date' | 'mealType'>, today: string): string {
+/** `Hoy almorzamos`, `Esta noche cenamos`, `Mañana cenamos` o `El miércoles 30/12 cenamos`; un panificado, `Hoy, todo el día`. */
+export function mealHeadline(m: Pick<Menu, 'date' | 'mealType' | 'allDay'>, today: string): string {
   const verb = m.mealType === 'cena' ? 'cenamos' : 'almorzamos'
   const away = daysBetween(today, m.date)
+  if (m.allDay) return `${away === 0 ? 'Hoy' : away === 1 ? 'Mañana' : `El ${weekday(m.date)} ${shortDate(m.date)}`}, todo el día`
   if (away === 0) return m.mealType === 'cena' ? `Esta noche ${verb}` : `Hoy ${verb}`
   return away === 1 ? `Mañana ${verb}` : `El ${weekday(m.date)} ${shortDate(m.date)} ${verb}`
 }

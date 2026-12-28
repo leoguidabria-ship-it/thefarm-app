@@ -1,4 +1,4 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Croissant, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { DetailColumnContext } from '@/components/FormDrawer'
@@ -19,7 +19,14 @@ import { MenuForm } from './forms/MenuForm'
 import { EmptyDetail } from './Purchases'
 import { menuTitle } from '@/lib/titles'
 
-type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | null
+type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | { kind: 'newBaked' } | null
+
+const amount = (n: number, one: string, many: string) => (n === 0 ? [] : [n === 1 ? `1 ${one}` : `${n} ${many}`])
+/** `3 menús`, `1 panificado` o `3 menús y 1 panificado`. */
+function counted(list: Menu[]): string {
+  const baked = list.filter((m) => m.allDay).length
+  return [...amount(list.length - baked, 'menú', 'menús'), ...amount(baked, 'panificado', 'panificados')].join(' y ')
+}
 
 export function Menus() {
   const { data, pending, nameOf, token, meId } = useGroup()
@@ -61,7 +68,7 @@ export function Menus() {
                 </span>
                 <span className="block text-sm text-muted-foreground">{waiting ? 'Sin compras asignadas' : d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {m.dinerIds.map(nameOf).join(', ')}
+                  {m.allDay ? 'Todo el día, para todos' : m.dinerIds.map(nameOf).join(', ')}
                   {!waiting && d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
                 </span>
                 {pending.has(m.id) ? <NotUploaded /> : null}
@@ -77,6 +84,9 @@ export function Menus() {
       <Button className="w-full" onClick={() => setPanel({ kind: 'new' })}>
         <Plus /> {panel?.kind !== 'new' && readUnfinished(token, meId, 'menu') ? 'Seguir con el menú sin terminar' : 'Armar un menú'}
       </Button>
+      <Button variant="outline" className="w-full" onClick={() => setPanel({ kind: 'newBaked' })}>
+        <Croissant /> {panel?.kind !== 'newBaked' && readUnfinished(token, meId, 'baked') ? 'Seguir con el panificado sin terminar' : 'Sumar un panificado'}
+      </Button>
       {menus.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           Todavía no hay menús. Podés armarlos ahora y asignarles las compras después.
@@ -87,7 +97,7 @@ export function Menus() {
         <>
           <button type="button" aria-expanded={showPast} onClick={() => setShowPast(!showPast)} className="surface flex min-h-11 w-full items-center gap-2 px-3 text-left text-[15px] hover:bg-accent/60">
             <span className="flex-1">
-              <span className="font-semibold">Ya pasaron</span> <span className="text-muted-foreground">· {past.length === 1 ? '1 menú' : `${past.length} menús`}</span>
+              <span className="font-semibold">Ya pasaron</span> <span className="text-muted-foreground">· {counted(past)}</span>
             </span>
             <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', showPast && 'rotate-180')} />
           </button>
@@ -104,6 +114,8 @@ export function Menus() {
       <MenuForm key={panel.menu.id} editing={panel.menu} onClose={close} />
     ) : panel?.kind === 'new' ? (
       <MenuForm key="new" onClose={close} />
+    ) : panel?.kind === 'newBaked' ? (
+      <MenuForm key="newBaked" baked onClose={close} />
     ) : null
 
   if (!desktop) {

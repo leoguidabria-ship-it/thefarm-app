@@ -656,13 +656,18 @@ c125() { # Tu deuda, primero
   u=$(vt_ids src/lib Q11) || rc=1
   [ $rc -eq 0 ] && ok "C125 en «Quién le paga a quién» las deudas propias van primero (T32, T15, Q11)" || { ko "C125 las deudas propias van primero"; ev "$out $u"; }
 }
+c127() { # Los panificados
+  local out u rc; pw_json; out=$(pw_ids T33); rc=$?
+  u=$(vt_ids src/lib Q12 Q13) || rc=1
+  [ $rc -eq 0 ] && ok "C127 un panificado se carga con sus ingredientes, está todo el día y es para todos (T33, Q12, Q13)" || { ko "C127 los panificados"; ev "$out $u"; }
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde
