@@ -5,7 +5,7 @@ export const MENU_PHOTO_SIDE = 1000
 /** La foto propia, como texto, mide menos que esto: viaja adentro del menú. */
 export const MENU_PHOTO_MAX = 120_000
 
-export type StockPhoto = 'milanesa' | 'salchichas' | 'costillar' | 'pizza' | 'asado' | 'empanadas' | 'picada' | 'pastas'
+export type StockPhoto = 'milanesa' | 'salchichas' | 'costillar' | 'pizza' | 'asado' | 'empanadas' | 'picada' | 'pastas' | 'budin' | 'muffins'
 
 const WORDS: [StockPhoto, RegExp][] = [
   ['milanesa', /\b(milanesas?|panko|napolitanas?)\b/],
@@ -16,6 +16,8 @@ const WORDS: [StockPhoto, RegExp][] = [
   ['empanadas', /\bempanadas?\b/],
   ['picada', /\b(picadas?|salames?|quesos?|fiambres?)\b/],
   ['pastas', /\b(pastas?|sorrentinos?|ravioles?|noquis|fideos|tallarines|lasagna|lasana|canelones|spaghetti)\b/],
+  ['budin', /\bbudin(es|citos?)?\b/],
+  ['muffins', /\b(muff?ins?|magdalenas?|madalenas?)\b/],
 ]
 
 /** La foto de la app que le toca a un título: la de la primera comida que nombra. Null si no conoce ninguna. */

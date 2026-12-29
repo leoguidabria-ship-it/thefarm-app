@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import asado from '@/assets/menus/asado.webp'
+import budin from '@/assets/menus/budin.webp'
 import costillar from '@/assets/menus/costillar.webp'
 import empanadas from '@/assets/menus/empanadas.webp'
 import milanesa from '@/assets/menus/milanesa.webp'
+import muffins from '@/assets/menus/muffins.webp'
 import pastas from '@/assets/menus/pastas.webp'
 import picada from '@/assets/menus/picada.webp'
 import pizza from '@/assets/menus/pizza.webp'
@@ -22,6 +24,8 @@ const STOCK: Record<StockPhoto, { src: string; at: string }> = {
   empanadas: { src: empanadas, at: 'object-[50%_45%]' },
   picada: { src: picada, at: 'object-[50%_60%]' },
   pastas: { src: pastas, at: 'object-[50%_50%]' },
+  budin: { src: budin, at: 'object-[50%_45%]' },
+  muffins: { src: muffins, at: 'object-[50%_50%]' },
 }
 
 type Pictured = Pick<Menu, 'title' | 'photo'>

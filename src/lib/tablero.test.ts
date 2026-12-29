@@ -72,9 +72,13 @@ describe('tablero', () => {
       'Salame de chacra, quesos y empanadas': 'picada',
       'ÑOQUIS caseros': 'pastas',
       'Sorrentinos de carne braseada': 'pastas',
+      'Budín de vainilla con chips de chocolate': 'budin',
+      'BUDINES caseros': 'budin',
+      'Muffins de calabaza y chocolate': 'muffins',
+      'Muffin y budín': 'muffins',
     }
     for (const [title, photo] of Object.entries(cases)) expect(stockPhoto(title), title).toBe(photo)
-    for (const title of ['Pollo al horno', 'Bife de chorizo', '', undefined]) expect(stockPhoto(title), String(title)).toBeNull()
+    for (const title of ['Pollo al horno', 'Bife de chorizo', 'Pan casero', '', undefined]) expect(stockPhoto(title), String(title)).toBeNull()
   })
 
   test('Q10 la foto propia se achica entera, sin deformarla ni agrandarla', () => {

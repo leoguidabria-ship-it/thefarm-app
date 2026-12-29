@@ -645,7 +645,7 @@ c121() { # Las fotos de los menús pesan poco: se guardan en cada celular para a
   n=$(ls src/assets/menus/*.webp | wc -l)
   pesadas=$(find src/assets/menus -size +120k)
   for f in src/assets/menus/*.webp; do grep -qF "$(basename "$f")" docs/fotos-menus.md || falta="$falta $(basename "$f")"; done
-  { [ "$n" -eq 8 ] && [ -z "$pesadas$falta" ]; } && ok "C121 las ocho fotos de menús pesan menos de 120 KB y tienen su origen anotado" || { ko "C121 las fotos de menús"; ev "hay $n · pesan de más: $pesadas · sin origen:$falta"; }
+  { [ "$n" -eq 10 ] && [ -z "$pesadas$falta" ]; } && ok "C121 las diez fotos de menús pesan menos de 120 KB y tienen su origen anotado" || { ko "C121 las fotos de menús"; ev "hay $n · pesan de más: $pesadas · sin origen:$falta"; }
 }
 
 c122() { t007 C122 "lo que queda a medio cargar no se pierde y no pisa lo de otra persona" T27 T28 T29; }
