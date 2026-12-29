@@ -2,7 +2,7 @@
 // prueba usa equipos nuevos. El de sin señal (T19) está en instalar.spec.ts, que es donde la app se guarda.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { crearGrupo, desplegarSaldos, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
 import { ruido } from './dibujos'
 
 const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-lagranja/databases/(default)/documents'
@@ -178,6 +178,7 @@ test('T12 con 7 personas las listas son compactas y ninguna tarjeta tiene sombra
     await p.goto(url)
     await enBalances(p)
     if (width === 375) await region(p, 'Deudas').getByRole('button', { name: 'Ver las 6' }).click()
+    await desplegarSaldos(p)
     // En la computadora son fichas de dos renglones.
     entre(await altos(region(p, 'Saldos').locator('li')), 7, width === 375 ? 48 : 60)
     entre(await altos(region(p, 'Deudas').locator('li')), 6, 60)
@@ -284,6 +285,7 @@ test('T15 saldos ordenados, últimas compras y lo que se come como lo cargado, s
   await borrar(p, 'Compras', /Borrado/)
   await balances(p)
 
+  await desplegarSaldos(p)
   const importes = await region(p, 'Saldos').locator('li strong').allInnerTexts()
   const numeros = importes.map((t) => BigInt(t.replace(/[−–]/g, '-').replace(/[^\d-]/g, '') || '0'))
   expect(numeros).toHaveLength(7)
@@ -1323,4 +1325,63 @@ test('T38 eliminar a quien está desactivado: sale de los menús, su parte pasa 
   await expect(p.getByRole('dialog', { name: 'No se puede eliminar a Beto' })).toContainText('las cuentas no cerrarían')
   await p.getByRole('button', { name: 'Entendido' }).click()
   await expect(p.getByRole('listitem', { name: 'Beto' })).toContainText('desactivado')
+})
+
+test('T39 la cabecera es transparente apenas se elige el nombre, y recupera su fondo antes de encimarse con el plato', async ({ browser }) => {
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde con foto', SIETE)
+  await compra(p, 'Almacén')
+  await menu(p, 'Asado', dia(1))
+  const otro = await equipo(browser, { viewport: { width: 375, height: 640 } })
+  await otro.goto(url)
+  await otro.getByRole('button', { name: /^Beto/ }).click()
+  await enBalances(otro)
+  const cabecera = otro.getByRole('banner')
+  const fondo = () => cabecera.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await expect(cabecera).toHaveAttribute('data-over-photo', '')
+  expect(await fondo()).toBe('rgba(0, 0, 0, 0)')
+  // Con poco que se baje ya tiene fondo: el nombre del grupo nunca queda encima del plato.
+  await otro.evaluate(() => window.scrollTo(0, 40))
+  await expect(cabecera).not.toHaveAttribute('data-over-photo')
+  expect(await fondo()).not.toBe('rgba(0, 0, 0, 0)')
+  const plato = (await region(otro, 'Qué se come').getByRole('heading').boundingBox())!
+  expect(plato.y).toBeGreaterThan((await cabecera.boundingBox())!.height)
+  await otro.evaluate(() => window.scrollTo(0, 0))
+  await expect(cabecera).toHaveAttribute('data-over-photo', '')
+})
+
+test('T40 en el celular los saldos arrancan con el propio y «Ver los 7»; los rótulos se leen y el error de la compra usa las palabras del campo', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const p = await equipo(browser)
+  const url = await sieteConSeisDeudas(p)
+  const saldos = region(p, 'Saldos')
+  await expect(saldos.getByRole('listitem')).toHaveCount(1)
+  await expect(saldos.getByRole('listitem')).toContainText('Ana (vos)')
+  await saldos.getByRole('button', { name: /^Ana/ }).click()
+  await expect(saldos.getByLabel('Desglose del saldo')).toBeVisible()
+  await saldos.getByRole('button', { name: 'Ver los 7' }).click()
+  await expect(saldos.getByRole('listitem')).toHaveCount(7)
+  await saldos.getByRole('button', { name: 'Ver menos' }).click()
+  await expect(saldos.getByRole('listitem')).toHaveCount(1)
+
+  // Los rótulos del resumen: 12 px o más, en un renglón, también en un celular angosto.
+  for (const width of [360, 375]) {
+    await p.setViewportSize({ width, height: 740 })
+    for (const rotulo of await region(p, 'Resumen').locator('p:first-child').all()) {
+      const { letra, renglones } = await rotulo.evaluate((el) => ({ letra: parseFloat(getComputedStyle(el).fontSize), renglones: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) }))
+      expect(letra).toBeGreaterThanOrEqual(12)
+      expect(renglones).toBe(1)
+    }
+  }
+  // Ningún título de sección es más chico que el texto.
+  for (const ruta of ['', '/compras', '/menus', '/actividad', '/ajustes']) {
+    await p.goto(`${url}${ruta}`)
+    await expect(p.getByRole('heading', { level: 2 }).first()).toBeAttached()
+    for (const letra of await p.locator('h3').evaluateAll((hs) => hs.map((h) => parseFloat(getComputedStyle(h).fontSize)))) expect(letra).toBeGreaterThanOrEqual(16)
+  }
+
+  await cargar(p, 'Compra de despensa')
+  await expect(p.getByLabel('¿Dónde compraste?')).toBeVisible()
+  await guardar(p)
+  await expect(p.getByRole('alert')).toContainText('Poné dónde compraste')
 })

@@ -72,7 +72,7 @@ export function Settings() {
 
           {canManage ? (
             <section aria-label="Grupo" className="space-y-3">
-              <h3 className="text-sm font-semibold">Grupo</h3>
+              <h3 className="text-base font-bold">Grupo</h3>
               <Field label="Nombre del grupo">
                 <Input value={groupName} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
               </Field>
@@ -83,7 +83,7 @@ export function Settings() {
           ) : null}
 
           <section aria-label="Participantes" className="space-y-3">
-            <h3 className="text-sm font-semibold">Participantes</h3>
+            <h3 className="text-base font-bold">Participantes</h3>
             <ul className="surface divide-y overflow-clip">
               {data.participants.map((p) => (
                 <ParticipantRow key={p.id} p={p} isMe={p.id === meId} onError={setError} />
@@ -111,7 +111,7 @@ export function Settings() {
           <ExportMovements />
 
           <section aria-label="Quién sos" className="space-y-3">
-            <h3 className="text-sm font-semibold">Quién sos</h3>
+            <h3 className="text-base font-bold">Quién sos</h3>
             <p>
               En este equipo sos <strong>{nameOf(meId)}</strong>.
             </p>
@@ -124,7 +124,7 @@ export function Settings() {
         </div>
 
         <section aria-label="Papelera" className="space-y-3">
-          <h3 className="text-sm font-semibold">Papelera</h3>
+          <h3 className="text-base font-bold">Papelera</h3>
           {trash.length === 0 && trashMenus.length === 0 ? (
             <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">La papelera está vacía. Lo que borres de Compras o Menús aparece acá y se puede restaurar.</p>
           ) : null}
@@ -205,7 +205,7 @@ function ShareGroup() {
   const [byHand, setByHand] = useState(false)
   return (
     <section aria-label="Compartir" className="space-y-2">
-      <h3 className="text-sm font-semibold">Invitar al grupo</h3>
+      <h3 className="text-base font-bold">Invitar al grupo</h3>
       <ShareButtons onCopyFailed={() => setByHand(true)} />
       <p className="text-[13px] text-muted-foreground">Quien tenga el enlace puede ver y editar todo el grupo, sin crear cuenta.</p>
       <p className={cn('select-all rounded-lg bg-secondary px-3 py-2 text-[13px] break-all text-secondary-foreground', !byHand && 'max-lg:hidden')}>{url}</p>
@@ -233,7 +233,7 @@ function Administrator() {
 
   return (
     <section aria-label="Administrador" className="space-y-2">
-      <h3 className="text-sm font-semibold">Administrador</h3>
+      <h3 className="text-base font-bold">Administrador</h3>
       {admin === null ? (
         <>
           <p>Este grupo no tiene administrador.</p>
@@ -333,7 +333,7 @@ function ExportMovements() {
   }
   return (
     <section aria-label="Exportar" className="space-y-2">
-      <h3 className="text-sm font-semibold">Exportar</h3>
+      <h3 className="text-base font-bold">Exportar</h3>
       <Button variant="secondary" className="w-full" onClick={download}>
         <Download /> Exportar movimientos
       </Button>
@@ -353,7 +353,7 @@ function InstallApp() {
   if (mode === 'ninguna') return null
   return (
     <section aria-label="Instalar la app" className="space-y-2">
-      <h3 className="text-sm font-semibold">Instalar la app</h3>
+      <h3 className="text-base font-bold">Instalar la app</h3>
       {mode === 'otro' ? (
         <p className="text-sm text-muted-foreground">
           Este navegador no ofrece instalarla desde acá. Si ya la instalaste, abrila desde su ícono. Si no, buscá «Instalar» en el menú del navegador, o entrá con Chrome.

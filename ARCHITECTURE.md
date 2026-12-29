@@ -299,13 +299,13 @@ izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos co
 
 | Ancho | Orden |
 |---|---|
-| Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos, últimas compras, sobrantes resueltos |
+| Celular | Resumen (tu saldo, tu gasto, total del grupo), avisos, «Sin asignar» (plegado en un renglón con cuántos productos son y el total; «Ver» lo despliega), deudas (3 y «Ver las N»), saldos (con más de tres personas, el propio y «Ver los N»), últimas compras, sobrantes resueltos |
 | Computadora | Los tres montos en una fila; los saldos en una franja de fichas, con el desglose flotando; debajo, columnas: deudas, «Sin asignar» con sobrantes (si hay) y últimas compras. Mide lo que la ventana: lo que no entra se desplaza adentro de su columna. Los avisos van arriba |
 
 **Qué se come** (`screens/MealHero.tsx`, lo pone `GroupLayout`): arriba de todo y a todo el ancho, el menú que toca con su
 foto y el que le sigue; los dos abren ese menú en Menús (`state.ver`). `useMealSlot` mira el reloj del equipo cada 30 s y
 al volver a la app. Sin menús por venir no se muestra. En el celular pasa por debajo de la cabecera, que es transparente
-hasta que lo de abajo la alcanza; con un aviso de conexión arriba, la cabecera queda con su fondo. En la computadora la
+solo con la pantalla arriba de todo (`useScrolled`): así el nombre del grupo no se encima con el plato; con un aviso de conexión arriba, la cabecera queda con su fondo. En la computadora la
 foto cede alto (`.comida`) para que el tablero entre entero, y «Cargar compra o gasto» va encima de ella (`heroSlot`).
 
 **Fotos de los menús** (`components/MenuPhoto.tsx`): la propia (`Menu.photo`) o, si no tiene, la de la app para ese título

@@ -49,7 +49,7 @@ export function Menus() {
   const allDay = (some: Menu[]) =>
     some.some((m) => m.allDay) ? (
       <section aria-label="Para todo el día" className="space-y-2">
-        <h3 className="text-sm font-semibold">Para todo el día</h3>
+        <h3 className="text-base font-bold">Para todo el día</h3>
         <ul className="surface divide-y overflow-clip">
           {some
             .filter((m) => m.allDay)
@@ -78,7 +78,7 @@ export function Menus() {
     const some = all.filter((m) => !m.allDay)
     return [...new Set(some.map((m) => m.date))].map((date) => (
       <section key={date} data-date={date} aria-label={longDay(date, today)} className="space-y-2">
-        <h3 className="text-sm font-semibold">{longDay(date, today)}</h3>
+        <h3 className="text-base font-bold">{longDay(date, today)}</h3>
         {some
           .filter((m) => m.date === date)
           .map((m) => {

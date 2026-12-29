@@ -51,7 +51,7 @@ export function Activity() {
 
       {days.map((d) => (
         <section key={d.day} aria-label={d.title} className="space-y-2">
-          <h3 className="text-sm font-semibold">{d.title}</h3>
+          <h3 className="text-base font-bold">{d.title}</h3>
           <ul className="surface divide-y">
             {d.entries.map((e) => (
               <li key={e.id} data-testid="activity-line" className="px-3 py-2.5 text-[15px] leading-snug">

@@ -37,3 +37,11 @@ export async function desplegarSinAsignar(p: Page) {
   if (await ver.count()) await ver.click()
   else if (!(await sin.getByRole('button', { name: 'Repartir entre…' }).count())) await sin.getByRole('listitem').first().getByRole('button').click()
 }
+
+/** Deja a la vista los saldos de todos: en el celular, con más de tres personas, arranca solo el propio. */
+export async function desplegarSaldos(p: Page) {
+  const saldos = p.getByRole('region', { name: 'Saldos' })
+  await expect(saldos).toBeVisible()
+  const ver = saldos.getByRole('button', { name: /^Ver los \d+$/ })
+  if (await ver.count()) await ver.click()
+}

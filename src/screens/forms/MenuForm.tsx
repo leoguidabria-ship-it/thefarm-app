@@ -145,7 +145,7 @@ export function MenuForm({ onClose, editing, initial, allDay = (editing ?? initi
         )}
 
         <section className="space-y-3" aria-label={allDay ? 'Qué lleva' : 'Ítems del menú'}>
-          <h3 className="text-sm font-semibold">{allDay ? 'Qué lleva' : 'Ítems del menú'}</h3>
+          <h3 className="text-base font-bold">{allDay ? 'Qué lleva' : 'Ítems del menú'}</h3>
           {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">{allDay ? 'Elegí los ingredientes o el producto. También podés sumarlos después.' : 'Podés guardarlo sin ítems y asignarle las compras después.'}</p> : null}
           {draft.lines.map((l, i) => {
             const row = preview.lines[i]
@@ -257,7 +257,7 @@ function PhotoField({ label, title, photo, onChange }: { label: string; title: s
 
   return (
     <section aria-label={label} className="space-y-2">
-      <h3 className="text-sm font-semibold">Foto (opcional)</h3>
+      <h3 className="text-base font-bold">Foto (opcional)</h3>
       <MenuPhoto menu={menu} className="h-36 w-full rounded-xl" />
       <p className="text-[13px] text-muted-foreground">{photo ? 'Es la que eligieron ustedes.' : shown ? 'La puso la app por el título.' : 'La app no tiene una para este título.'}</p>
       <input

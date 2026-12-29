@@ -1,7 +1,7 @@
 // Flujos F01–F15 de la spec 002: un solo escenario, en orden, sobre el mismo navegador. Se verifica
 // mirando la pantalla, nunca el almacenamiento. Participantes: Ana, Beto, Caro.
 import { expect, test, type Page } from '@playwright/test'
-import { crearGrupo, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
+import { crearGrupo, desplegarSaldos, desplegarSinAsignar, enBalances, llenarCrear, olvidarGrupo } from './crear'
 import { volverIngreso } from './ingreso'
 
 test.describe.configure({ mode: 'serial' })
@@ -22,6 +22,7 @@ const saldoDe = (nombre: string) => saldos().getByRole('button', { name: new Reg
 
 async function expectSaldos(esperados: Record<string, string>) {
   await tab('Balances').click()
+  await desplegarSaldos(page)
   for (const [nombre, monto] of Object.entries(esperados)) {
     await expect(saldoDe(nombre)).toContainText(monto)
   }

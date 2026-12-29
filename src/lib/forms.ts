@@ -145,7 +145,7 @@ export function previewPurchase(items: ItemDraft[]): PurchasePreview {
 }
 
 export function buildPurchase(draft: PurchaseDraft, existing?: Purchase): ParseResult<Purchase> {
-  if (draft.title.trim() === '') return fail('Poné un título para la compra, por ejemplo «Súper»')
+  if (draft.title.trim() === '') return fail('Poné dónde compraste, por ejemplo «Coto»')
   if (!isValidDate(draft.date)) return fail('Elegí la fecha de la compra')
   if (draft.paidBy === '') return fail('Elegí quién pagó')
   const filled = draft.items.filter((i) => !isBlankItem(i))
