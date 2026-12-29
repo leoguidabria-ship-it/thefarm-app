@@ -744,3 +744,9 @@
 **Qué se decide**: en Ajustes, una persona desactivada tiene «Eliminar» en lugar de «Renombrar». Antes de confirmar se ve de qué menús sale. Deja de verse para todos y su parte se reparte entre los demás. Con compras, gastos o pagos a su nombre no se puede.
 **Por qué**: Leo pidió que alguien que ya no viene no se vea más. Desactivar no alcanzaba: seguía en la lista de Ajustes y en los menús ya armados, con su parte del costo.
 **La invalidaría**: que se elimine a alguien por error; hoy no se puede deshacer y hay que sumarlo de nuevo a mano a cada menú.
+
+## 2026-12-29 · [diseño] Los siete detalles que quedaban de la revisión
+
+**Qué se decide**: en el celular, la cabecera es transparente solo arriba de todo; los saldos arrancan con el propio y «Ver los N» si hay más de tres personas. «Asignar a un menú» es el botón destacado de «Sin asignar». Los títulos de sección miden 16 px y los rótulos del resumen, 12 px. Sin lugar cargado, la compra pide «Poné dónde compraste».
+**Por qué**: revisión de diseño del 2026-12-25 (F5 a F11), y Leo pidió hacerlos el 2026-12-29. Al bajar, el nombre del grupo quedaba encima del plato; los saldos casi repetían «Quién le paga a quién»; el error hablaba de un «título» que el formulario no nombra.
+**La invalidaría**: que se busque el saldo de otra persona y no se encuentre detrás de «Ver los N».

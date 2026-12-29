@@ -106,7 +106,7 @@ export function AssignToMenuDrawer({ item, onClose, onNewMenu }: Props & { onNew
         <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoComplete="off" />
       </Field>
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Elegí adónde va</h3>
+        <h3 className="text-base font-bold">Elegí adónde va</h3>
         {menus.map((m) => (
           <Button key={m.id} variant="outline" className="h-auto min-h-14 w-full justify-between py-2 text-left" onClick={() => assign(m.id)}>
             <span>

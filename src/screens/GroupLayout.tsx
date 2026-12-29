@@ -1,5 +1,5 @@
 import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
@@ -56,7 +56,7 @@ export function GroupLayout() {
   const meal = atHome && data ? currentMenu(data.menus, slot) : null
   // Con un aviso arriba, la cabecera queda con su fondo y la foto empieza debajo.
   const underHeader = meal !== null && online && !rejected
-  const { mainRef, reached } = useReachedHeader(underHeader)
+  const overPhoto = !useScrolled(underHeader) && underHeader
   const adminId = data?.group.adminId
   // Un `adminId` que ya no está activo (lo desactivó una versión de antes) es como no tener: si no, nadie podría manejarlo.
   const admin = data?.participants.find((p) => p.id === adminId && p.active) ?? null
@@ -151,8 +151,8 @@ export function GroupLayout() {
       <div className={cn('mx-auto flex min-h-dvh max-w-md flex-col lg:ml-60 lg:mr-0 lg:max-w-none', atHome && 'lg:h-dvh lg:min-h-[34rem]')}>
         <div className="sticky top-0 z-30">
           <header
-            data-over-photo={underHeader && !reached ? '' : undefined}
-            className={cn('flex min-h-14 items-center gap-2 px-4 pt-1 lg:hidden', underHeader && !reached ? 'text-sidebar-foreground [--ring:var(--sidebar-ring)]' : 'bg-background/95 backdrop-blur')}
+            data-over-photo={overPhoto ? '' : undefined}
+            className={cn('flex min-h-14 items-center gap-2 px-4 pt-1 lg:hidden', overPhoto ? 'text-sidebar-foreground [--ring:var(--sidebar-ring)]' : 'bg-background/95 backdrop-blur')}
           >
             <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{data.group.name}</h1>
             <div ref={setHeaderSlot} className="contents" />
@@ -163,7 +163,6 @@ export function GroupLayout() {
         </div>
         {meal ? <MealHero {...meal} today={slot.today} activeIds={ctx.active.map((p) => p.id)} underHeader={underHeader} actionRef={setHeroSlot} /> : null}
         <div
-          ref={mainRef}
           data-testid="group-main"
           className={cn(
             'flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8',
@@ -194,26 +193,21 @@ export function GroupLayout() {
   )
 }
 
-/** Si lo de abajo de la foto ya llegó a la cabecera del celular: ahí deja de ser transparente. */
-function useReachedHeader(watching: boolean) {
-  const mainRef = useRef<HTMLDivElement>(null)
-  const [reached, setReached] = useState(false)
+/** Lo que se puede desplazar la pantalla sin que la cabecera del celular deje de ser transparente. */
+const AT_TOP = 8
+
+/** Si la pantalla ya se desplazó: ahí la cabecera del celular recupera su fondo, antes de encimarse con el plato. */
+function useScrolled(watching: boolean) {
+  const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     if (!watching) return
-    const check = () => setReached((mainRef.current?.getBoundingClientRect().top ?? 0) <= HEADER_HEIGHT)
+    const check = () => setScrolled(window.scrollY > AT_TOP)
     check()
     window.addEventListener('scroll', check, { passive: true })
-    window.addEventListener('resize', check)
-    return () => {
-      window.removeEventListener('scroll', check)
-      window.removeEventListener('resize', check)
-    }
+    return () => window.removeEventListener('scroll', check)
   }, [watching])
-  return { mainRef, reached }
+  return scrolled
 }
-
-/** Lo que mide la cabecera del celular (`min-h-14`). */
-const HEADER_HEIGHT = 56
 
 const NOT_READY: Record<Exclude<GroupStatus, 'ready' | 'loading'>, { title: string; body: string }> = {
   missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a quien te invitó que te lo mande de nuevo.' },

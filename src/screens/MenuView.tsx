@@ -36,7 +36,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
     >
       <MenuPhoto menu={menu} className="h-48 w-full rounded-xl lg:h-64" />
       <section aria-label={menu.allDay ? 'Qué lleva' : 'Qué hay'} className="space-y-2">
-        <h3 className="text-sm font-semibold">{menu.allDay ? 'Qué lleva' : 'Qué hay'}</h3>
+        <h3 className="text-base font-bold">{menu.allDay ? 'Qué lleva' : 'Qué hay'}</h3>
         {d.items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no tiene compras asignadas.</p>
         ) : (
@@ -51,7 +51,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
         )}
       </section>
       <section aria-label="Quiénes comen" className="space-y-2">
-        <h3 className="text-sm font-semibold">{menu.allDay ? 'Para todos' : diners.length === 1 ? 'Come 1' : `Comen ${diners.length}`}</h3>
+        <h3 className="text-base font-bold">{menu.allDay ? 'Para todos' : diners.length === 1 ? 'Come 1' : `Comen ${diners.length}`}</h3>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-2">
           {diners.map((p) => (
             <li key={p.id} className="flex min-w-0 items-center gap-2 text-[15px]">

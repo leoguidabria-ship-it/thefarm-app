@@ -33,6 +33,12 @@ const BREAKDOWN_ROWS: { key: keyof Omit<BalanceBreakdown, 'total'>; label: strin
 /** Cuántas deudas se ven en el celular antes de «Ver las N» (spec 007, punto 9). */
 const DEBTS_SHOWN = 3
 
+/** Hasta cuántas personas se ven todos los saldos en el celular. Con más, el propio y «Ver los N». */
+const BALANCES_SHOWN = 3
+
+/** El renglón que despliega el resto de una lista. */
+const MORE = 'min-h-11 w-full border-t text-sm font-bold text-primary-text hover:bg-accent/60 focus-visible:-outline-offset-2'
+
 /** Dentro de este rato, dos toques en «Marcar pagado» son uno. */
 const DOUBLE_TAP_MS = 600
 
@@ -43,6 +49,7 @@ export function Balances() {
   const desktop = useIsDesktop()
   const load = useLoadFlow()
   const [allDebts, setAllDebts] = useState(false)
+  const [allBalances, setAllBalances] = useState(false)
   const [view, setView] = useState<View>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +118,7 @@ export function Balances() {
     ) : null
   const options = (item: UnassignedItem) => (
     <div className="grid gap-2">
-      <Button variant="outline" onClick={() => setView({ kind: 'assign', item })}>
+      <Button onClick={() => setView({ kind: 'assign', item })}>
         Asignar a un menú
       </Button>
       <Button variant="outline" onClick={() => setView({ kind: 'split', item })}>
@@ -147,7 +154,7 @@ export function Balances() {
   const resueltos =
     resolved.length > 0 ? (
       <section aria-label="Sobrantes resueltos" className="space-y-2">
-        <h3 className="text-sm font-semibold">Sobrantes resueltos</h3>
+        <h3 className="text-base font-bold">Sobrantes resueltos</h3>
         <ul className="space-y-2">
           {resolved.map((r) => (
             <li key={r.resolution.id} aria-label={r.name} className="flex items-center justify-between gap-2 surface p-3">
@@ -169,6 +176,9 @@ export function Balances() {
         </ul>
       </section>
     ) : null
+  // En el celular casi repiten «Quién le paga a quién»: con muchas personas se ve el propio, y los demás al desplegar.
+  const foldBalances = !desktop && saldoRows.length > BALANCES_SHOWN
+  const shownBalances = foldBalances && !allBalances ? saldoRows.filter(({ p }) => p.id === meId) : saldoRows
   // En la computadora, una franja de fichas a lo ancho: una lista de siete renglones empujaba lo demás fuera de la pantalla.
   const saldos = desktop ? (
     <Section label="Saldos" title="Saldos">
@@ -180,24 +190,31 @@ export function Balances() {
     </Section>
   ) : (
     <Section label="Saldos" title="Saldos">
-      <ul className="surface divide-y overflow-clip">
-        {saldoRows.map(({ p, balance }) => {
-          const open = openId === p.id
-          return (
-            <li key={p.id}>
-              <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : p.id)} className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 py-1 text-left text-[15px] leading-tight hover:bg-accent/60 focus-visible:-outline-offset-2">
-                <span className="min-w-0 font-medium">
-                  {p.name}
-                  {p.id === meId ? ' (vos)' : ''}
-                  {p.active ? '' : ' · inactivo'}
-                </span>
-                <strong className={cn('whitespace-nowrap', toneClass(signOf(balance)))}>{formatSigned(balance)}</strong>
-              </button>
-              {open ? <Breakdown id={p.id} /> : null}
-            </li>
-          )
-        })}
-      </ul>
+      <div className="surface overflow-clip">
+        <ul className="divide-y">
+          {shownBalances.map(({ p, balance }) => {
+            const open = openId === p.id
+            return (
+              <li key={p.id}>
+                <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : p.id)} className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 py-1 text-left text-[15px] leading-tight hover:bg-accent/60 focus-visible:-outline-offset-2">
+                  <span className="min-w-0 font-medium">
+                    {p.name}
+                    {p.id === meId ? ' (vos)' : ''}
+                    {p.active ? '' : ' · inactivo'}
+                  </span>
+                  <strong className={cn('whitespace-nowrap', toneClass(signOf(balance)))}>{formatSigned(balance)}</strong>
+                </button>
+                {open ? <Breakdown id={p.id} /> : null}
+              </li>
+            )
+          })}
+        </ul>
+        {foldBalances ? (
+          <button type="button" aria-expanded={allBalances} onClick={() => setAllBalances(!allBalances)} className={MORE}>
+            {allBalances ? 'Ver menos' : `Ver los ${saldoRows.length}`}
+          </button>
+        ) : null}
+      </div>
     </Section>
   )
   // Al marcar una deuda la lista se corre: el segundo toque de un doble toque caería en otra fila o en «Deshacer».
@@ -254,7 +271,7 @@ export function Balances() {
             </ul>
           )}
           {!desktop && debts.length > DEBTS_SHOWN ? (
-            <button type="button" aria-expanded={allDebts} onClick={() => setAllDebts(!allDebts)} className="min-h-11 w-full border-t text-sm font-bold text-primary-text hover:bg-accent/60 focus-visible:-outline-offset-2">
+            <button type="button" aria-expanded={allDebts} onClick={() => setAllDebts(!allDebts)} className={MORE}>
               {allDebts ? 'Ver menos' : `Ver las ${debts.length}`}
             </button>
           ) : null}
@@ -390,7 +407,7 @@ function Unassigned({ count, total, error, children }: { count: number; total: s
     <section aria-label="Sin asignar" className="control rounded-xl border-warn-border bg-warn px-3.5 py-2">
       <div className="flex items-center justify-between gap-2 text-warn-foreground">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-bold leading-tight">Sin asignar</h3>
+          <h3 className="text-base font-bold leading-tight">Sin asignar</h3>
           <p className="text-[13px] leading-tight">
             {count === 1 ? '1 producto' : `${count} productos`} · <strong data-testid="unassigned-total">{total}</strong>
           </p>
@@ -427,7 +444,7 @@ function UnassignedColumn({ items, total, error, nameOf, options }: { items: Una
     <section aria-label="Sin asignar" className="control flex max-h-full min-h-44 flex-col gap-2.5 rounded-xl border-warn-border bg-warn p-3">
       <div className="text-warn-foreground">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className="text-[15px] font-bold">Sin asignar</h3>
+          <h3 className="text-base font-bold">Sin asignar</h3>
           <strong className="whitespace-nowrap text-lg leading-tight" data-testid="unassigned-total">
             {total}
           </strong>
@@ -511,7 +528,8 @@ function SaldoTile({ id, name, balance, open, onToggle }: { id: string; name: st
 function Section({ label, title, children }: { label: string; title: string; children: ReactNode }) {
   return (
     <section aria-label={label} className="space-y-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      {/* `lg:leading-5`: en una ventana baja de computadora, cada píxel de alto cuenta para que entren seis deudas. */}
+      <h3 className="text-base font-bold lg:leading-5">{title}</h3>
       {children}
     </section>
   )
@@ -540,8 +558,8 @@ function Breakdown({ id }: { id: string }) {
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'pos' | 'neg' | 'zero' }) {
   return (
-    <div className="surface px-2.5 py-2 lg:flex lg:flex-col lg:justify-center lg:px-3 xl:px-4">
-      <p className="text-[11px] font-medium leading-tight text-muted-foreground lg:text-sm">{label}</p>
+    <div className="surface px-2 py-2 lg:flex lg:flex-col lg:justify-center lg:px-3 xl:px-4">
+      <p className="text-xs font-medium leading-tight text-muted-foreground lg:text-sm">{label}</p>
       <p className={cn('mt-0.5 text-sm font-bold leading-tight min-[375px]:text-[15px] lg:mt-1 lg:text-lg xl:text-2xl', tone && toneClass(tone))}>{value}</p>
     </div>
   )

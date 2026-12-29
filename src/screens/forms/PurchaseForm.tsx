@@ -141,7 +141,7 @@ export function PurchaseForm({ onClose, editing }: Props) {
         </div>
 
         <section className="space-y-2" aria-label="Ítems del ticket">
-          <h3 className="text-sm font-semibold">Ítems del ticket</h3>
+          <h3 className="text-base font-bold">Ítems del ticket</h3>
           {draft.items.length === 0 ? (
             <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Todavía no sumaste ítems. Tocá «Sumar ítem».</p>
           ) : (
