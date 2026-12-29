@@ -1,5 +1,6 @@
 // El contrato entre las pantallas y los datos. Lo implementa firestoreGroupStore.ts; las pantallas solo
 // conocen esto.
+import type { Removal } from '../lib/people'
 import type { ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import type { LedgerInput } from '../lib/ledger'
 
@@ -17,9 +18,10 @@ export interface GroupSnapshot extends LedgerInput {
  * - `loading`: se está abriendo.
  * - `ready`: hay datos para mostrar, aunque no haya señal.
  * - `missing`: el servidor contestó que no existe.
+ * - `damaged`: existe, pero lo guardado en este equipo quedó a medias y no se pudo rehacer solo.
  * - `offline`: nunca se abrió en este equipo y no se pudo llegar al servidor. Entra solo al volver la señal.
  */
-export type GroupStatus = 'loading' | 'ready' | 'missing' | 'offline'
+export type GroupStatus = 'loading' | 'ready' | 'missing' | 'damaged' | 'offline'
 
 /** El grupo y lo que pasa alrededor. Lo pendiente de subir viaja acá, nunca adentro de los documentos. */
 export interface GroupState {
@@ -86,6 +88,8 @@ export interface GroupStore {
    * de los dos deja línea de Actividad (spec 009, D5).
    */
   updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean; avatar?: string | null; letIn?: boolean }): Promise<void>
+  /** Elimina a alguien del grupo y lo saca de los menús y sobrantes de `removal`, todo en el mismo lote. */
+  removeParticipant(token: string, id: string, removal: Pick<Removal, 'menuIds' | 'resolutionIds'>): Promise<void>
 
   /**
    * Alta o edición. Con `opened` (el documento tal como se abrió) no guarda si ya no es igual a lo último
@@ -107,6 +111,8 @@ export interface GroupStore {
    * líneas anteriores y `stop` deja de leer.
    */
   watchActivity(token: string, listener: (feed: ActivityFeed) => void): { more(): Promise<void>; stop(): void }
+  /** «Volver a probar» con el grupo en `damaged`: vuelve a rehacer lo guardado en este equipo y recarga. */
+  retryCopy(): void
 
   /** Quién sos en este grupo, en este equipo. */
   getMe(token: string): string | null

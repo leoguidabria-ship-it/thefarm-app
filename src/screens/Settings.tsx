@@ -1,4 +1,4 @@
-import { Download, Pencil, Power, RotateCcw, Smartphone } from 'lucide-react'
+import { Download, Pencil, Power, RotateCcw, Smartphone, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ErrorNote, Field } from '@/components/Field'
@@ -7,6 +7,7 @@ import { Avatar } from '@/components/Avatar'
 import { LetInPanel } from '@/components/LetInPanel'
 import { PeoplePicker } from '@/components/PeoplePicker'
 import { PhotoPanel } from '@/components/PhotoPanel'
+import { RemovePersonPanel } from '@/components/RemovePersonPanel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useInstall } from '@/data/installPrompt'
@@ -15,6 +16,7 @@ import { csvFileName, movementsCsv } from '@/lib/export'
 import { inUse } from '@/lib/avatar'
 import { installPath } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
+import { removalOf } from '@/lib/people'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
 import { dayRange } from '@/lib/meals'
 import { menuDetails } from '@/lib/summary'
@@ -379,6 +381,7 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(p.name)
   const [photo, setPhoto] = useState(false)
+  const [removing, setRemoving] = useState(false)
 
   const rename = async () => {
     const clean = name.trim()
@@ -421,9 +424,16 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           </p>
           {canManage ? (
             <div className="flex shrink-0">
-              <Button variant="ghost" size="sm" className="gap-1.5 px-2" onClick={() => setEditing(true)} aria-label={`Renombrar a ${p.name}`}>
-                <Pencil /> Renombrar
-              </Button>
+              {/* A quien ya se desactivó no hace falta renombrarlo: en ese lugar va «Eliminar». */}
+              {p.active ? (
+                <Button variant="ghost" size="sm" className="gap-1.5 px-2" onClick={() => setEditing(true)} aria-label={`Renombrar a ${p.name}`}>
+                  <Pencil /> Renombrar
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" className="gap-1.5 px-2" onClick={() => setRemoving(true)} aria-label={`Eliminar a ${p.name}`}>
+                  <Trash2 /> Eliminar
+                </Button>
+              )}
               <Button variant="ghost" size="sm" className="gap-1.5 px-2" disabled={isMe && p.active} onClick={() => store.updateParticipant(token, p.id, { active: !p.active })} aria-label={`${p.active ? 'Desactivar' : 'Reactivar'} a ${p.name}`}>
                 <Power /> {p.active ? 'Desactivar' : 'Reactivar'}
               </Button>
@@ -431,6 +441,17 @@ function ParticipantRow({ p, isMe, onError }: { p: Participant; isMe: boolean; o
           ) : null}
         </div>
       )}
+      {removing && canManage ? (
+        <RemovePersonPanel
+          name={p.name}
+          removal={removalOf(data, p.id)}
+          onClose={() => setRemoving(false)}
+          onRemove={() => {
+            setRemoving(false)
+            void store.removeParticipant(token, p.id, removalOf(data, p.id))
+          }}
+        />
+      ) : null}
       {photo && canManage ? (
         <PhotoPanel
           person={p}

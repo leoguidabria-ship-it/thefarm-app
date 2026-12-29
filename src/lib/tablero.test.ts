@@ -10,6 +10,7 @@ import { movementsCsv } from './export'
 import { blankAllDay, buildMenu, menuToDraft, withEveryone } from './forms'
 import { hasMovements, latestSpending, sortMenus } from './sorting'
 import { byBalance, ownFirst } from './summary'
+import { removalOf } from './people'
 import { menuTitle } from './titles'
 
 const purchase = (id: string, date: string, createdAt: number, deletedAt: number | null = null): Purchase => ({ id, title: id, paidBy: 'a', date, items: [], totalAmount: '100', deletedAt, createdAt })
@@ -138,6 +139,22 @@ describe('tablero', () => {
     expect(at(all, '2027-01-04', 0)).toBeNull()
     expect(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'].map((d) => mealHeadline(lasts('b', d), '2026-12-31'))).toEqual(['Hoy, todo el día', 'Hoy, todo el día', 'Mañana, todo el día', 'El sábado 02/01, todo el día'])
     expect([lasts('b', '2026-12-30', '2027-01-03'), lasts('b', '2026-12-30', '2026-12-30'), lasts('b', '2026-12-30')].map(dayRange)).toEqual(['Del 30/12 al 03/01', '30/12', '30/12'])
+  })
+
+  test('Q14 eliminar a alguien lo saca de los menús, y con plata suya o solo en un menú no se puede', () => {
+    const participants = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), defaultWeight: 1, active: id !== 'c' }))
+    const con = (id: string, dinerIds: string[], deletedAt: number | null = null) => ({ ...menu(id, '2026-12-31', 'cena', deletedAt), title: id, dinerIds })
+    const base = { participants, purchases: [purchase('p', '2026-12-30', 1)], menus: [con('m1', ['a', 'c']), con('m2', ['a', 'b']), con('viejo', ['c'], 5)], generalExpenses: [], leftoverResolutions: [] }
+    expect(removalOf(base, 'c')).toEqual({ menuIds: ['m1', 'viejo'], resolutionIds: [], titles: ['Cena · m1'], blocked: null })
+    expect(removalOf(base, 'a').blocked).toContain('las cuentas no cerrarían')
+    const gasto = { ...entry('g', 'expense', '2026-12-30', 1), splits: [{ participantId: 'c', value: 1 }] }
+    expect(removalOf({ ...base, generalExpenses: [gasto] }, 'c').blocked).toContain('las cuentas no cerrarían')
+    expect(removalOf({ ...base, menus: [con('sola', ['c'])] }, 'c').blocked).toContain('única persona en «Cena · sola»')
+    // Un borrador de antes no la trae de vuelta.
+    const draft = { ...menuToDraft(con('m1', ['a', 'c'])), dinerIds: ['a', 'c'] }
+    const built = buildMenu({ ...base, participants: participants.slice(0, 2) }, draft)
+    expect(built.ok && built.value.dinerIds).toEqual(['a'])
+    expect(activitySentence({ id: 'x', at: 1, actorId: 'a', action: 'delete', subject: 'participant', subjectId: 'c', label: 'C', amount: null }, () => 'A')).toBe('A eliminó a C del grupo')
   })
 
   test('Q13 lo de todo el día arranca con los días del finde, es para todos y se nombra como tal en Actividad y en el archivo', () => {

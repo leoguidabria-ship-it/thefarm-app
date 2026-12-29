@@ -1,11 +1,12 @@
 // GroupStore sobre Firestore, con la forma de la sección 5 del plan: `groups/{token}` y cinco
 // subcolecciones. Firestore guarda una copia en el equipo (varias pestañas) y sube solo lo pendiente.
 // Cada cambio lleva su línea de Actividad (`activity_log`) en el mismo lote (spec 006, D5).
-import { arrayRemove, arrayUnion, collection, doc, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, collection, doc, getCountFromServer, getDocFromCache, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore'
 import { markChanges, nameStatus } from '../lib/avatar'
 import { adminActivity, entryActivity, groupActivity, leftoverActivity, menuActivity, participantActivity, purchaseActivity, type ActivityFields } from '../lib/activity'
 import { generateGroupToken, newId, nextTimestamp } from '../lib/ids'
 import type { ActivityAction, ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
+import { lastRebuild, rebuildCopy, reloadWithOthers, retryRebuild } from './copy'
 import { createDevice } from './device'
 import { connect, signIn } from './firebase'
 import { ACTIVITY_PAGE, NoConnectionError, type ActivityFeed, type GroupSnapshot, type GroupState, type GroupStore, type SaveResult, type TrashKind } from './GroupStore'
@@ -36,6 +37,10 @@ const STALE_MS = 3_000
 const RELEASE_MS = 1_000
 const RETRY_MS = 5_000
 const SIGN_IN_WAIT_MS = 10_000
+/** Cuánto se espera la cuenta del servidor. */
+const COUNT_MS = 10_000
+/** Lo que el servidor ya contó puede estar todavía en camino. */
+const ARRIVE_MS = 3_000
 
 const EMPTY: GroupSnapshot = {
   group: { id: '', name: '', currency: 'ARS', centlessMode: true, createdAt: 0 },
@@ -61,6 +66,14 @@ interface Entry {
   pending: { [K in Sub]?: string[] }
   data: GroupSnapshot | null
   state: GroupState
+  /** Las colecciones que el servidor ya dio por completas. */
+  synced: Set<Sub>
+  /**
+   * Si lo de este equipo está completo, preguntado al servidor. `gone`: el grupo no existe. `damaged`: existe, pero la
+   * copia de acá quedó mal y no se pudo rehacer. `failed`: no contestó; se vuelve a preguntar.
+   */
+  check: 'pending' | 'asking' | 'failed' | 'complete' | 'gone' | 'damaged'
+  checkTimer?: ReturnType<typeof setTimeout>
   /** La persona en la que ya se dejó la marca de este equipo desde que se abrió el grupo. */
   marked?: string
   listeners: Set<() => void>
@@ -79,6 +92,9 @@ export function createFirestoreGroupStore(): GroupStore {
   const { auth, db } = connect()
   const entries = new Map<string, Entry>()
   let signInTrouble = false
+  /** Se está rehaciendo la copia: lo que se guarde queda anotado y sale al recargar. */
+  let held = false
+  reloadWithOthers()
 
   const refreshAll = () => entries.forEach(refresh)
   const device = createDevice((token) => {
@@ -100,7 +116,11 @@ export function createFirestoreGroupStore(): GroupStore {
 
   function statusOf(entry: Entry, online: boolean): GroupState['status'] {
     if (entry.group === undefined) return online && !signInTrouble ? 'loading' : 'offline'
-    if (entry.group === null) return entry.fromCache ? 'offline' : 'missing'
+    if (entry.group === null) {
+      if (entry.fromCache || entry.check === 'failed') return 'offline'
+      if (entry.check === 'gone') return 'missing'
+      return entry.check === 'damaged' ? 'damaged' : 'loading'
+    }
     return entry.data ? 'ready' : 'loading'
   }
 
@@ -144,7 +164,49 @@ export function createFirestoreGroupStore(): GroupStore {
       entry.data = null
       return
     }
-    entry.data = { group: entry.group, participants, purchases, menus, generalExpenses: general_expenses, leftoverResolutions: leftover_resolutions }
+    // Los eliminados no llegan a ninguna pantalla.
+    entry.data = { group: entry.group, participants: participants.filter((p) => !p.deletedAt), purchases, menus, generalExpenses: general_expenses, leftoverResolutions: leftover_resolutions }
+  }
+
+  /**
+   * Una vez por grupo abierto, cuando el equipo ya se cree al día: le pregunta al servidor cuánto hay, sin pasar por la
+   * copia. Nada se borra de verdad, así que tener menos de lo que hay quiere decir que la copia quedó a medias.
+   */
+  async function inspect(token: string, entry: Entry): Promise<void> {
+    if (entry.check !== 'pending' && entry.check !== 'failed') return
+    if (entry.group === undefined || entry.fromCache || entry.synced.size < SUBS.length) return
+    const settle = (check: Entry['check']) => {
+      entry.check = check
+      refresh(entry)
+    }
+    entry.check = 'asking'
+    let counts: number[]
+    try {
+      counts = await Promise.race([
+        Promise.all(SUBS.map(async (sub) => (await getCountFromServer(collection(db, 'groups', token, sub))).data().count)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('El servidor no contestó')), COUNT_MS)),
+      ])
+    } catch (error) {
+      if (entries.get(token) !== entry) return
+      console.error('No se pudo comprobar si el grupo está completo', error)
+      settle('failed')
+      entry.checkTimer = setTimeout(() => void inspect(token, entry), RETRY_MS)
+      return
+    }
+    const lacking = () => (entry.group === null && counts[SUBS.indexOf('participants')] > 0) || SUBS.some((sub, i) => (entry.docs[sub]?.length ?? 0) < counts[i])
+    if (lacking()) await new Promise((resolve) => setTimeout(resolve, ARRIVE_MS))
+    if (entries.get(token) !== entry) return
+    const last = lastRebuild()
+    if (!lacking() || last === 'done') return settle(entry.group === null ? 'gone' : 'complete')
+
+    console.error('Lo guardado en este equipo quedó a medias')
+    if (last === 'none' && (await rebuildCopy(db, hold))) return
+    settle('damaged')
+  }
+
+  function hold(on: boolean): void {
+    held = on
+    if (!on) for (const ops of takeUnfinished()) void write(ops)
   }
 
   function setFromCache(entry: Entry, fromCache: boolean): void {
@@ -196,7 +258,9 @@ export function createFirestoreGroupStore(): GroupStore {
             first = false
           }
           entry.pending[sub] = snap.docs.filter((d) => d.metadata.hasPendingWrites).map((d) => d.id)
+          if (!snap.metadata.fromCache) entry.synced.add(sub)
           refresh(entry)
+          void inspect(token, entry)
         },
         failed,
       )
@@ -216,6 +280,7 @@ export function createFirestoreGroupStore(): GroupStore {
             }
             setFromCache(entry, snap.metadata.fromCache)
             refresh(entry)
+            void inspect(token, entry)
           },
           failed,
         ),
@@ -227,7 +292,7 @@ export function createFirestoreGroupStore(): GroupStore {
   function open(token: string): Entry {
     const known = entries.get(token)
     if (known) return known
-    const entry: Entry = { group: undefined, fromCache: true, stale: false, rejected: false, docs: {}, pending: {}, data: null, state: LOADING, listeners: new Set(), stop: null }
+    const entry: Entry = { group: undefined, fromCache: true, stale: false, rejected: false, docs: {}, pending: {}, synced: new Set(), check: 'pending', data: null, state: LOADING, listeners: new Set(), stop: null }
     entries.set(token, entry)
     listen(token, entry)
     refresh(entry)
@@ -240,6 +305,7 @@ export function createFirestoreGroupStore(): GroupStore {
       if (entry.listeners.size > 0) return
       entry.stop?.()
       clearTimeout(entry.staleTimer)
+      clearTimeout(entry.checkTimer)
       entries.delete(token)
     }, RELEASE_MS)
   }
@@ -250,6 +316,7 @@ export function createFirestoreGroupStore(): GroupStore {
    */
   async function write(ops: Op[]): Promise<void> {
     const done = note(ops)
+    if (held) return
     const batch = writeBatch(db)
     for (const op of ops) {
       const ref = doc(db, op.path)
@@ -440,6 +507,16 @@ export function createFirestoreGroupStore(): GroupStore {
       return write(ops)
     },
 
+    removeParticipant(token, id, { menuIds, resolutionIds }) {
+      const name = findDoc(token, 'participants', id)?.name ?? ''
+      return write([
+        { path: subPath(token, 'participants', id), type: 'update', data: { active: false, deletedAt: Date.now() } },
+        ...menuIds.map((m): Op => ({ path: subPath(token, 'menus', m), type: 'remove', data: { dinerIds: id } })),
+        ...resolutionIds.map((r): Op => ({ path: subPath(token, 'leftover_resolutions', r), type: 'remove', data: { participantIds: id } })),
+        line(token, participantActivity('delete', { id, name })),
+      ])
+    },
+
     savePurchase: (token, purchase, opened) => save(token, 'purchases', purchase, opened),
     saveMenu: (token, menu, opened) => save(token, 'menus', menu, opened),
     saveGeneralExpense: (token, expense, opened) => save(token, 'general_expenses', expense, opened),
@@ -454,6 +531,7 @@ export function createFirestoreGroupStore(): GroupStore {
     restore: (token, kind, id) => setDeleted(token, kind, id, null),
 
     watchActivity,
+    retryCopy: retryRebuild,
 
     ...device,
   }

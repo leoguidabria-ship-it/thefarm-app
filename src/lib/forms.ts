@@ -517,7 +517,9 @@ export function previewMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu
 /** `Salame`, `Salame y Queso` o `Salame, Queso y Pan`. */
 const listed = (names: string[]) => [names.slice(0, -1).join(', '), names[names.length - 1]].filter(Boolean).join(' y ')
 
-export function buildMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu): ParseResult<Menu> {
+export function buildMenu(input: LedgerInput, typed: MenuDraft, editing?: Menu): ParseResult<Menu> {
+  // Un borrador puede ser de antes de que se eliminara a alguien del grupo.
+  const draft = { ...typed, dinerIds: typed.dinerIds.filter((id) => input.participants.some((p) => p.id === id)) }
   if (!isValidDate(draft.date)) return fail(draft.allDay ? 'Elegí desde qué día está' : 'Elegí la fecha del menú')
   if (draft.allDay && !isValidDate(draft.until ?? '')) return fail('Elegí hasta qué día está')
   if (draft.allDay && draft.until! < draft.date) return fail('«Hasta» no puede ser antes que «Desde»')

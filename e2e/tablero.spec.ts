@@ -1175,3 +1175,152 @@ for (const esquema of ['light', 'dark'] as const) {
     })
   }
 }
+
+/**
+ * El servidor cuenta uno más de lo que este equipo tiene en `coleccion`, como cuando lo guardado quedó a medias: el
+ * emulador siempre manda todo de nuevo y no deja repetir la falla de verdad. Vale hasta que se rehace la copia.
+ */
+async function dejarAMedias(p: Page, coleccion: string) {
+  await p.context().route('**/*:runAggregationQuery*', async (route) => {
+    const res = await route.fetch()
+    const rehecha = await p.evaluate(() => localStorage.getItem('lagranja/copia')?.includes('"ok":true')).catch(() => false)
+    const cuerpo = await res.text()
+    const falta = !rehecha && (route.request().postData() ?? '').includes(`"${coleccion}"`)
+    await route.fulfill({ response: res, body: falta ? cuerpo.replace(/("integerValue": *")(\d+)/, (_, a: string, n: string) => a + (Number(n) + 1)) : cuerpo })
+  })
+}
+const copia = (p: Page) => p.evaluate(() => localStorage.getItem('lagranja/copia')).catch(() => null)
+
+test('T34 si a lo guardado en el equipo le falta el grupo, lo rehace antes de decir que no existe', async ({ browser }) => {
+  const p = await equipo(browser)
+  await dejarAMedias(p, 'participants')
+  const vistos: string[] = []
+  await p.exposeFunction('anotar', (t: string) => void vistos.push(t))
+  await p.addInitScript(() => {
+    const anotar = () => (window as unknown as { anotar: (t: string) => void }).anotar(`${localStorage.getItem('lagranja/copia') ? 'después' : 'antes'}: ${document.querySelector('h1')?.textContent ?? ''}`)
+    new MutationObserver(anotar).observe(document, { childList: true, subtree: true })
+  })
+  await p.goto('/g/FaltaElGrupoAcaaaa0000')
+  await expect(p.getByRole('heading', { name: 'Este grupo no existe' })).toBeVisible({ timeout: 15_000 })
+  expect(await copia(p)).toContain('"ok":true')
+  expect(vistos.filter((t) => /^antes: .*no existe/.test(t))).toEqual([])
+  expect(vistos.some((t) => /^después: .*no existe/.test(t))).toBe(true)
+})
+
+test('T35 si faltan compras rehace lo guardado, con otra pestaña abierta y sin perder lo que estaba a medio cargar', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde sin compras')
+  await compra(p, 'Almacén', 'Harina')
+  const otra = await p.context().newPage()
+  const segundo = await crearGrupo(otra, 'El otro grupo')
+  await cargar(p, 'Gasto')
+  await p.getByLabel('Título', { exact: true }).fill('Leña')
+  await dejarAMedias(p, 'purchases')
+  await p.goto(url)
+  await expect.poll(() => copia(p), { timeout: 15_000 }).toContain('"ok":true')
+  await enBalances(p)
+  await seccion(p, 'Compras').click()
+  await expect(p.getByRole('button', { name: /Almacén/ })).toBeVisible()
+  await p.getByRole('button', { name: 'Cargar' }).click()
+  await p.getByRole('button', { name: /gasto/i }).first().click()
+  await expect(p.getByLabel('Título', { exact: true })).toHaveValue('Leña')
+  // La otra pestaña sigue en lo suyo y guarda.
+  await expect(otra).toHaveURL(segundo)
+  await gasto(otra, 'Hielo', '500', 'Ana (vos)', dia(0))
+  await otra.reload()
+  await expect(otra.getByRole('button', { name: /Hielo/ })).toBeVisible()
+})
+
+test('T36 si no se pudo rehacer lo guardado, dice que el grupo existe y deja volver a probar', async ({ browser }) => {
+  const p = await equipo(browser)
+  await dejarAMedias(p, 'participants')
+  await p.goto('/')
+  await p.evaluate(() => localStorage.setItem('lagranja/copia', JSON.stringify({ at: Date.now(), ok: false })))
+  await p.goto('/g/FaltaElGrupoAcaaaa0000')
+  await expect(p.getByRole('heading', { name: 'No pudimos abrir el grupo en este equipo' })).toBeVisible({ timeout: 15_000 })
+  await expect(p.getByText('El grupo existe.')).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    const r = await new AxeBuilder({ page: p }).analyze()
+    expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+  }
+  await p.getByRole('button', { name: 'Volver a probar' }).click()
+  await expect.poll(() => copia(p), { timeout: 15_000 }).toContain('"ok":true')
+})
+
+test('T37 si hay cambios sin subir, lo guardado en el equipo no se toca', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde sin subir')
+  // Lee bien, pero nada de lo que se guarda llega al servidor.
+  let cortadas = 0
+  await p.context().route(/Firestore\/Write\//, (route) => {
+    cortadas++
+    return route.abort()
+  })
+  await p.reload()
+  await gasto(p, 'Leña', '700', 'Ana (vos)', dia(0))
+  await dejarAMedias(p, 'purchases')
+  const cuenta = p.waitForResponse(/runAggregationQuery/)
+  await p.goto(url)
+  await cuenta
+  // Lo que espera a que suba (10 s), y un poco más.
+  await p.waitForTimeout(15_000)
+  expect(cortadas).toBeGreaterThan(0)
+  expect(await copia(p)).toBeNull()
+  await seccion(p, 'Compras').click()
+  await expect(p.getByRole('button', { name: /Leña/ })).toBeVisible()
+  // Y se puede seguir cargando.
+  await gasto(p, 'Carbón', '300', 'Ana (vos)', dia(0))
+})
+
+test('T38 eliminar a quien está desactivado: sale de los menús, su parte pasa a los demás y no se ve más', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde con uno menos')
+  await compra(p, 'Almacén', 'Harina')
+  await menu(p, 'Guiso', dia(1), 'Harina', '2')
+  const otro = await equipo(browser)
+  await otro.goto(url)
+  await otro.getByRole('button', { name: /^Beto/ }).click()
+  await enBalances(otro)
+  await expect(region(otro, 'Saldos')).toContainText('Caro')
+  await expect(region(otro, 'Saldos')).toContainText('-$ 1.000')
+
+  await seccion(p, 'Ajustes').click()
+  await expect(p.getByRole('button', { name: /^Eliminar a/ })).toHaveCount(0)
+  await p.getByRole('button', { name: 'Desactivar a Caro' }).click()
+  await p.getByRole('button', { name: 'Eliminar a Caro' }).click()
+  const panel = p.getByRole('dialog', { name: 'Eliminar a Caro' })
+  await expect(panel).toContainText('No se puede deshacer')
+  await expect(panel.getByRole('listitem')).toHaveText(['Cena · Guiso'])
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    const r = await new AxeBuilder({ page: p }).analyze()
+    expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+  }
+  await panel.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(p.getByRole('listitem', { name: 'Caro' })).toBeVisible()
+  await p.getByRole('button', { name: 'Eliminar a Caro' }).click()
+  await panel.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await expect(p.getByRole('listitem', { name: 'Caro' })).toHaveCount(0)
+
+  // En el otro equipo desaparece sin recargar, y los $ 3.000 son entre dos.
+  await expect(region(otro, 'Saldos')).not.toContainText('Caro')
+  await expect(region(otro, 'Saldos')).toContainText('-$ 1.500')
+  await seccion(p, 'Actividad').click()
+  await expect(p.getByText(/Ana eliminó a Caro del grupo/)).toBeVisible()
+  await p.goto(url)
+  await expect(region(p, 'Saldos')).toContainText('+$ 1.500')
+  await expect(p.locator('body')).not.toContainText('Caro')
+
+  // Quien puso plata no se puede eliminar.
+  await gasto(p, 'Nafta', '900', 'Beto', dia(0))
+  await seccion(p, 'Ajustes').click()
+  await p.getByRole('button', { name: 'Desactivar a Beto' }).click()
+  await p.getByRole('button', { name: 'Eliminar a Beto' }).click()
+  await expect(p.getByRole('dialog', { name: 'No se puede eliminar a Beto' })).toContainText('las cuentas no cerrarían')
+  await p.getByRole('button', { name: 'Entendido' }).click()
+  await expect(p.getByRole('listitem', { name: 'Beto' })).toContainText('desactivado')
+})

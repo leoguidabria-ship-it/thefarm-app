@@ -217,6 +217,7 @@ const HEADER_HEIGHT = 56
 
 const NOT_READY: Record<Exclude<GroupStatus, 'ready' | 'loading'>, { title: string; body: string }> = {
   missing: { title: 'Este grupo no existe', body: 'Puede que el enlace esté cortado. Pedile a quien te invitó que te lo mande de nuevo.' },
+  damaged: { title: 'No pudimos abrir el grupo en este equipo', body: 'El grupo existe. Lo que quedó mal es lo guardado en este navegador. Cerrá las otras pestañas de La Granja, fijate de tener señal y volvé a probar.' },
   offline: { title: 'Falta conexión para abrir este grupo', body: 'Es la primera vez que lo abrís en este equipo y hay que traerlo de internet. Dejá esta pantalla abierta: entra solo cuando vuelva la señal.' },
 }
 
@@ -231,16 +232,20 @@ function NotReady({ token, status }: { token: string; status: GroupStatus }) {
     navigate('/', { replace: true, state: { gone: true } })
   }, [status, store, token, navigate])
 
-  const text = status === 'missing' || status === 'offline' ? NOT_READY[status] : null
+  const text = status === 'loading' || status === 'ready' ? null : NOT_READY[status]
   return (
     <main aria-live="polite" className="mx-auto max-w-md space-y-4 px-4 py-10">
       {text ? (
         <>
           <h1 className="text-xl font-bold">{text.title}</h1>
           <p className="text-muted-foreground">{text.body}</p>
-          <Link to="/" className={buttonVariants()}>
-            Ir al inicio
-          </Link>
+          {status === 'damaged' ? (
+            <Button onClick={store.retryCopy}>Volver a probar</Button>
+          ) : (
+            <Link to="/" className={buttonVariants()}>
+              Ir al inicio
+            </Link>
+          )}
         </>
       ) : (
         <p className="text-muted-foreground">Abriendo el grupo…</p>

@@ -21,6 +21,7 @@ export interface Participant {
   name: string;
   defaultWeight: number; // 1 por defecto
   active: boolean; // false = desactivado sin borrar historial
+  deletedAt?: number | null; // Eliminado del grupo: no se muestra más ni figura en ningún menú
   lastSeenAt?: number;
   avatar?: string | null; // La foto, adentro del grupo (spec 009, D4)
   devices?: string[]; // Códigos al azar de los equipos que usan este nombre (spec 009, D9)

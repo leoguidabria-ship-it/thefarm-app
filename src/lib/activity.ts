@@ -79,6 +79,7 @@ export function activitySentence(e: ActivityEntry, nameOf: (id: string) => strin
   if (e.subject === 'participant') {
     if (e.action === 'edit') return e.actorId === e.subjectId ? `${e.label} tomó la administración del grupo` : `${who} le pasó la administración del grupo a ${e.label}`
     if (e.action === 'create') return e.actorId === e.subjectId ? `${e.label} se sumó al grupo` : `${who} sumó a ${e.label} al grupo`
+    if (e.action === 'delete') return `${who} eliminó a ${e.label} del grupo`
     if (e.action === 'rename') return `${who} le cambió el nombre a alguien del grupo: ahora es ${what}`
     return `${who} ${VERB[e.action]} a ${e.label}`
   }
