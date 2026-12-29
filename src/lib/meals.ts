@@ -16,18 +16,22 @@ export function mealSlot(today: string, hour: number): MealSlot {
   return { today, meal: hour < DINNER_HOUR ? 'almuerzo' : 'cena' }
 }
 
+/** El último día en que está: el suyo, salvo lo que dura varios días. */
+export const lastDay = (m: Menu) => (m.allDay && m.until ? m.until : m.date)
+
 /**
- * El menú que toca ahora, o el primero que viene, y el que le sigue. Con él, los panificados de hoy o, si hoy no hay,
- * los de su día. Sin menús por venir, el primer panificado. Null si ya pasó todo.
+ * El menú que toca ahora, o el primero que viene, y el que le sigue. Con él, lo que hoy está todo el día o, si hoy no hay
+ * nada, lo que va a estar en su día. Sin menús por venir, lo primero de todo el día. Null si ya pasó todo.
  */
-export function currentMenu(menus: Menu[], { today, meal }: MealSlot): { menu: Menu; then: Menu | null; baked: Menu[] } | null {
-  const live = sortMenus(menus).filter((m) => m.date >= today)
-  const baked = live.filter((m) => m.allDay)
+export function currentMenu(menus: Menu[], { today, meal }: MealSlot): { menu: Menu; then: Menu | null; allDay: Menu[] } | null {
+  const live = sortMenus(menus).filter((m) => lastDay(m) >= today)
+  const allDay = live.filter((m) => m.allDay)
   const coming = live.filter((m) => !m.allDay && (m.date > today || meal === 'almuerzo' || m.mealType === 'cena'))
-  const menu = coming[0] ?? baked[0]
+  const menu = coming[0] ?? allDay[0]
   if (!menu) return null
-  const day = baked.some((m) => m.date === today) ? today : menu.date
-  return { menu, then: coming[1] ?? null, baked: baked.filter((m) => m.date === day && m.id !== menu.id) }
+  const on = (day: string) => allDay.filter((m) => m.date <= day && lastDay(m) >= day)
+  const now = on(today)
+  return { menu, then: coming[1] ?? null, allDay: (now.length > 0 ? now : on(menu.date)).filter((m) => m.id !== menu.id) }
 }
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -44,11 +48,17 @@ export function longDay(date: string, today: string): string {
   return near ? `${near}, ${day}` : day[0].toUpperCase() + day.slice(1)
 }
 
-/** `Hoy almorzamos`, `Esta noche cenamos`, `Mañana cenamos` o `El miércoles 30/12 cenamos`; un panificado, `Hoy, todo el día`. */
+/** Los días que está: `30/12` o `Del 30/12 al 03/01`. */
+export function dayRange(m: Menu): string {
+  return lastDay(m) === m.date ? shortDate(m.date) : `Del ${shortDate(m.date)} al ${shortDate(lastDay(m))}`
+}
+
+/** `Hoy almorzamos`, `Esta noche cenamos`, `Mañana cenamos` o `El miércoles 30/12 cenamos`; lo que está todo el día, `Hoy, todo el día`. */
 export function mealHeadline(m: Pick<Menu, 'date' | 'mealType' | 'allDay'>, today: string): string {
   const verb = m.mealType === 'cena' ? 'cenamos' : 'almorzamos'
   const away = daysBetween(today, m.date)
-  if (m.allDay) return `${away === 0 ? 'Hoy' : away === 1 ? 'Mañana' : `El ${weekday(m.date)} ${shortDate(m.date)}`}, todo el día`
+  // Si ya empezó, hoy también está.
+  if (m.allDay) return `${away <= 0 ? 'Hoy' : away === 1 ? 'Mañana' : `El ${weekday(m.date)} ${shortDate(m.date)}`}, todo el día`
   if (away === 0) return m.mealType === 'cena' ? `Esta noche ${verb}` : `Hoy ${verb}`
   return away === 1 ? `Mañana ${verb}` : `El ${weekday(m.date)} ${shortDate(m.date)} ${verb}`
 }

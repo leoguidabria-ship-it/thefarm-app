@@ -309,12 +309,14 @@ edite ese menú le borra la foto.
 **Menús**: la lista empieza por hoy; lo que pasó queda en «Ya pasaron», salvo que no haya nada por venir. Tocar un menú lo
 abre para leer (`MenuView.tsx`); «Editar» lleva al formulario.
 
-**Panificados** (budines, muffins): se suman en Menús con «Sumar un panificado» y se cargan con sus ingredientes. Por dentro
-son un `Menu` con `allDay: true`, así que costos, sobrantes, papelera y avisos son los mismos y no cambian las reglas de
-Firestore; `mealType` va en `almuerzo`, que es lo que ellas exigen, y no se mira. Son para todos: al guardar, los comensales
-son todos los activos (`withEveryone`). En la lista van al final del día. En Balances acompañan al menú en un renglón
-(«Todo el día: Budín, Muffins») y ocupan la foto solo si no queda ningún menú por venir. Un equipo con una versión anterior
-los muestra como un almuerzo y, si los edita, los vuelve un almuerzo.
+**Para todo el día** (budín, muffins, salame, queso, pan): se suman en Menús con «Sumar algo para todo el día», o desde «Sin
+asignar» con «Dejarlo para todo el día». Llevan ingredientes o un producto solo, que les da el nombre si no se escribe otro.
+Por dentro son un `Menu` con `allDay: true` y `until` (el último día, inclusive), así que costos, sobrantes, papelera y avisos
+son los mismos y no cambian las reglas de Firestore; `mealType` va en `almuerzo`, que es lo que ellas exigen, y no se mira.
+Arrancan con los días del finde (`WEEKEND` en `src/lib/forms.ts`: 30/12 al 3/1), que se pueden cambiar en cada uno. Son para
+todos: al guardar, los comensales son todos los activos (`withEveryone`). En Menús van juntos, arriba de los días. En Balances
+acompañan al menú en un renglón («Todo el día: Budín, Salame») y ocupan la foto solo si no queda ningún menú por venir. Un
+equipo con una versión anterior los muestra como un almuerzo del primer día y, si los edita, los vuelve un almuerzo.
 
 Sin nada cargado muestra solo «Cargar la primera compra». «Cargar» es el mismo de Compras (`useLoadFlow.tsx`).
 

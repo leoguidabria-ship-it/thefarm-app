@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useIsDesktop } from '@/components/useIsDesktop'
 import { useMealSlot } from '@/components/useMealSlot'
 import { readUnfinished } from '@/data/device'
-import { longDay } from '@/lib/meals'
+import { dayRange, lastDay, longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { sortMenus } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
@@ -19,13 +19,13 @@ import { MenuForm } from './forms/MenuForm'
 import { EmptyDetail } from './Purchases'
 import { menuTitle } from '@/lib/titles'
 
-type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | { kind: 'newBaked' } | null
+type Panel = { kind: 'view'; id: string } | { kind: 'edit'; menu: Menu } | { kind: 'new' } | { kind: 'newAllDay' } | null
 
 const amount = (n: number, one: string, many: string) => (n === 0 ? [] : [n === 1 ? `1 ${one}` : `${n} ${many}`])
-/** `3 menús`, `1 panificado` o `3 menús y 1 panificado`. */
+/** `3 menús`, `1 para todo el día` o `3 menús y 1 para todo el día`. */
 function counted(list: Menu[]): string {
-  const baked = list.filter((m) => m.allDay).length
-  return [...amount(list.length - baked, 'menú', 'menús'), ...amount(baked, 'panificado', 'panificados')].join(' y ')
+  const allDay = list.filter((m) => m.allDay).length
+  return [...amount(list.length - allDay, 'menú', 'menús'), ...amount(allDay, 'para todo el día', 'para todo el día')].join(' y ')
 }
 
 export function Menus() {
@@ -37,15 +37,46 @@ export function Menus() {
   const [panel, setPanel] = useState<Panel>(state?.ver ? { kind: 'view', id: state.ver } : null)
   const [showPast, setShowPast] = useState(false)
   const menus = sortMenus(data.menus)
-  const coming = menus.filter((m) => m.date >= today)
-  const past = menus.filter((m) => m.date < today)
+  const coming = menus.filter((m) => lastDay(m) >= today)
+  const past = menus.filter((m) => lastDay(m) < today)
   const viewed = panel?.kind === 'view' ? (menus.find((m) => m.id === panel.id) ?? null) : null
   const selectedId = viewed?.id ?? (panel?.kind === 'edit' ? panel.menu.id : null)
   // Terminado el finde no queda nada por venir: se ven todos, sin nada que desplegar.
   const folds = past.length > 0 && coming.length > 0
 
-  const days = (some: Menu[]) =>
-    [...new Set(some.map((m) => m.date))].map((date) => (
+  const card = (selected: boolean) => cn('block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')
+  // Lo que está todo el día va junto y primero: no es de un día, y en la lista de cada día se repetiría.
+  const allDay = (some: Menu[]) =>
+    some.some((m) => m.allDay) ? (
+      <section aria-label="Para todo el día" className="space-y-2">
+        <h3 className="text-sm font-semibold">Para todo el día</h3>
+        <ul className="surface divide-y overflow-clip">
+          {some
+            .filter((m) => m.allDay)
+            .map((m) => {
+              const d = menuDetails(data, m)
+              const selected = m.id === selectedId
+              return (
+                <li key={m.id}>
+                  <button type="button" onClick={() => setPanel({ kind: 'view', id: m.id })} aria-current={selected ? 'true' : undefined} className={cn(card(selected), 'space-y-0.5 px-3 py-2 -outline-offset-2')}>
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 font-semibold wrap-anywhere">{m.title}</span>
+                      {d.items.length > 0 ? <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span> : null}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      {dayRange(m)} · {d.items.length === 0 ? 'sin compras asignadas' : `${formatMoney(d.perDiner[0]?.amount ?? 0)} por persona`}
+                    </span>
+                    {pending.has(m.id) ? <NotUploaded /> : null}
+                  </button>
+                </li>
+              )
+            })}
+        </ul>
+      </section>
+    ) : null
+  const days = (all: Menu[]) => {
+    const some = all.filter((m) => !m.allDay)
+    return [...new Set(some.map((m) => m.date))].map((date) => (
       <section key={date} data-date={date} aria-label={longDay(date, today)} className="space-y-2">
         <h3 className="text-sm font-semibold">{longDay(date, today)}</h3>
         {some
@@ -60,7 +91,7 @@ export function Menus() {
                 type="button"
                 onClick={() => setPanel({ kind: 'view', id: m.id })}
                 aria-current={selected ? 'true' : undefined}
-                className={cn('surface block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')}
+                className={cn('surface', card(selected))}
               >
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-semibold">{menuTitle(m)}</span>
@@ -68,7 +99,7 @@ export function Menus() {
                 </span>
                 <span className="block text-sm text-muted-foreground">{waiting ? 'Sin compras asignadas' : d.items.map((i) => `${i.name} ${i.qty}`).join(', ')}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {m.allDay ? 'Todo el día, para todos' : m.dinerIds.map(nameOf).join(', ')}
+                  {m.dinerIds.map(nameOf).join(', ')}
                   {!waiting && d.perDiner.length > 0 ? ` · ${formatMoney(d.perDiner[0].amount)} por persona` : ''}
                 </span>
                 {pending.has(m.id) ? <NotUploaded /> : null}
@@ -77,6 +108,7 @@ export function Menus() {
           })}
       </section>
     ))
+  }
 
   const list = (
     <div className="space-y-5">
@@ -84,14 +116,15 @@ export function Menus() {
       <Button className="w-full" onClick={() => setPanel({ kind: 'new' })}>
         <Plus /> {panel?.kind !== 'new' && readUnfinished(token, meId, 'menu') ? 'Seguir con el menú sin terminar' : 'Armar un menú'}
       </Button>
-      <Button variant="outline" className="w-full" onClick={() => setPanel({ kind: 'newBaked' })}>
-        <Croissant /> {panel?.kind !== 'newBaked' && readUnfinished(token, meId, 'baked') ? 'Seguir con el panificado sin terminar' : 'Sumar un panificado'}
+      <Button variant="outline" className="w-full" onClick={() => setPanel({ kind: 'newAllDay' })}>
+        <Croissant /> {panel?.kind !== 'newAllDay' && readUnfinished(token, meId, 'allDay') ? 'Seguir con lo de todo el día' : 'Sumar algo para todo el día'}
       </Button>
       {menus.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           Todavía no hay menús. Podés armarlos ahora y asignarles las compras después.
         </p>
       ) : null}
+      {allDay(folds ? coming : menus)}
       {days(folds ? coming : menus)}
       {folds ? (
         <>
@@ -101,6 +134,7 @@ export function Menus() {
             </span>
             <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', showPast && 'rotate-180')} />
           </button>
+          {showPast ? allDay(past) : null}
           {showPast ? days(past) : null}
         </>
       ) : null}
@@ -114,8 +148,8 @@ export function Menus() {
       <MenuForm key={panel.menu.id} editing={panel.menu} onClose={close} />
     ) : panel?.kind === 'new' ? (
       <MenuForm key="new" onClose={close} />
-    ) : panel?.kind === 'newBaked' ? (
-      <MenuForm key="newBaked" baked onClose={close} />
+    ) : panel?.kind === 'newAllDay' ? (
+      <MenuForm key="newAllDay" allDay onClose={close} />
     ) : null
 
   if (!desktop) {

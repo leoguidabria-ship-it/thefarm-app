@@ -16,6 +16,7 @@ import { inUse } from '@/lib/avatar'
 import { installPath } from '@/lib/install'
 import { formatMoney } from '@/lib/money'
 import { trashedMenus, trashFeed } from '@/lib/sorting'
+import { dayRange } from '@/lib/meals'
 import { menuDetails } from '@/lib/summary'
 import { menuTitle } from '@/lib/titles'
 import { cn } from '@/lib/utils'
@@ -151,7 +152,7 @@ export function Settings() {
                     </span>
                     <span>{formatMoney(menuDetails(data, m).total)}</span>
                   </p>
-                  <p className="text-sm text-muted-foreground">{m.allDay ? 'Todo el día' : 'Menú'} · {formatDate(m.date)}</p>
+                  <p className="text-sm text-muted-foreground">{m.allDay ? dayRange(m) : `Menú · ${formatDate(m.date)}`}</p>
                 </div>
                 <div className="border-t p-2">
                   <Button variant="outline" className="w-full" onClick={() => store.restore(token, 'menu', m.id)}>

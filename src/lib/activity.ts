@@ -6,7 +6,7 @@ import type { LedgerInput } from './ledger'
 import { formatDate } from './dates'
 import { formatMoney } from './money'
 import { menuDetails } from './summary'
-import { BAKED, entryTitle, menuTitle } from './titles'
+import { ALL_DAY, entryTitle, menuTitle } from './titles'
 
 /** Lo que cambia de una línea a otra; `id`, `at` y `actorId` los pone quien escribe. */
 export type ActivityFields = Pick<ActivityEntry, 'action' | 'subject' | 'subjectId' | 'label' | 'amount'>
@@ -86,9 +86,9 @@ export function activitySentence(e: ActivityEntry, nameOf: (id: string) => strin
     if (e.action === 'create') return `${who} asignó el sobrante de ${what}`
     if (e.action === 'delete') return `${who} deshizo el sobrante de ${what}`
   }
-  // Un panificado se anota como menú, que es lo que aceptan las reglas: lo distingue cómo empieza su nombre.
-  const baked = `${BAKED} · `
-  if (e.subject === 'menu' && e.label.startsWith(baked)) return `${who} ${VERB[e.action]} el panificado «${e.label.slice(baked.length)}»`
+  // Lo que está todo el día se anota como menú, que es lo que aceptan las reglas: lo distingue cómo empieza su nombre.
+  const allDay = `${ALL_DAY} · `
+  if (e.subject === 'menu' && e.label.startsWith(allDay)) return `${who} ${VERB[e.action]} «${e.label.slice(allDay.length)}», para todo el día`
   return `${who} ${VERB[e.action]} ${NOUN[e.subject]} ${what}`
 }
 

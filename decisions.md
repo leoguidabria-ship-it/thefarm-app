@@ -727,8 +727,8 @@
 **Por qué**: G09 quedó vieja al cambiar cómo se abre un menú; al fallar salteó a G10, G11, G02, G17 y G20, y el resumen dio 121 en verde. Ningún chequeo nombraba a G09, y Playwright marca `ok` a una salteada.
 **La invalidaría**: que haga falta una prueba que se saltee a propósito, según el equipo.
 
-## 2026-12-28 · [menús] Un panificado es un menú de todo el día, para todos
+## 2026-12-28 · [menús] Lo que está todo el día es un menú que dura varios días, para todos
 
-**Qué se decide**: budines, muffins y demás se cargan en Menús con «Sumar un panificado»: qué es, la fecha y sus ingredientes. No piden almuerzo o cena ni comensales. Se guardan como un menú con `allDay`.
-**Por qué**: Leo pidió algo con ingredientes que no esté atado a una comida y esté disponible para todos. Con otra colección habría que cambiar las reglas de Firebase y repetir costos, sobrantes y papelera.
-**La invalidaría**: que un panificado tenga que durar varios días o ser solo para algunos.
+**Qué se decide**: budines, muffins, salame, queso, pan y demás se cargan en Menús con «Sumar algo para todo el día»: qué es, desde y hasta qué día, y qué lleva. No piden almuerzo o cena ni comensales. Se guardan como un menú con `allDay` y `until`. Arrancan del 30/12/2026 al 3/1/2027.
+**Por qué**: Leo pidió algo con ingredientes que no esté atado a una comida, disponible para todos y durante todo el finde, porque no se sabe cuándo se termina. Con otra colección habría que cambiar las reglas de Firebase y repetir costos, sobrantes y papelera.
+**La invalidaría**: que algo tenga que ser solo para algunos, o que haya que marcar que se terminó.

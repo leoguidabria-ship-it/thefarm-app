@@ -5,8 +5,9 @@ import { FormDrawer } from '@/components/FormDrawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDate, todayISO } from '@/lib/dates'
-import { addLineToMenuDraft, blankMenu, buildMenu, buildResolution, menuToDraft, qtyForInput, withEveryone, type MenuDraft } from '@/lib/forms'
+import { addLineToMenuDraft, blankAllDay, blankMenu, buildMenu, buildResolution, menuToDraft, qtyForInput, withEveryone, type MenuDraft } from '@/lib/forms'
 import { formatQty, parseQuantity } from '@/lib/money'
+import { dayRange } from '@/lib/meals'
 import { sortMenus } from '@/lib/sorting'
 import type { UnassignedItem } from '@/lib/summary'
 import { menuTitle } from '@/lib/titles'
@@ -81,9 +82,9 @@ export function AssignToMenuDrawer({ item, onClose, onNewMenu }: Props & { onNew
     onClose()
   }
 
-  const createNew = () => {
+  const createNew = (blank: typeof blankMenu) => {
     if (!parsed.ok) return setError(parsed.message)
-    onNewMenu(blankMenu(todayISO(), active.map((p) => p.id), [{ purchaseId: item.purchaseId, purchaseItemId: item.purchaseItemId, qty }]))
+    onNewMenu(blank(todayISO(), active.map((p) => p.id), [{ purchaseId: item.purchaseId, purchaseItemId: item.purchaseItemId, qty }]))
   }
 
   return (
@@ -105,19 +106,22 @@ export function AssignToMenuDrawer({ item, onClose, onNewMenu }: Props & { onNew
         <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoComplete="off" />
       </Field>
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold">{menus.some((m) => m.allDay) ? 'Elegí el menú o el panificado' : 'Elegí el menú'}</h3>
+        <h3 className="text-sm font-semibold">Elegí adónde va</h3>
         {menus.map((m) => (
           <Button key={m.id} variant="outline" className="h-auto min-h-14 w-full justify-between py-2 text-left" onClick={() => assign(m.id)}>
             <span>
               {menuTitle(m)}
               <span className="block text-xs font-normal text-muted-foreground">
-                {formatDate(m.date)} · {m.allDay ? 'todo el día, para todos' : m.dinerIds.map(nameOf).join(', ')}
+                {m.allDay ? `${dayRange(m)} · para todos` : `${formatDate(m.date)} · ${m.dinerIds.map(nameOf).join(', ')}`}
               </span>
             </span>
           </Button>
         ))}
-        <Button className="w-full" onClick={createNew}>
+        <Button className="w-full" onClick={() => createNew(blankMenu)}>
           Armar un menú nuevo con esto
+        </Button>
+        <Button variant="outline" className="w-full" onClick={() => createNew(blankAllDay)}>
+          Dejarlo para todo el día
         </Button>
       </div>
     </FormDrawer>

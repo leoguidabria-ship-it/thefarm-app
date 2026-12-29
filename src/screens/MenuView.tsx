@@ -3,14 +3,14 @@ import { Avatar } from '@/components/Avatar'
 import { FormDrawer } from '@/components/FormDrawer'
 import { MenuPhoto } from '@/components/MenuPhoto'
 import { Button } from '@/components/ui/button'
-import { longDay } from '@/lib/meals'
+import { dayRange, longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { menuDetails } from '@/lib/summary'
 import { menuTitle } from '@/lib/titles'
 import type { Menu } from '@/types/domain'
 import { useGroup } from './GroupContext'
 
-/** Un menú o un panificado para leer: qué hay, quiénes comen y cuánto sale. Se edita con su botón. */
+/** Un menú, o algo que está todo el día, para leer: qué hay, quiénes comen y cuánto sale. Se edita con su botón. */
 export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: string; onEdit: () => void; onClose: () => void }) {
   const { data } = useGroup()
   const d = menuDetails(data, menu)
@@ -22,7 +22,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
       main
       onClose={onClose}
       title={menuTitle(menu)}
-      description={`${longDay(menu.date, today)}${menu.allDay ? ' · todo el día' : ''}`}
+      description={menu.allDay ? dayRange(menu) : longDay(menu.date, today)}
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onEdit}>
@@ -35,8 +35,8 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
       }
     >
       <MenuPhoto menu={menu} className="h-48 w-full rounded-xl lg:h-64" />
-      <section aria-label={menu.allDay ? 'Ingredientes' : 'Qué hay'} className="space-y-2">
-        <h3 className="text-sm font-semibold">{menu.allDay ? 'Ingredientes' : 'Qué hay'}</h3>
+      <section aria-label={menu.allDay ? 'Qué lleva' : 'Qué hay'} className="space-y-2">
+        <h3 className="text-sm font-semibold">{menu.allDay ? 'Qué lleva' : 'Qué hay'}</h3>
         {d.items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no tiene compras asignadas.</p>
         ) : (

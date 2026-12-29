@@ -10,7 +10,7 @@ import { shrinkMenuPhoto } from '@/components/shrinkPhoto'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
-import { blankBaked, blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, withEveryone, type MenuDraft } from '@/lib/forms'
+import { blankAllDay, blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, withEveryone, type MenuDraft } from '@/lib/forms'
 import { formatMoney, formatQty, toInputQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
@@ -21,8 +21,8 @@ import { RestoredNote, useUnfinished } from './useUnfinished'
 interface Props {
   onClose: () => void
   editing?: Menu
-  /** Uno nuevo es un panificado: sin tipo de comida ni comensales, porque está todo el día y es para todos. */
-  baked?: boolean
+  /** Lo nuevo es para todo el día (budín, salame, pan): sin tipo de comida ni comensales, porque es para todos. */
+  allDay?: boolean
   /** Un menú nuevo que ya arranca con estas líneas (por ejemplo, desde «Sin asignar»). */
   initial?: MenuDraft
 }
@@ -33,14 +33,14 @@ const MEALS: { value: MealType; label: string }[] = [
   { value: 'cena', label: 'Cena' },
 ]
 
-export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, initial }: Props) {
+export function MenuForm({ onClose, editing, initial, allDay = (editing ?? initial)?.allDay ?? false }: Props) {
   const { data, store, token, active } = useGroup()
   const { draft: written, setDraft, opened, restored, restart, forget } = useUnfinished<Menu, MenuDraft>({
     // El que sale de un sobrante va aparte: no pisa a otro menú que haya quedado a medias.
-    form: editing ? `menu-${editing.id}` : initial ? `menu-con-${initial.lines.map((l) => l.purchaseItemId).join('-')}` : baked ? 'baked' : 'menu',
+    form: editing ? `menu-${editing.id}` : initial ? `menu-con-${initial.lines.map((l) => l.purchaseItemId).join('-')}` : allDay ? 'allDay' : 'menu',
     editing,
     toDraft: menuToDraft,
-    blank: () => initial ?? (baked ? blankBaked : blankMenu)(todayISO(), active.map((p) => p.id)),
+    blank: () => initial ?? (allDay ? blankAllDay : blankMenu)(todayISO(), active.map((p) => p.id)),
   })
   const draft = useMemo(() => withEveryone(written, active.map((p) => p.id)), [written, active])
   // Terminado o cancelado: no queda nada a medias. Cerrar de otra forma (tocar afuera, Esc, atrás) lo conserva.
@@ -54,7 +54,7 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
   const guarded = useGuardedSave<Menu>({
     write: (next, base) => store.saveMenu(token, next, base),
     titleOf: menuTitle,
-    saved: baked ? 'Panificado guardado' : 'Menú guardado',
+    saved: allDay ? 'Guardado para todo el día' : 'Menú guardado',
     onClose: finish,
     onReload: (current) => {
       restart(current)
@@ -87,12 +87,12 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
         open
         onClose={() => (guarded.isClashing() ? guarded.dismiss() : onClose())}
         main
-        title={baked ? (editing ? 'Editar panificado' : 'Panificado nuevo') : editing ? 'Editar menú' : 'Menú nuevo'}
+        title={allDay ? (editing ? 'Editar lo de todo el día' : 'Para todo el día') : editing ? 'Editar menú' : 'Menú nuevo'}
         footer={
           <div className="w-full min-w-0 space-y-2">
             <div className="space-y-0.5 text-sm">
               <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="font-medium">{baked ? 'Total del panificado' : 'Total del menú'}</span>
+                <span className="font-medium">{allDay ? 'Total' : 'Total del menú'}</span>
                 <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
               </p>
               {preview.perDiner.length > 0 ? (
@@ -120,13 +120,16 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
         }
       >
         {restored ? <RestoredNote editing={Boolean(editing)} onDiscard={() => { restart(editing); setPicking(false); setError(null) }} /> : null}
-        {baked ? (
+        {allDay ? (
           <>
-            <Field label="¿Qué es?" hint="Ej.: Budín de limón.">
+            <Field label="¿Qué es?" hint={draft.lines.length > 0 ? 'Si no escribís nada, lleva el nombre de lo que agregaste.' : 'Ej.: Budín de limón, salame o pan.'}>
               <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
             </Field>
-            <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-            <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">Está todo el día y es para todos: el costo se reparte entre {draft.dinerIds.length}.</p>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9.25rem,1fr))] gap-3">
+              <DateField label="Desde" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+              <DateField label="Hasta" value={draft.until ?? ''} onChange={(until) => setDraft({ ...draft, until })} />
+            </div>
+            <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">Está todo el día, esos días, y es para todos: el costo se reparte entre {draft.dinerIds.length}.</p>
           </>
         ) : (
           <>
@@ -141,9 +144,9 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
           </>
         )}
 
-        <section className="space-y-3" aria-label={baked ? 'Ingredientes' : 'Ítems del menú'}>
-          <h3 className="text-sm font-semibold">{baked ? 'Ingredientes' : 'Ítems del menú'}</h3>
-          {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">{baked ? 'Podés guardarlo sin ingredientes y sumárselos después.' : 'Podés guardarlo sin ítems y asignarle las compras después.'}</p> : null}
+        <section className="space-y-3" aria-label={allDay ? 'Qué lleva' : 'Ítems del menú'}>
+          <h3 className="text-sm font-semibold">{allDay ? 'Qué lleva' : 'Ítems del menú'}</h3>
+          {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">{allDay ? 'Elegí los ingredientes o el producto. También podés sumarlos después.' : 'Podés guardarlo sin ítems y asignarle las compras después.'}</p> : null}
           {draft.lines.map((l, i) => {
             const row = preview.lines[i]
             const { available } = row
@@ -187,9 +190,9 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
           })}
 
           {picking ? (
-            <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label={baked ? 'Elegir ingrediente' : 'Elegir ítem'}>
+            <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label={allDay ? 'Elegir producto' : 'Elegir ítem'}>
               {pickable.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No quedan productos sin asignar. Guardá el {baked ? 'panificado' : 'menú'} igual y sumalos cuando cargues la compra.</p>
+                <p className="text-sm text-muted-foreground">No quedan productos sin asignar. {allDay ? 'Guardalo' : 'Guardá el menú'} igual y sumalos cuando cargues la compra.</p>
               ) : (
                 (['comida', 'bebida', 'supermercado'] as const).map((cat) => {
                   const rows = pickable.filter((o) => o.category === cat)
@@ -224,11 +227,11 @@ export function MenuForm({ onClose, editing, baked = editing?.allDay ?? false, i
             </div>
           ) : (
             <Button variant="outline" className="w-full" onClick={() => setPicking(true)}>
-              <Plus /> {baked ? 'Agregar ingrediente' : 'Agregar ítem'}
+              <Plus /> {allDay ? 'Agregar ingrediente o producto' : 'Agregar ítem'}
             </Button>
           )}
         </section>
-        <PhotoField label={baked ? 'Foto del panificado' : 'Foto del menú'} title={draft.title} photo={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
+        <PhotoField label={allDay ? 'Foto de lo de todo el día' : 'Foto del menú'} title={draft.title} photo={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
       </FormDrawer>
       {guarded.notice}
     </>
