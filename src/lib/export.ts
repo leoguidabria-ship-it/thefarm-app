@@ -5,7 +5,7 @@ import type { GeneralEntryType, MoneyString } from '../types/domain'
 import type { LedgerInput } from './ledger'
 import { formatDate } from './dates'
 import { countedEntries, menuDetails, resolvedLeftovers } from './summary'
-import { menuTitle } from './titles'
+import { ALL_DAY, menuTitle } from './titles'
 
 /**
  * Una columna de plata por clase de movimiento, para que se puedan sumar sin mezclar: la suma de «Pagado» es el
@@ -87,7 +87,7 @@ export function movementsCsv(input: LedgerInput): string {
   }
   for (const m of input.menus) {
     if (m.deletedAt) continue
-    rows.push({ date: m.date, order: m.createdAt, type: 'Menú', description: menuTitle(m), who: '', forWhom: names(m.dinerIds), column: 'Consumido', cents: BigInt(menuDetails(input, m).total) })
+    rows.push({ date: m.date, order: m.createdAt, type: m.allDay ? ALL_DAY : 'Menú', description: m.allDay ? (m.title ?? '') : menuTitle(m), who: '', forWhom: names(m.dinerIds), column: 'Consumido', cents: BigInt(menuDetails(input, m).total) })
   }
   for (const r of resolvedLeftovers(input)) {
     const res = r.resolution

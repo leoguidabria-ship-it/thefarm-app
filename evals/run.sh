@@ -112,7 +112,7 @@ c16() { # La plata no usa punto flotante
   local out; out=$(grep -nE "Math\.(round|floor|ceil)|parseFloat|toFixed" src/lib/money.ts src/lib/ledger.ts)
   [ -z "$out" ] && ok "C16 la plata no usa punto flotante" || { ko "C16 la plata no usa punto flotante"; ev "$out"; }
 }
-c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007), en `avatar`, `devices` y `letIn` (spec 009) y en `photo` (2026-12-25); la 006 suma tipos al final
+c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007), en `avatar`, `devices` y `letIn` (spec 009) en `photo` (2026-12-25) y en `allDay` y `until` (2026-12-28); la 006 suma tipos al final
   local cur old stat added extra
   cur=$(mktemp); old=$(mktemp)
   # Lo de antes de la marca de la spec 006, sin los renglones vacíos del final, contra el contrato de 31acb49.
@@ -122,8 +122,8 @@ c17() { # El contrato cambió solo en la línea de D8, en `adminId` (spec 007), 
   added=$(git diff --no-index "$old" "$cur" 2>/dev/null | grep -E "^\+ ")
   extra=$(tr -d '\r' < src/types/domain.ts | awk '/^\/\/ --- Spec 006/{f=1} f' | grep -oE "export (type|interface) [A-Za-z]+" | awk '{print $3}' | tr '\n' ' ')
   rm -f "$cur" "$old"
-  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]|letIn\?: boolean|photo\?: string \| null);) //.*#\1#')
-  { [ "$stat" = "6 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  letIn?: boolean;\n+  photo?: string | null;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn y photo (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn y photo"; ev "numstat=$stat líneas=$added al final=$extra"; }
+  added=$(printf '%s\n' "$added" | sed -E 's#^(\+  (adminId\?: string|avatar\?: string \| null|devices\?: string\[\]|letIn\?: boolean|allDay\?: boolean|until\?: string|photo\?: string \| null);) //.*#\1#')
+  { [ "$stat" = "8 0" ] && [ "$added" = "$(printf '+  adminId?: string;\n+  avatar?: string | null;\n+  devices?: string[];\n+  letIn?: boolean;\n+  allDay?: boolean;\n+  until?: string;\n+  photo?: string | null;\n+  deletedAt?: number | null;')" ] && [ "$extra" = "ActivityAction ActivitySubject ActivityEntry " ]; } && ok "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn, photo, allDay y until (y la spec 006 suma ActivityEntry al final)" || { ko "C17 el contrato cambió solo en las líneas de D8, de adminId, avatar, devices, letIn, photo, allDay y until"; ev "numstat=$stat líneas=$added al final=$extra"; }
 }
 c20() { # Ningún campo usa texto de ejemplo adentro
   local out; out=$(grep -rn "placeholder" src/screens src/components --exclude-dir=ui)
@@ -656,13 +656,18 @@ c125() { # Tu deuda, primero
   u=$(vt_ids src/lib Q11) || rc=1
   [ $rc -eq 0 ] && ok "C125 en «Quién le paga a quién» las deudas propias van primero (T32, T15, Q11)" || { ko "C125 las deudas propias van primero"; ev "$out $u"; }
 }
+c127() { # Lo que está todo el día: budín, salame, pan
+  local out u rc; pw_json; out=$(pw_ids T33); rc=$?
+  u=$(vt_ids src/lib Q12 Q13) || rc=1
+  [ $rc -eq 0 ] && ok "C127 lo que está todo el día se carga con lo que lleva, dura varios días y es para todos (T33, Q12, Q13)" || { ko "C127 lo que está todo el día"; ev "$out $u"; }
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

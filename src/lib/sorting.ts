@@ -44,13 +44,14 @@ export function trashFeed(purchases: Purchase[], entries: GeneralExpense[]): Fee
   return all.sort(byRecent)
 }
 
-/** Por fecha ascendente, almuerzo antes que cena y, si empatan, el primero cargado. */
+/** Por fecha ascendente, almuerzo antes que cena y, si empatan, el primero cargado. Lo que está todo el día, al final. */
 export function sortMenus(menus: Menu[]): Menu[] {
   return menus
     .filter((m) => !m.deletedAt)
     .sort((a, b) => {
+      if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? 1 : -1
       if (a.date !== b.date) return a.date < b.date ? -1 : 1
-      if (a.mealType !== b.mealType) return a.mealType === 'almuerzo' ? -1 : 1
+      if (!a.allDay && a.mealType !== b.mealType) return a.mealType === 'almuerzo' ? -1 : 1
       return a.createdAt - b.createdAt
     })
 }

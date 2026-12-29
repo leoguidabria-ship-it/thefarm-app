@@ -10,7 +10,7 @@ import { shrinkMenuPhoto } from '@/components/shrinkPhoto'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { todayISO } from '@/lib/dates'
-import { blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, type MenuDraft } from '@/lib/forms'
+import { blankAllDay, blankMenu, buildMenu, menuStockOptions, menuToDraft, previewMenu, QTY_HINT, withEveryone, type MenuDraft } from '@/lib/forms'
 import { formatMoney, formatQty, toInputQty } from '@/lib/money'
 import type { MealType, Menu, PantryCategory } from '@/types/domain'
 import { useGroup } from '../GroupContext'
@@ -21,6 +21,8 @@ import { RestoredNote, useUnfinished } from './useUnfinished'
 interface Props {
   onClose: () => void
   editing?: Menu
+  /** Lo nuevo es para todo el día (budín, salame, pan): sin tipo de comida ni comensales, porque es para todos. */
+  allDay?: boolean
   /** Un menú nuevo que ya arranca con estas líneas (por ejemplo, desde «Sin asignar»). */
   initial?: MenuDraft
 }
@@ -31,15 +33,16 @@ const MEALS: { value: MealType; label: string }[] = [
   { value: 'cena', label: 'Cena' },
 ]
 
-export function MenuForm({ onClose, editing, initial }: Props) {
+export function MenuForm({ onClose, editing, initial, allDay = (editing ?? initial)?.allDay ?? false }: Props) {
   const { data, store, token, active } = useGroup()
-  const { draft, setDraft, opened, restored, restart, forget } = useUnfinished<Menu, MenuDraft>({
+  const { draft: written, setDraft, opened, restored, restart, forget } = useUnfinished<Menu, MenuDraft>({
     // El que sale de un sobrante va aparte: no pisa a otro menú que haya quedado a medias.
-    form: editing ? `menu-${editing.id}` : initial ? `menu-con-${initial.lines.map((l) => l.purchaseItemId).join('-')}` : 'menu',
+    form: editing ? `menu-${editing.id}` : initial ? `menu-con-${initial.lines.map((l) => l.purchaseItemId).join('-')}` : allDay ? 'allDay' : 'menu',
     editing,
     toDraft: menuToDraft,
-    blank: () => initial ?? blankMenu(todayISO(), active.map((p) => p.id)),
+    blank: () => initial ?? (allDay ? blankAllDay : blankMenu)(todayISO(), active.map((p) => p.id)),
   })
+  const draft = useMemo(() => withEveryone(written, active.map((p) => p.id)), [written, active])
   // Terminado o cancelado: no queda nada a medias. Cerrar de otra forma (tocar afuera, Esc, atrás) lo conserva.
   const finish = () => {
     forget()
@@ -51,7 +54,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
   const guarded = useGuardedSave<Menu>({
     write: (next, base) => store.saveMenu(token, next, base),
     titleOf: menuTitle,
-    saved: 'Menú guardado',
+    saved: allDay ? 'Guardado para todo el día' : 'Menú guardado',
     onClose: finish,
     onReload: (current) => {
       restart(current)
@@ -84,12 +87,12 @@ export function MenuForm({ onClose, editing, initial }: Props) {
         open
         onClose={() => (guarded.isClashing() ? guarded.dismiss() : onClose())}
         main
-        title={editing ? 'Editar menú' : 'Menú nuevo'}
+        title={allDay ? (editing ? 'Editar lo de todo el día' : 'Para todo el día') : editing ? 'Editar menú' : 'Menú nuevo'}
         footer={
           <div className="w-full min-w-0 space-y-2">
             <div className="space-y-0.5 text-sm">
               <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="font-medium">Total del menú</span>
+                <span className="font-medium">{allDay ? 'Total' : 'Total del menú'}</span>
                 <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
               </p>
               {preview.perDiner.length > 0 ? (
@@ -117,18 +120,33 @@ export function MenuForm({ onClose, editing, initial }: Props) {
         }
       >
         {restored ? <RestoredNote editing={Boolean(editing)} onDiscard={() => { restart(editing); setPicking(false); setError(null) }} /> : null}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
-          <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-          <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />
-        </div>
-        <Field label="Título (opcional)" hint="Ej.: Asado.">
-          <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
-        </Field>
-        <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
+        {allDay ? (
+          <>
+            <Field label="¿Qué es?" hint={draft.lines.length > 0 ? 'Si no escribís nada, lleva el nombre de lo que agregaste.' : 'Ej.: Budín de limón, salame o pan.'}>
+              <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
+            </Field>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9.25rem,1fr))] gap-3">
+              <DateField label="Desde" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+              <DateField label="Hasta" value={draft.until ?? ''} onChange={(until) => setDraft({ ...draft, until })} />
+            </div>
+            <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">Está todo el día, esos días, y es para todos: el costo se reparte entre {draft.dinerIds.length}.</p>
+          </>
+        ) : (
+          <>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
+              <DateField label="Fecha" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+              <ChoiceButtons compact label="Tipo" name="Tipo de comida" value={draft.mealType} onChange={(mealType) => setDraft({ ...draft, mealType })} options={MEALS} />
+            </div>
+            <Field label="Título (opcional)" hint="Ej.: Asado.">
+              <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
+            </Field>
+            <DinerPicker label="Comensales" participants={pool} selected={draft.dinerIds} onChange={(dinerIds) => setDraft({ ...draft, dinerIds })} />
+          </>
+        )}
 
-        <section className="space-y-3" aria-label="Ítems del menú">
-          <h3 className="text-sm font-semibold">Ítems del menú</h3>
-          {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">Podés guardarlo sin ítems y asignarle las compras después.</p> : null}
+        <section className="space-y-3" aria-label={allDay ? 'Qué lleva' : 'Ítems del menú'}>
+          <h3 className="text-sm font-semibold">{allDay ? 'Qué lleva' : 'Ítems del menú'}</h3>
+          {draft.lines.length === 0 && !picking ? <p className="text-sm text-muted-foreground">{allDay ? 'Elegí los ingredientes o el producto. También podés sumarlos después.' : 'Podés guardarlo sin ítems y asignarle las compras después.'}</p> : null}
           {draft.lines.map((l, i) => {
             const row = preview.lines[i]
             const { available } = row
@@ -172,9 +190,9 @@ export function MenuForm({ onClose, editing, initial }: Props) {
           })}
 
           {picking ? (
-            <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label="Elegir ítem">
+            <div className="space-y-3 rounded-xl border border-dashed p-3" role="group" aria-label={allDay ? 'Elegir producto' : 'Elegir ítem'}>
               {pickable.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No quedan productos sin asignar. Guardá el menú igual y sumalos cuando cargues la compra.</p>
+                <p className="text-sm text-muted-foreground">No quedan productos sin asignar. {allDay ? 'Guardalo' : 'Guardá el menú'} igual y sumalos cuando cargues la compra.</p>
               ) : (
                 (['comida', 'bebida', 'supermercado'] as const).map((cat) => {
                   const rows = pickable.filter((o) => o.category === cat)
@@ -209,11 +227,11 @@ export function MenuForm({ onClose, editing, initial }: Props) {
             </div>
           ) : (
             <Button variant="outline" className="w-full" onClick={() => setPicking(true)}>
-              <Plus /> Agregar ítem
+              <Plus /> {allDay ? 'Agregar ingrediente o producto' : 'Agregar ítem'}
             </Button>
           )}
         </section>
-        <PhotoField title={draft.title} photo={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
+        <PhotoField label={allDay ? 'Foto de lo de todo el día' : 'Foto del menú'} title={draft.title} photo={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
       </FormDrawer>
       {guarded.notice}
     </>
@@ -221,7 +239,7 @@ export function MenuForm({ onClose, editing, initial }: Props) {
 }
 
 /** La foto del menú: la propia o, si no eligieron ninguna, la de la app para ese título. */
-function PhotoField({ title, photo, onChange }: { title: string; photo: string | null; onChange: (photo: string | null) => void }) {
+function PhotoField({ label, title, photo, onChange }: { label: string; title: string; photo: string | null; onChange: (photo: string | null) => void }) {
   const file = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const menu = { title, photo }
@@ -238,7 +256,7 @@ function PhotoField({ title, photo, onChange }: { title: string; photo: string |
   }
 
   return (
-    <section aria-label="Foto del menú" className="space-y-2">
+    <section aria-label={label} className="space-y-2">
       <h3 className="text-sm font-semibold">Foto (opcional)</h3>
       <MenuPhoto menu={menu} className="h-36 w-full rounded-xl" />
       <p className="text-[13px] text-muted-foreground">{photo ? 'Es la que eligieron ustedes.' : shown ? 'La puso la app por el título.' : 'La app no tiene una para este título.'}</p>

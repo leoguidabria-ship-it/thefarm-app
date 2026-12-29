@@ -4,10 +4,13 @@ import type { GeneralExpense, Menu, Purchase } from '../types/domain'
 import { adminActivity, activitySentence } from './activity'
 import { shortDate } from './dates'
 import { inviteMessage, whatsappUrl } from './invite'
-import { currentMenu, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
+import { currentMenu, dayRange, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
 import { fitInside, stockPhoto } from './menuPhoto'
-import { hasMovements, latestSpending } from './sorting'
+import { movementsCsv } from './export'
+import { blankAllDay, buildMenu, menuToDraft, withEveryone } from './forms'
+import { hasMovements, latestSpending, sortMenus } from './sorting'
 import { byBalance, ownFirst } from './summary'
+import { menuTitle } from './titles'
 
 const purchase = (id: string, date: string, createdAt: number, deletedAt: number | null = null): Purchase => ({ id, title: id, paidBy: 'a', date, items: [], totalAmount: '100', deletedAt, createdAt })
 const entry = (id: string, type: GeneralExpense['type'], date: string, createdAt: number): GeneralExpense => ({
@@ -111,5 +114,45 @@ describe('tablero', () => {
     expect(ownFirst(debts, 'e')).toEqual([d('d', 'e'), d('b', 'a'), d('c', 'a'), d('d', 'a')])
     expect(ownFirst(debts, 'a')).toEqual(debts)
     expect(ownFirst(debts, 'z')).toEqual(debts)
+  })
+
+  test('Q12 lo que está todo el día se anuncia todos sus días sin ocupar el lugar de una comida, y va solo si no queda ninguna', () => {
+    const lasts = (id: string, date: string, until?: string): Menu => ({ ...menu(id, date, 'almuerzo'), allDay: true, until })
+    const at = (menus: Menu[], today: string, hour: number) => {
+      const c = currentMenu(menus, mealSlot(today, hour))
+      return c && [c.menu.id, c.then?.id ?? null, c.allDay.map((m) => m.id)]
+    }
+    const all = [lasts('budin', '2026-12-30', '2027-01-03'), menu('cena30', '2026-12-30', 'cena'), lasts('salame', '2026-12-31', '2027-01-01'), menu('almuerzo31', '2026-12-31', 'almuerzo')]
+    expect(sortMenus(all).map((m) => m.id)).toEqual(['cena30', 'almuerzo31', 'budin', 'salame'])
+    // Antes de que empiece, lo que va a estar el día del primer menú.
+    expect(at(all, '2026-12-28', 12)).toEqual(['cena30', 'almuerzo31', ['budin']])
+    expect(at(all, '2026-12-31', 12)).toEqual(['almuerzo31', null, ['budin', 'salame']])
+    expect(at([...all, menu('cena03', '2027-01-03', 'cena')], '2027-01-02', 12)).toEqual(['cena03', null, ['budin']])
+    // Terminados los menús sigue estando, hasta su último día inclusive.
+    expect(at(all, '2027-01-01', 18)).toEqual(['budin', null, ['salame']])
+    expect(at(all, '2027-01-03', 23)).toEqual(['budin', null, []])
+    expect(at(all, '2027-01-04', 0)).toBeNull()
+    expect(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'].map((d) => mealHeadline(lasts('b', d), '2026-12-31'))).toEqual(['Hoy, todo el día', 'Hoy, todo el día', 'Mañana, todo el día', 'El sábado 02/01, todo el día'])
+    expect([lasts('b', '2026-12-30', '2027-01-03'), lasts('b', '2026-12-30', '2026-12-30'), lasts('b', '2026-12-30')].map(dayRange)).toEqual(['Del 30/12 al 03/01', '30/12', '30/12'])
+  })
+
+  test('Q13 lo de todo el día arranca con los días del finde, es para todos y se nombra como tal en Actividad y en el archivo', () => {
+    const days = (today: string) => [blankAllDay(today, []).date, blankAllDay(today, []).until]
+    expect(['2026-12-28', '2026-12-31', '2027-01-03', '2027-01-04'].map(days)).toEqual([['2026-12-30', '2027-01-03'], ['2026-12-31', '2027-01-03'], ['2027-01-03', '2027-01-03'], ['2027-01-04', '2027-01-04']])
+    const people = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), defaultWeight: 1, active: id !== 'c' }))
+    const input = { participants: people, purchases: [], menus: [], generalExpenses: [], leftoverResolutions: [] }
+    const draft = withEveryone(blankAllDay('2026-12-31', ['a', 'b']), ['a', 'b'])
+    expect(buildMenu(input, draft)).toEqual({ ok: false, message: 'Poné qué es' })
+    expect(buildMenu(input, { ...draft, title: 'Budín', until: '2026-12-30' })).toEqual({ ok: false, message: '«Hasta» no puede ser antes que «Desde»' })
+    expect(buildMenu(input, { ...draft, title: 'Budín', until: '' })).toEqual({ ok: false, message: 'Elegí hasta qué día está' })
+    const built = buildMenu(input, { ...draft, title: ' Budín ' })
+    if (!built.ok) throw new Error(built.message)
+    expect(built.value).toMatchObject({ allDay: true, date: '2026-12-31', until: '2027-01-03', title: 'Budín', dinerIds: ['a', 'b'] })
+    // Al editarlo entra quien se sumó después y sigue quien se fue; a un menú no le cambia los comensales.
+    expect(withEveryone(menuToDraft({ ...built.value, dinerIds: ['a', 'c'] }), ['a', 'b']).dinerIds).toEqual(['a', 'b', 'c'])
+    expect(withEveryone(menuToDraft(menu('m', '2026-12-31', 'cena')), ['a', 'b']).dinerIds).toEqual(['a'])
+    const line = { id: 'l', at: 1, actorId: 'a', action: 'create' as const, subject: 'menu' as const, subjectId: 'x', label: menuTitle(built.value), amount: null }
+    expect(activitySentence(line, () => 'Ana')).toBe('Ana cargó «Budín», para todo el día')
+    expect(movementsCsv({ ...input, menus: [built.value] })).toContain('Todo el día;Budín;')
   })
 })

@@ -361,6 +361,9 @@ export interface MenuLineDraft {
 export interface MenuDraft {
   date: string
   mealType: MealType
+  /** Está todo el día, para todos, desde `date` hasta `until`. */
+  allDay?: boolean
+  until?: string
   title: string
   /** La foto propia, o null si va la de la app. */
   photo: string | null
@@ -372,10 +375,25 @@ export function blankMenu(date: string, dinerIds: string[], lines: MenuLineDraft
   return { date, mealType: 'almuerzo', title: '', photo: null, dinerIds, lines }
 }
 
+/** Los días del finde: no se sabe cuándo se termina un budín o un salame, así que arrancan estando todos (Leo, 2026-12-28). */
+export const WEEKEND = { from: '2026-12-30', until: '2027-01-03' }
+
+/** Desde el primer día del finde o, si ya empezó, desde hoy. Pasado el finde, solo hoy. */
+export function blankAllDay(today: string, everyone: string[], lines: MenuLineDraft[] = []): MenuDraft {
+  const over = today > WEEKEND.until
+  return { ...blankMenu(over || today > WEEKEND.from ? today : WEEKEND.from, everyone, lines), allDay: true, until: over ? today : WEEKEND.until }
+}
+
+/** Lo que está todo el día es para todos los que están ahora, y para quien ya lo compartía aunque después se haya ido. */
+export function withEveryone(draft: MenuDraft, activeIds: string[]): MenuDraft {
+  return draft.allDay ? { ...draft, dinerIds: [...activeIds, ...draft.dinerIds.filter((id) => !activeIds.includes(id))] } : draft
+}
+
 export function menuToDraft(m: Menu): MenuDraft {
   return {
     date: m.date,
     mealType: m.mealType,
+    ...(m.allDay ? { allDay: true, until: m.until ?? m.date } : {}),
     title: m.title ?? '',
     photo: m.photo ?? null,
     dinerIds: [...m.dinerIds],
@@ -451,7 +469,7 @@ export function previewMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu
   const valid: { index: number; qty: MilliQty }[] = []
   const lines: MenuLinePreview[] = draft.lines.map((l, index) => {
     const opt = options.find((o) => o.purchaseId === l.purchaseId && o.purchaseItemId === l.purchaseItemId)
-    if (!opt) return { name: 'Ítem que ya no existe', unit: 'u', available: null, cost: null, qty: null, error: 'Este ítem ya no está disponible. Sacalo del menú.' }
+    if (!opt) return { name: 'Ítem que ya no existe', unit: 'u', available: null, cost: null, qty: null, error: `Este ítem ya no está disponible. Sacalo ${draft.allDay ? 'de la lista' : 'del menú'}.` }
     const row: MenuLinePreview = { name: opt.name, unit: opt.unit, available: opt.available, cost: null, qty: null }
     if (l.qty.trim() === '') return row
     const qty = parseQuantity(l.qty)
@@ -462,7 +480,7 @@ export function previewMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu
         qty: qty.value,
         error:
           opt.available === 0
-            ? `No queda ${opt.name} para este menú`
+            ? `No queda ${opt.name} para ${draft.allDay ? 'esto' : 'este menú'}`
             : `No alcanza ${opt.name}: quedan ${formatQty(opt.available, opt.unit)}, pediste ${formatQty(qty.value, opt.unit)}. Bajá la cantidad.`,
       }
     }
@@ -496,8 +514,14 @@ export function previewMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu
 }
 
 /** Un menú puede guardarse sin ítems: se arma primero y las compras se le asignan después (Leo, 2026-12-24). */
+/** `Salame`, `Salame y Queso` o `Salame, Queso y Pan`. */
+const listed = (names: string[]) => [names.slice(0, -1).join(', '), names[names.length - 1]].filter(Boolean).join(' y ')
+
 export function buildMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu): ParseResult<Menu> {
-  if (!isValidDate(draft.date)) return fail('Elegí la fecha del menú')
+  if (!isValidDate(draft.date)) return fail(draft.allDay ? 'Elegí desde qué día está' : 'Elegí la fecha del menú')
+  if (draft.allDay && !isValidDate(draft.until ?? '')) return fail('Elegí hasta qué día está')
+  if (draft.allDay && draft.until! < draft.date) return fail('«Hasta» no puede ser antes que «Desde»')
+  if (draft.allDay && draft.title.trim() === '' && draft.lines.length === 0) return fail('Poné qué es')
   if (draft.dinerIds.length === 0) return fail('Elegí quiénes comen')
   const preview = previewMenu(input, draft, editing)
   for (const l of preview.lines) {
@@ -510,7 +534,9 @@ export function buildMenu(input: LedgerInput, draft: MenuDraft, editing?: Menu):
       id: editing?.id ?? newId(),
       date: draft.date,
       mealType: draft.mealType,
-      title: draft.title.trim() === '' ? undefined : draft.title.trim(),
+      ...(draft.allDay ? { allDay: true, until: draft.until } : {}),
+      // Un salame solo no necesita que le escriban «Salame».
+      title: draft.title.trim() || (draft.allDay ? listed(preview.lines.map((l) => l.name)) : undefined),
       ...(draft.photo ? { photo: draft.photo } : {}),
       dinerIds: [...draft.dinerIds],
       consumptions: draft.lines.map((l, i) => ({
