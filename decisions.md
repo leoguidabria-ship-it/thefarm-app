@@ -732,3 +732,9 @@
 **Qué se decide**: budines, muffins, salame, queso, pan y demás se cargan en Menús con «Sumar algo para todo el día»: qué es, desde y hasta qué día, y qué lleva. No piden almuerzo o cena ni comensales. Se guardan como un menú con `allDay` y `until`. Arrancan del 30/12/2026 al 3/1/2027.
 **Por qué**: Leo pidió algo con ingredientes que no esté atado a una comida, disponible para todos y durante todo el finde, porque no se sabe cuándo se termina. Con otra colección habría que cambiar las reglas de Firebase y repetir costos, sobrantes y papelera.
 **La invalidaría**: que algo tenga que ser solo para algunos, o que haya que marcar que se terminó.
+
+## 2026-12-29 · [datos] Al abrir, la app comprueba que lo guardado en el equipo esté completo
+
+**Qué se decide**: al abrir un grupo se le pregunta al servidor cuántas compras, menús, gastos y personas hay. Si al equipo le faltan, se tira lo guardado y se baja de nuevo, sola. «Este grupo no existe» sale recién después de esa comprobación. Si hay cambios sin subir, no se tira nada.
+**Por qué**: después de borrar los datos del navegador, a Leo le decía que su grupo no existía, con el enlace bien y el grupo entero en el servidor. Repitiendo la falla se vio algo peor: también pueden faltar compras sueltas, sin aviso, y los balances salen mal en ese equipo. Lo que no se sabe es qué dejó así a ese navegador.
+**La invalidaría**: que las cinco lecturas de más por apertura acerquen el proyecto al límite gratis de Firebase, o que haya algo que se borre de verdad del servidor.

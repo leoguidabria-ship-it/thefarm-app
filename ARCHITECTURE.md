@@ -82,6 +82,7 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 | `GroupStore.ts` | La interfaz, `GroupSnapshot` (el grupo con sus participantes, compras, menús, sobrantes y gastos), `GroupState`, `SaveResult`, `ActivityFeed` y `ACTIVITY_PAGE` (50) |
 | `firebase.ts` | A qué proyecto habla la app (se decide al compilar), caché persistente para varias pestañas y acceso anónimo |
 | `firestoreGroupStore.ts` | La implementación: oyentes, escrituras con su línea de Actividad, choque, `watchActivity` |
+| `copy.ts` | Tira la copia de Firestore del equipo y recarga para bajarla entera (`rebuildCopy`). Guarda en `lagranja/copia` cuándo y si se pudo |
 | `outbox.ts` | Anota cada escritura en el acto, por si se cierra la página antes de que Firestore la tenga |
 | `device.ts` | Lo de este equipo: `lagranja/me/{token}` (quién sos), `lagranja/recent` (el primero es el grupo que abre `/`), `lagranja/instalar` (`vista` o `pendiente`: «Instalarla en el celular»), `lagranja/entrada` (el último día, `YYYY-MM-DD`, en que se tocó la flecha de la bienvenida) `lagranja/borrador/{token}/{quién}/{formulario}` (lo que quedó a medio cargar; ver «Formularios a medio cargar») y `lagranja/device` (el código al azar de este equipo, uno para todos los grupos). Las claves `thefarm/…` no se leen ni se tocan |
 | `savedApp.ts` | Pide que la app se guarde en el equipo y decide cuándo pasar a una versión nueva («La app guardada en el equipo») |
@@ -92,9 +93,15 @@ Firestore detrás de la interfaz `GroupStore`. Las pantallas no importan nada de
 - **Forma**: `groups/{token}` y las subcolecciones `participants`, `purchases`, `menus`, `general_expenses` y
   `leftover_resolutions`. Un oyente por cada una, mientras el grupo está abierto y 1 s más.
 - **Orden**: por `createdAt` e `id`. Los participantes no tienen fecha: su `id` empieza con la hora.
-- **Estados del grupo** (`GroupState.status`): `loading`, `ready`, `missing` (el servidor contestó que no está) y
+- **Estados del grupo** (`GroupState.status`): `loading`, `ready`, `missing` (el servidor contestó que no está),
+  `damaged` (existe, pero la copia del equipo quedó a medias y no se pudo rehacer) y
   `offline` (nunca se abrió en este equipo y no se llega al servidor; entra solo al volver). `ready` espera a
   que hablen los seis oyentes, desde el equipo o desde el servidor.
+- **La copia se comprueba al abrir** (`inspect`): la copia del equipo puede creerse al día y tener documentos de menos; el
+  servidor no los vuelve a mandar. Una vez por grupo abierto se le pide al servidor cuántos hay en cada colección
+  (`getCountFromServer`, que no pasa por la copia: cinco lecturas). Si al equipo le faltan, espera a que suba lo
+  pendiente, borra la copia y recarga; las otras pestañas también recargan. Con cambios sin subir no toca nada. No se
+  repite antes de 10 minutos, salvo con «Volver a probar». `missing` sale recién después de esta comprobación.
 - **Guardar no espera a internet**: termina cuando el cambio está en la copia del equipo. Si después el
   servidor lo rechaza, `GroupState.rejected` muestra un aviso.
 - **Sesión**: nada se lee ni se escribe en Firestore antes de tener usuario, porque lo pendiente se guarda
