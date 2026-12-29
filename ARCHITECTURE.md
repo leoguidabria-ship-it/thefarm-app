@@ -203,6 +203,7 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `dates.ts` | `todayISO`, validación y formato de fechas: se guardan `YYYY-MM-DD` y se muestran `30/12/2026`; en los renglones del tablero, `30/12` (`shortDate`) |
 | `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `byBalance` (saldos de más a favor a más en contra), `menuDetails`, `countedEntries` (los movimientos que el motor cuenta) |
 | `titles.ts` | Cómo se llama cada cosa en las listas, los avisos y la Actividad: `menuTitle`, `entryTitle` (una transferencia es `Ana → Beto`) |
+| `people.ts` | `removalOf`: de qué menús y sobrantes sale alguien al eliminarlo, o por qué no se puede |
 | `activity.ts` | Actividad: lo que guarda cada línea (`purchaseActivity`, `menuActivity`, …), su texto (`activitySentence`, `activityLine`: «Ana editó la compra «Súper Día» · $ 12.500 · 14:32»; sin quién, «Alguien») y `groupActivityByDay` («Hoy», «Ayer», `30/12/2026`) |
 | `export.ts` | «Exportar movimientos»: `movementsCsv` y `csvFileName` (abajo) |
 | `forms.ts` | Borradores de texto → documentos del contrato, con vista previa en vivo: compra (por ítem: precio por unidad o total pagado, y categoría obligatoria), gasto/transferencia/ingreso (con el contador de lo que falta), menú (stock disponible y costo), sobrante, transferencia desde una deuda |
@@ -370,6 +371,10 @@ participante está activo; si no, el grupo cuenta como sin administrador), `isAd
 |---|---|
 | Con administrador | Solo él. «¿Quién sos?» no ofrece sumarse |
 | Sin administrador | Cualquiera, como antes |
+
+A quien está desactivado se lo puede **eliminar** (`removeParticipant`): queda con `deletedAt`, no llega a ninguna pantalla
+y sale de `dinerIds` en sus menús y de los sobrantes repartidos, en el mismo lote. `removalOf` (`src/lib/people.ts`) dice
+de dónde sale y cuándo no se puede: con compras, gastos o pagos suyos, o si es la única persona de un menú.
 
 No es un candado (spec 007, D6): la pantalla esconde, las reglas no lo impiden. Cargar, editar y borrar es de todos.
 

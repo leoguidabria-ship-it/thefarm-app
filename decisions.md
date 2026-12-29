@@ -738,3 +738,9 @@
 **Qué se decide**: al abrir un grupo se le pregunta al servidor cuántas compras, menús, gastos y personas hay. Si al equipo le faltan, se tira lo guardado y se baja de nuevo, sola. «Este grupo no existe» sale recién después de esa comprobación. Si hay cambios sin subir, no se tira nada.
 **Por qué**: después de borrar los datos del navegador, a Leo le decía que su grupo no existía, con el enlace bien y el grupo entero en el servidor. Repitiendo la falla se vio algo peor: también pueden faltar compras sueltas, sin aviso, y los balances salen mal en ese equipo. Lo que no se sabe es qué dejó así a ese navegador.
 **La invalidaría**: que las cinco lecturas de más por apertura acerquen el proyecto al límite gratis de Firebase, o que haya algo que se borre de verdad del servidor.
+
+## 2026-12-29 · [grupo] A quien está desactivado se lo puede eliminar, si no puso ni debe plata
+
+**Qué se decide**: en Ajustes, una persona desactivada tiene «Eliminar» en lugar de «Renombrar». Antes de confirmar se ve de qué menús sale. Deja de verse para todos y su parte se reparte entre los demás. Con compras, gastos o pagos a su nombre no se puede.
+**Por qué**: Leo pidió que alguien que ya no viene no se vea más. Desactivar no alcanzaba: seguía en la lista de Ajustes y en los menús ya armados, con su parte del costo.
+**La invalidaría**: que se elimine a alguien por error; hoy no se puede deshacer y hay que sumarlo de nuevo a mano a cada menú.

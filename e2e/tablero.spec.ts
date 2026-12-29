@@ -1274,3 +1274,53 @@ test('T37 si hay cambios sin subir, lo guardado en el equipo no se toca', async 
   // Y se puede seguir cargando.
   await gasto(p, 'Carbón', '300', 'Ana (vos)', dia(0))
 })
+
+test('T38 eliminar a quien está desactivado: sale de los menús, su parte pasa a los demás y no se ve más', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const p = await equipo(browser)
+  const url = await crearGrupo(p, 'Finde con uno menos')
+  await compra(p, 'Almacén', 'Harina')
+  await menu(p, 'Guiso', dia(1), 'Harina', '2')
+  const otro = await equipo(browser)
+  await otro.goto(url)
+  await otro.getByRole('button', { name: /^Beto/ }).click()
+  await enBalances(otro)
+  await expect(region(otro, 'Saldos')).toContainText('Caro')
+  await expect(region(otro, 'Saldos')).toContainText('-$ 1.000')
+
+  await seccion(p, 'Ajustes').click()
+  await expect(p.getByRole('button', { name: /^Eliminar a/ })).toHaveCount(0)
+  await p.getByRole('button', { name: 'Desactivar a Caro' }).click()
+  await p.getByRole('button', { name: 'Eliminar a Caro' }).click()
+  const panel = p.getByRole('dialog', { name: 'Eliminar a Caro' })
+  await expect(panel).toContainText('No se puede deshacer')
+  await expect(panel.getByRole('listitem')).toHaveText(['Cena · Guiso'])
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    const r = await new AxeBuilder({ page: p }).analyze()
+    expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+  }
+  await panel.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(p.getByRole('listitem', { name: 'Caro' })).toBeVisible()
+  await p.getByRole('button', { name: 'Eliminar a Caro' }).click()
+  await panel.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await expect(p.getByRole('listitem', { name: 'Caro' })).toHaveCount(0)
+
+  // En el otro equipo desaparece sin recargar, y los $ 3.000 son entre dos.
+  await expect(region(otro, 'Saldos')).not.toContainText('Caro')
+  await expect(region(otro, 'Saldos')).toContainText('-$ 1.500')
+  await seccion(p, 'Actividad').click()
+  await expect(p.getByText(/Ana eliminó a Caro del grupo/)).toBeVisible()
+  await p.goto(url)
+  await expect(region(p, 'Saldos')).toContainText('+$ 1.500')
+  await expect(p.locator('body')).not.toContainText('Caro')
+
+  // Quien puso plata no se puede eliminar.
+  await gasto(p, 'Nafta', '900', 'Beto', dia(0))
+  await seccion(p, 'Ajustes').click()
+  await p.getByRole('button', { name: 'Desactivar a Beto' }).click()
+  await p.getByRole('button', { name: 'Eliminar a Beto' }).click()
+  await expect(p.getByRole('dialog', { name: 'No se puede eliminar a Beto' })).toContainText('las cuentas no cerrarían')
+  await p.getByRole('button', { name: 'Entendido' }).click()
+  await expect(p.getByRole('listitem', { name: 'Beto' })).toContainText('desactivado')
+})

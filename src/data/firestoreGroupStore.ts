@@ -164,7 +164,8 @@ export function createFirestoreGroupStore(): GroupStore {
       entry.data = null
       return
     }
-    entry.data = { group: entry.group, participants, purchases, menus, generalExpenses: general_expenses, leftoverResolutions: leftover_resolutions }
+    // Los eliminados no llegan a ninguna pantalla.
+    entry.data = { group: entry.group, participants: participants.filter((p) => !p.deletedAt), purchases, menus, generalExpenses: general_expenses, leftoverResolutions: leftover_resolutions }
   }
 
   /**
@@ -504,6 +505,16 @@ export function createFirestoreGroupStore(): GroupStore {
       if (fields.name !== undefined && fields.name !== before?.name) ops.push(line(token, participantActivity('rename', { id, name })))
       if (fields.active !== undefined && fields.active !== before?.active) ops.push(line(token, participantActivity(fields.active ? 'reactivate' : 'deactivate', { id, name })))
       return write(ops)
+    },
+
+    removeParticipant(token, id, { menuIds, resolutionIds }) {
+      const name = findDoc(token, 'participants', id)?.name ?? ''
+      return write([
+        { path: subPath(token, 'participants', id), type: 'update', data: { active: false, deletedAt: Date.now() } },
+        ...menuIds.map((m): Op => ({ path: subPath(token, 'menus', m), type: 'remove', data: { dinerIds: id } })),
+        ...resolutionIds.map((r): Op => ({ path: subPath(token, 'leftover_resolutions', r), type: 'remove', data: { participantIds: id } })),
+        line(token, participantActivity('delete', { id, name })),
+      ])
     },
 
     savePurchase: (token, purchase, opened) => save(token, 'purchases', purchase, opened),

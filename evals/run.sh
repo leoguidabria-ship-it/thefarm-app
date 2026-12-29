@@ -664,13 +664,18 @@ c127() { # Lo que está todo el día: budín, salame, pan
 c128() { # Si lo guardado en el equipo quedó a medias, se rehace solo y sin perder lo que no subió
   t007 C128 "si a lo guardado en el equipo le falta algo, la app lo baja de nuevo sola, y no toca los cambios sin subir" T34 T35 T36 T37
 }
+c129() { # Eliminar a quien ya se desactivó
+  local out u rc; pw_json; out=$(pw_ids T38); rc=$?
+  u=$(vt_ids src/lib Q14) || rc=1
+  [ $rc -eq 0 ] && ok "C129 eliminar a quien está desactivado lo saca de los menús y de la vista, sin romper las cuentas (T38, Q14)" || { ko "C129 eliminar a alguien del grupo"; ev "$out $u"; }
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

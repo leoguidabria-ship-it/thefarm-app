@@ -1,5 +1,6 @@
 // El contrato entre las pantallas y los datos. Lo implementa firestoreGroupStore.ts; las pantallas solo
 // conocen esto.
+import type { Removal } from '../lib/people'
 import type { ActivityEntry, GeneralExpense, Group, LeftoverResolution, Menu, Participant, Purchase } from '../types/domain'
 import type { LedgerInput } from '../lib/ledger'
 
@@ -87,6 +88,8 @@ export interface GroupStore {
    * de los dos deja línea de Actividad (spec 009, D5).
    */
   updateParticipant(token: string, id: string, patch: { name?: string; active?: boolean; avatar?: string | null; letIn?: boolean }): Promise<void>
+  /** Elimina a alguien del grupo y lo saca de los menús y sobrantes de `removal`, todo en el mismo lote. */
+  removeParticipant(token: string, id: string, removal: Pick<Removal, 'menuIds' | 'resolutionIds'>): Promise<void>
 
   /**
    * Alta o edición. Con `opened` (el documento tal como se abrió) no guarda si ya no es igual a lo último
