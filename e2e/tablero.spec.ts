@@ -1078,6 +1078,7 @@ test('T33 lo que está todo el día (budín, salame, pan) se carga con lo que ll
   await seccion(p, 'Menús').click()
   await budin.click()
   await expect(region(p, 'Qué lleva')).toContainText('Harina')
+  await expect(p.getByRole('dialog').getByTestId('menu-photo')).toHaveAttribute('src', /budin/)
   await p.getByRole('button', { name: 'Editar', exact: true }).click()
   await expect(p.getByRole('dialog', { name: 'Editar lo de todo el día' })).toContainText('se reparte entre 4')
   await guardar(p)
