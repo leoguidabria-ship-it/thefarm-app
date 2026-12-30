@@ -2,7 +2,9 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <!-- Con `viewport-fit=cover` el iPhone dice cuánto ocupan las esquinas y la raya de abajo; sin eso, `env(safe-area-inset-*)`
+         vale 0 y la barra de secciones queda en la curva de la pantalla. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- En iPhone y iPad no se declara el manifiesto (pwa/plugin.ts): en iOS anteriores a 26, esto hace que el ícono abra

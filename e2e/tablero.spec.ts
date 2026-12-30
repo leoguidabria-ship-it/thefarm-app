@@ -1471,3 +1471,48 @@ for (const [donde, opciones] of [['celular', {}], ['computadora', COMPU]] as con
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }
+
+// Un iPhone con la pantalla redondeada (393 × 852): 34 px abajo son de la raya de inicio y de la curva de las esquinas.
+const FRANJA = 34
+test('T43 en un iPhone la barra, el final de la pantalla y los paneles dejan libre la franja de abajo', async ({ browser }) => {
+  const p = await equipo(browser, { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true })
+  const url = await crearGrupo(p, 'Finde redondeado', SIETE)
+  await gasto(p, 'Leña', '6000', 'Beto', dia(0))
+  // Sin `viewport-fit=cover` el iPhone informa cero, y la franja de esta prueba no existiría en el teléfono.
+  await expect(p.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
+  const cdp = await p.context().newCDPSession(p)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: FRANJA, bottomMax: FRANJA } })
+  await p.goto(url)
+
+  const barra = p.getByTestId('bottom-nav')
+  await expect.poll(async () => (await barra.boundingBox())!.height).toBeGreaterThanOrEqual(56 + FRANJA)
+  const caja = (await barra.boundingBox())!
+  // La barra llega hasta el borde, para que no se vea lo que pasa por detrás; sus rótulos, no.
+  expect(Math.round(caja.y + caja.height)).toBe(852)
+  for (const link of await barra.getByRole('link').all()) {
+    const c = (await link.boundingBox())!
+    expect(c.y + c.height).toBeLessThanOrEqual(852 - FRANJA)
+  }
+  // Al final de cada sección, lo último queda arriba de la barra.
+  for (const nombre of ['Balances', 'Compras', 'Ajustes', 'Resumen']) {
+    await seccion(p, nombre).click()
+    await expect(seccion(p, nombre)).toHaveAttribute('aria-current', 'page')
+    const finDeLoUltimo = () =>
+      p.getByTestId('group-main').evaluate((el) => {
+        scrollTo(0, document.documentElement.scrollHeight)
+        return el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).paddingBottom)
+      })
+    await expect.poll(finDeLoUltimo).toBeLessThanOrEqual(caja.y)
+  }
+  // Un panel sin botones al pie («¿Qué querés cargar?») y uno con ellos.
+  await seccion(p, 'Compras').click()
+  await p.getByRole('button', { name: 'Cargar' }).click()
+  const panel = p.getByRole('dialog')
+  const abajo = async (nombre: RegExp) => {
+    const c = (await panel.getByRole('button', { name: nombre }).last().boundingBox())!
+    return c.y + c.height
+  }
+  await expect.poll(() => abajo(/./)).toBeLessThanOrEqual(852 - FRANJA)
+  await panel.getByRole('button', { name: /^Gasto Lo que no va/ }).click()
+  await expect.poll(() => abajo(/^Guardar$/)).toBeLessThanOrEqual(852 - FRANJA)
+})

@@ -166,7 +166,7 @@ export function GroupLayout() {
         <div
           data-testid="group-main"
           className={cn(
-            'flex-1 px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8',
+            'flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 lg:mx-auto lg:w-full lg:max-w-[76rem] lg:px-10 lg:pt-8',
             atHome ? 'lg:min-h-0 lg:pb-6 lg:pt-6' : 'lg:pb-10',
             meal && 'relative -mt-5 rounded-t-[20px] bg-background lg:mt-0 lg:rounded-none lg:pt-4',
           )}
