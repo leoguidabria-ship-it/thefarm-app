@@ -201,7 +201,7 @@ que deja la compilación; las otras ramas no se compilan. Los pasos y los valore
 | `money.ts` | Leer montos (pesos enteros, calculadora `+ - ×`), cantidades y porcentajes; `unitPriceFromTotal` (precio por unidad a partir del total pagado); mostrar `$ 12.500`, `+$ 17.500`, `1,5 kg`. ARS sin centavos; los centavos de un reparto se muestran redondeados al peso (medio hacia arriba, sobre el valor absoluto) |
 | `ids.ts` | Token del grupo (16 bytes, base64url, 22 caracteres), ids de documentos y `nextTimestamp` (estrictamente creciente) |
 | `dates.ts` | `todayISO`, validación y formato de fechas: se guardan `YYYY-MM-DD` y se muestran `30/12/2026`; en los renglones del tablero, `30/12` (`shortDate`) |
-| `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `byBalance` (saldos de más a favor a más en contra), `menuDetails`, `countedEntries` (los movimientos que el motor cuenta) |
+| `summary.ts` | `balanceBreakdown` (desglose de un saldo, D4), `headerTotals` (D9), `validatePurchaseEdit` (D12), `unassignedItems`, `resolvedLeftovers`, `byBalance` (saldos de más a favor a más en contra), `menuDetails`, `daySummary` (lo que le toca a cada uno por día, lo de todo el día y lo que no es de un día; el total es «Tu gasto»), `countedEntries` (los movimientos que el motor cuenta) |
 | `titles.ts` | Cómo se llama cada cosa en las listas, los avisos y la Actividad: `menuTitle`, `entryTitle` (una transferencia es `Ana → Beto`) |
 | `people.ts` | `removalOf`: de qué menús y sobrantes sale alguien al eliminarlo, o por qué no se puede |
 | `activity.ts` | Actividad: lo que guarda cada línea (`purchaseActivity`, `menuActivity`, …), su texto (`activitySentence`, `activityLine`: «Ana editó la compra «Súper Día» · $ 12.500 · 14:32»; sin quién, «Alguien») y `groupActivityByDay` («Hoy», «Ayer», `30/12/2026`) |
@@ -288,7 +288,7 @@ Rutas (`src/App.tsx`): `/`, `/crear` y `/g/:token`, que es Balances (índice) y 
 
 Un grupo de los recientes que ya no existe se saca de la lista y se pasa a «Entrá a tu grupo» con un aviso.
 
-Las secciones son cinco: Balances, Compras, Menús, Actividad y Ajustes; en la barra de abajo van en cinco columnas
+Las secciones son seis: Balances, Compras, Menús, Actividad, Ajustes y Resumen; en la barra de abajo van en seis columnas
 iguales. `GroupLayout` abre el grupo (y muestra su estado o el aviso sin conexión), pregunta «¿Quién sos?» si este
 equipo no lo sabe y dibuja la navegación. El corte es 1024 px (`lg:` y `useIsDesktop`): debajo, columna y barra
 inferior, con una cabecera (nombre del grupo, el botón de la sección y WhatsApp, que en Ajustes no va); desde ahí, barra lateral fija
@@ -386,6 +386,7 @@ centrada (`<dialog>` nativo). En el panel desde abajo (el cuerpo se desplaza y e
 Papelera, «Invitar al grupo» (WhatsApp o copiar el enlace, `Share.tsx`; el enlace escrito está a la vista en la computadora, y en el celular solo si no se pudo copiar), «Administrador», «Exportar movimientos» e «Instalar la app» («Instalarla en el celular»; nada si ya está instalada): secciones de Ajustes.
 «Entrá a tu grupo» deja pegar un enlace: la app instalada en un iPhone no comparte la memoria de Safari y los enlaces se abren en Safari.
 `screens/Activity.tsx` muestra la Actividad agrupada por día, lo más nuevo arriba, con «Ver más». Texto en español rioplatense.
+`screens/Summary.tsx` («Resumen», `/g/:token/resumen`) muestra lo que le toca a cada uno por día con `daySummary`: en la computadora, una tabla de personas por días con el total siempre a la vista; en el celular, un renglón por persona, con lo propio abierto. No guarda nada.
 
 El ticket de compra (`forms/PurchaseForm.tsx`) muestra una línea por ítem (56 px) y "Sumar ítem" abre `forms/ItemPanel.tsx`, un panel por ítem ("Listo" / "Listo y otro", que conserva categoría, unidad y forma de precio; al tocar una línea se edita y aparece "Quitar ítem", que respeta D12). El panel del ítem es un segundo `FormDrawer` hermano del ticket, que sigue montado debajo.
 
@@ -398,8 +399,8 @@ del sistema), `ChoiceButtons` (categoría, unidad, modo de precio, tipo de comid
 
 - `src/lib/ledger.test.ts`: casos `A01`–`A22` de la spec 001 y extras `B01`–`B06`.
 - `src/lib/lib.test.ts`: casos `U01`–`U14` de la spec 002.
-- `src/lib/tablero.test.ts`: `Q01`–`Q13`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
-- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) `T24`–`T26` (lo que se come, Menús para leer y la foto propia), `T27`–`T29` (formularios a medio cargar) y `T30` (marcar y deshacer un pago); `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
+- `src/lib/tablero.test.ts`: `Q01`–`Q15`, lo que calculan el tablero, la invitación (spec 007) y lo que se come.
+- `e2e/tablero.spec.ts`: flujos `T11`–`T18` y `T20`–`T22` de la spec 007, `T23` (menús antes que las compras) `T24`–`T26` (lo que se come, Menús para leer y la foto propia), `T27`–`T29` (formularios a medio cargar) y `T30` (marcar y deshacer un pago); `T42`, «Resumen»; `T19` (sin señal) está en `instalar.spec.ts`. `e2e/crear.ts` crea grupos desde `/crear` para todos los archivos.
 - `src/lib/activity.test.ts`: `T01`–`T04` (texto de cada línea y días). `src/lib/export.test.ts`: `H01`–`H06` (cómo se
   arma el archivo, C68) y `H07`–`H08` (cuadra con el «Total del grupo», C69).
 - `src/lib/avatar.test.ts`: `L01`–`L04`, qué se dibuja, el color y la marca; `src/data/device.test.ts`: `L05`, el código del equipo (spec 009).

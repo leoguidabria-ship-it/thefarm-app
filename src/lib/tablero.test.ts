@@ -9,7 +9,7 @@ import { fitInside, stockPhoto } from './menuPhoto'
 import { movementsCsv } from './export'
 import { blankAllDay, buildMenu, menuToDraft, withEveryone } from './forms'
 import { hasMovements, latestSpending, sortMenus } from './sorting'
-import { byBalance, ownFirst } from './summary'
+import { byBalance, daySummary, headerTotals, ownFirst } from './summary'
 import { removalOf } from './people'
 import { menuTitle } from './titles'
 
@@ -180,5 +180,34 @@ describe('tablero', () => {
     const line = { id: 'l', at: 1, actorId: 'a', action: 'create' as const, subject: 'menu' as const, subjectId: 'x', label: menuTitle(built.value), amount: null }
     expect(activitySentence(line, () => 'Ana')).toBe('Ana cargó «Budín», para todo el día')
     expect(movementsCsv({ ...input, menus: [built.value] })).toContain('Todo el día;Budín;')
+  })
+  test('Q15 lo que le toca a cada uno por día suma lo mismo que «Tu gasto», con centavos, lo de todo el día, gastos, sobrantes y la papelera', () => {
+    const item = (id: string, totalPrice: string) => ({ id, name: id, category: 'comida' as const, unit: 'u' as const, qtyPurchased: 1000, unitPrice: totalPrice, totalPrice })
+    const use = (purchaseItemId: string, qtyUsed = 1000) => ({ purchaseId: 'p', purchaseItemId, qtyUsed, allocatedCost: '0' })
+    const people = ['a', 'b', 'c'].map((id) => ({ id, name: id, defaultWeight: 1, active: true }))
+    const menus: Menu[] = [
+      { ...menu('almuerzo', '2026-12-31', 'almuerzo'), dinerIds: ['a', 'b', 'c'], consumptions: [use('fideos')] },
+      { ...menu('cena', '2026-12-31', 'cena'), dinerIds: ['a', 'b'], consumptions: [use('lechon')] },
+      { ...menu('sin', '2027-01-01', 'cena'), dinerIds: ['c'] },
+      { ...menu('budin', '2026-12-30', 'almuerzo'), allDay: true, until: '2027-01-03', dinerIds: ['a', 'b', 'c'], consumptions: [use('harina')] },
+      { ...menu('borrado', '2026-12-30', 'cena', 5), dinerIds: ['c'], consumptions: [use('hielo')] },
+    ]
+    const input = {
+      participants: people,
+      purchases: [{ ...purchase('p', '2026-12-30', 1), items: [item('fideos', '1000'), item('lechon', '7001'), item('harina', '500'), item('hielo', '900')], totalAmount: '9401' }],
+      menus,
+      generalExpenses: [{ ...entry('leña', 'expense', '2026-12-30', 2), amount: '3000', splits: ['a', 'b', 'c'].map((participantId) => ({ participantId, value: 1 })) }],
+      leftoverResolutions: [{ id: 'r', purchaseId: 'p', purchaseItemId: 'hielo', qtyResolved: 500, allocatedCost: '450', mode: 'split_participants' as const, participantIds: ['c'], createdAt: 3 }],
+    }
+    const s = daySummary(input, sortMenus(menus), ['a', 'b', 'c'])
+    expect(s.days).toEqual(['2026-12-31', '2027-01-01'])
+    for (const p of s.people) expect(p.total).toBe(headerTotals(input, p.participantId).yourSpend)
+    const [a, , c] = s.people
+    expect(a.byDay.get('2026-12-31')?.meals.map((m) => m.menu.id)).toEqual(['almuerzo', 'cena'])
+    expect(a.byDay.has('2027-01-01')).toBe(false)
+    expect(c.byDay.get('2027-01-01')).toMatchObject({ amount: '0', meals: [{ waiting: true }] })
+    expect(c.other).toBe('1450')
+    // Entre todos, lo que costó cada día, sin perder ni un centavo.
+    expect([s.dayTotals.get('2026-12-31'), s.dayTotals.get('2027-01-01'), s.allDayTotal, s.otherTotal, s.total]).toEqual(['8001', '0', '500', '3450', '11951'])
   })
 })

@@ -2,7 +2,7 @@
 //   N01–N05  cada cambio deja su línea, con quién, qué y monto (C63)
 //   N06–N08  la línea viaja en el mismo lote que el cambio: choque, sin señal y reglas viejas (C64)
 //   N09      el registro se lee solo con Actividad abierta, de a 50 (C66)
-//   N10      cinco secciones que entran a 360 px, y Actividad en la barra lateral (C67)
+//   N10      seis secciones que entran a 360 px, y Actividad en la barra lateral (C67)
 //   N11      «Exportar movimientos» baja el archivo (C70)
 //   G19      accesibilidad de Actividad y de lo nuevo de Ajustes, en claro y oscuro, a 375 y 1280
 // Lo que está en el servidor se mira con la API del emulador, como administrador (`Bearer owner`): nunca pasa por la
@@ -379,19 +379,19 @@ test('N09 el registro no se lee hasta abrir Actividad; trae 50 y «Ver más» tr
 
 // ---- C67 -----------------------------------------------------------------------------------------
 
-test('N10 a 360 px la barra de abajo muestra las cinco secciones enteras; la barra lateral tiene Actividad', async () => {
+test('N10 a 360 px la barra de abajo muestra las seis secciones enteras; la barra lateral tiene Actividad', async () => {
   await ana.setViewportSize({ width: 360, height: 740 })
   await ana.goto(groupUrl)
   const barra = ana.getByTestId('bottom-nav')
   const links = barra.getByRole('link')
-  await expect(links).toHaveText(['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes'])
+  await expect(links).toHaveText(['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes', 'Resumen'])
   const primera = await links.first().boundingBox()
   for (const link of await links.all()) {
     const caja = await link.boundingBox()
     expect(caja && caja.x >= 0 && caja.x + caja.width <= 360).toBe(true)
-    // Las cinco en un solo renglón y del mismo ancho: ninguna baja ni se achica.
+    // Las seis en un solo renglón y del mismo ancho: ninguna baja ni se achica.
     expect(caja?.y).toBe(primera?.y)
-    expect(Math.abs((caja?.width ?? 0) - 72)).toBeLessThanOrEqual(1)
+    expect(Math.abs((caja?.width ?? 0) - 60)).toBeLessThanOrEqual(1)
     expect(Math.min(caja?.width ?? 0, caja?.height ?? 0)).toBeGreaterThanOrEqual(44)
     // El rótulo entra en su lugar: no se corta ni se desborda.
     expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)

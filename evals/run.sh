@@ -317,7 +317,7 @@ c66() { # Actividad lee poco
 }
 c67() { # Cinco secciones que entran
   local out; pw_json; out=$(pw_ids N10 G19 G03 G06 G07 G15); local rc=$?
-  [ $rc -eq 0 ] && ok "C67 cinco secciones que entran a 360 px, Actividad en la barra lateral y axe en verde (N10, G19 y los de siempre)" || { ko "C67 cinco secciones que entran"; ev "$out"; }
+  [ $rc -eq 0 ] && ok "C67 seis secciones que entran a 360 px, Actividad en la barra lateral y axe en verde (N10, G19 y los de siempre)" || { ko "C67 seis secciones que entran"; ev "$out"; }
 }
 c68() { # El archivo está bien armado
   local out; out=$(vt_ids src/lib H01 H02 H03 H04 H05 H06); local rc=$?
@@ -516,7 +516,7 @@ c83() { # La letra es Figtree y nada se estira
   { [ $rc -eq 0 ] && [ -z "$viejo" ] && grep -q '@fontsource-variable/figtree' package.json; } && ok "C83 la letra es Figtree, nada se estira y no se pide afuera (T11: $out)" || { ko "C83 la letra es Figtree"; ev "$out $viejo"; }
 }
 c84() { t007 C84 "las listas son compactas y sin sombra, a 375 y 1280" T12; }
-c85() { t007 C85 "Balances va primero y a 360 px entran las cinco secciones" T13 N10 G19; }
+c85() { t007 C85 "Balances va primero y a 360 px entran las seis secciones" T13 N10 G19; }
 c86() { t007 C86 "a 1280 × 800 el tablero entra sin desplazar" T14; }
 c87() { # El tablero dice la verdad
   local out u rc; pw_json; out=$(pw_ids T15 T22 T23); rc=$?
@@ -675,13 +675,18 @@ c130() { # Los detalles de la revisión de diseño del 2026-12-25 que quedaban (
 c131() { # Lo de todo el día acompaña a las comidas, no compite
   t007 C131 "en Menús lo de todo el día va después de las comidas, en menos lugar y con letra más liviana" T41 T33
 }
+c132() { # «Resumen»: lo que le toca a cada uno por día
+  local out u rc; pw_json; out=$(pw_ids T42 N10); rc=$?
+  u=$(vt_ids src/lib Q15) || rc=1
+  [ $rc -eq 0 ] && ok "C132 «Resumen» dice lo que le toca a cada uno por día y cierra con «Tu gasto» (T42, N10, Q15)" || { ko "C132 «Resumen» por día"; ev "$out $u"; }
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c131; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c131; c132; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde
