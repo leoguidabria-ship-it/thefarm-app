@@ -16,6 +16,8 @@ export function mealSlot(today: string, hour: number): MealSlot {
   return { today, meal: hour < DINNER_HOUR ? 'almuerzo' : 'cena' }
 }
 
+/** `24 muffins · Del 30/12 al 03/01`; los días solos si no se anotó cuánto salió. */
+export const allDayLine = (m: Menu) => [m.yields, dayRange(m)].filter(Boolean).join(' · ')
 /** El último día en que está: el suyo, salvo lo que dura varios días. */
 export const lastDay = (m: Menu) => (m.allDay && m.until ? m.until : m.date)
 

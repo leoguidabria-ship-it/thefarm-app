@@ -62,6 +62,7 @@ export interface Menu {
   mealType: MealType;
   allDay?: boolean; // Budín, salame, pan: está todo el día, desde `date` hasta `until`, y es para todos. Su `mealType` no se mira
   until?: string; // YYYY-MM-DD, el último día de lo que está todo el día
+  yields?: string; // Cuánto salió de lo que está todo el día, como lo escriban: `24 muffins`
   title?: string;
   photo?: string | null; // La foto propia, adentro del grupo; sin ella va la de la app para ese título
   dinerIds: string[];

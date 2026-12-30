@@ -4,7 +4,7 @@ import type { GeneralExpense, Menu, Purchase } from '../types/domain'
 import { adminActivity, activitySentence } from './activity'
 import { shortDate } from './dates'
 import { inviteMessage, whatsappUrl } from './invite'
-import { currentMenu, dayRange, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
+import { allDayLine, currentMenu, dayRange, eaters, longDay, mealHeadline, mealSlot, mealWhen } from './meals'
 import { fitInside, stockPhoto } from './menuPhoto'
 import { movementsCsv } from './export'
 import { blankAllDay, buildMenu, menuToDraft, withEveryone } from './forms'
@@ -169,6 +169,11 @@ describe('tablero', () => {
     const built = buildMenu(input, { ...draft, title: ' Budín ' })
     if (!built.ok) throw new Error(built.message)
     expect(built.value).toMatchObject({ allDay: true, date: '2026-12-31', until: '2027-01-03', title: 'Budín', dinerIds: ['a', 'b'] })
+    expect('yields' in built.value).toBe(false)
+    const counted = buildMenu(input, { ...draft, title: 'Muffins', yields: ' 24 muffins ' })
+    if (!counted.ok) throw new Error(counted.message)
+    expect(allDayLine(counted.value)).toBe('24 muffins · Del 31/12 al 03/01')
+    expect(menuToDraft(counted.value).yields).toBe('24 muffins')
     // Al editarlo entra quien se sumó después y sigue quien se fue; a un menú no le cambia los comensales.
     expect(withEveryone(menuToDraft({ ...built.value, dinerIds: ['a', 'c'] }), ['a', 'b']).dinerIds).toEqual(['a', 'b', 'c'])
     expect(withEveryone(menuToDraft(menu('m', '2026-12-31', 'cena')), ['a', 'b']).dinerIds).toEqual(['a'])
