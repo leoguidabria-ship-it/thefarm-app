@@ -1385,3 +1385,33 @@ test('T40 en el celular los saldos arrancan con el propio y «Ver los 7»; los r
   await guardar(p)
   await expect(p.getByRole('alert')).toContainText('Poné dónde compraste')
 })
+
+for (const [donde, opciones] of [['celular', {}], ['computadora', COMPU]] as const) {
+  test(`T41 en Menús lo de todo el día acompaña: va después de las comidas, en menos lugar y con letra más liviana · ${donde}`, async ({ browser }) => {
+    const p = await equipo(browser, opciones)
+    await crearGrupo(p, 'Finde con budín')
+    await compra(p, 'Almacén')
+    await menu(p, 'Asado', dia(1))
+    // Sin nada cargado, se puede sumar igual.
+    await expect(region(p, 'Para todo el día')).toHaveCount(0)
+    await p.getByRole('button', { name: 'Sumar algo para todo el día' }).click()
+    const nombre = 'Budín húmedo de limón y vainilla, con nueces tostadas y semillas de amapola'
+    await p.getByLabel('¿Qué es?').fill(nombre)
+    await p.getByLabel('Desde').fill(dia(0))
+    await p.getByLabel('Hasta').fill(dia(3))
+    await guardar(p)
+    const budin = region(p, 'Para todo el día').getByRole('button', { name: new RegExp(nombre) })
+    await expect(budin).toBeVisible()
+    const comida = p.locator(`[data-date="${dia(1)}"]`).getByRole('button', { name: /Asado/ })
+    const mide = async (l: typeof budin) => ({ caja: (await l.boundingBox())!, peso: await l.locator('span').filter({ hasText: /Budín|Asado/ }).last().evaluate((el) => Number(getComputedStyle(el).fontWeight)) })
+    const [uno, otra] = [await mide(budin), await mide(comida)]
+    expect(uno.caja.y).toBeGreaterThan(otra.caja.y + otra.caja.height)
+    // Un nombre largo no lo agranda, y se sigue pudiendo tocar.
+    expect(uno.caja.height).toBeLessThan(otra.caja.height)
+    expect(uno.caja.height).toBeGreaterThanOrEqual(44)
+    expect(uno.peso).toBeLessThan(otra.peso)
+    // El nombre entero se lee al abrirlo.
+    await budin.click()
+    await expect(p.getByRole('heading', { name: nombre })).toBeVisible()
+  })
+}

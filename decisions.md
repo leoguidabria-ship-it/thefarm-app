@@ -750,3 +750,9 @@
 **Qué se decide**: en el celular, la cabecera es transparente solo arriba de todo; los saldos arrancan con el propio y «Ver los N» si hay más de tres personas. «Asignar a un menú» es el botón destacado de «Sin asignar». Los títulos de sección miden 16 px y los rótulos del resumen, 12 px. Sin lugar cargado, la compra pide «Poné dónde compraste».
 **Por qué**: revisión de diseño del 2026-12-25 (F5 a F11), y Leo pidió hacerlos el 2026-12-29. Al bajar, el nombre del grupo quedaba encima del plato; los saldos casi repetían «Quién le paga a quién»; el error hablaba de un «título» que el formulario no nombra.
 **La invalidaría**: que se busque el saldo de otra persona y no se encuentre detrás de «Ver los N».
+
+## 2026-12-29 · [diseño] En Menús, lo de todo el día va después de las comidas y con menos peso
+
+**Qué se decide**: el budín, los muffins y demás van debajo de los almuerzos y las cenas, sin tarjeta, con letra más liviana, el nombre en un renglón y sin el total. «Sumar algo para todo el día» deja de ser un botón a lo ancho y queda al pie de esa parte. El título mantiene los 16 px. Entero y con sus ingredientes se ve al abrirlo.
+**Por qué**: Leo vio que tenían la misma prioridad que un almuerzo o una cena: iban primero, con la misma tarjeta, y empujaban la primera comida a mitad de la pantalla.
+**La invalidaría**: que con muchos menús cargados no se encuentre cómo sumar algo para todo el día.

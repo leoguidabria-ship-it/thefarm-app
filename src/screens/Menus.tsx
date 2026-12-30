@@ -45,12 +45,13 @@ export function Menus() {
   const folds = past.length > 0 && coming.length > 0
 
   const card = (selected: boolean) => cn('block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')
-  // Lo que está todo el día va junto y primero: no es de un día, y en la lista de cada día se repetiría.
+  // Lo que está todo el día acompaña: va después de los almuerzos y las cenas, sin tarjeta, con letra más liviana y el nombre
+  // en un renglón. Entero, y con lo que costó, se ve al abrirlo.
   const allDay = (some: Menu[]) =>
     some.some((m) => m.allDay) ? (
-      <section aria-label="Para todo el día" className="space-y-2">
-        <h3 className="text-base font-bold">Para todo el día</h3>
-        <ul className="surface divide-y overflow-clip">
+      <section aria-label="Para todo el día" className="space-y-1">
+        <h3 className="text-base font-semibold text-muted-foreground">Para todo el día</h3>
+        <ul className="divide-y">
           {some
             .filter((m) => m.allDay)
             .map((m) => {
@@ -58,12 +59,14 @@ export function Menus() {
               const selected = m.id === selectedId
               return (
                 <li key={m.id}>
-                  <button type="button" onClick={() => setPanel({ kind: 'view', id: m.id })} aria-current={selected ? 'true' : undefined} className={cn(card(selected), 'space-y-0.5 px-3 py-2 -outline-offset-2')}>
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 font-semibold wrap-anywhere">{m.title}</span>
-                      {d.items.length > 0 ? <span className="shrink-0 font-semibold">{formatMoney(d.total)}</span> : null}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setPanel({ kind: 'view', id: m.id })}
+                    aria-current={selected ? 'true' : undefined}
+                    className={cn('-mx-3 block min-h-11 w-[calc(100%+1.5rem)] rounded-lg px-3 py-2 text-left hover:bg-accent/60 focus-visible:-outline-offset-4', selected && 'bg-accent outline-2 -outline-offset-2 outline-selected outline-solid')}
+                  >
+                    <span className="block truncate text-[15px]">{m.title}</span>
+                    <span className="block text-[13px] text-muted-foreground">
                       {dayRange(m)} · {d.items.length === 0 ? 'sin compras asignadas' : `${formatMoney(d.perDiner[0]?.amount ?? 0)} por persona`}
                     </span>
                     {pending.has(m.id) ? <NotUploaded /> : null}
@@ -116,16 +119,18 @@ export function Menus() {
       <Button className="w-full" onClick={() => setPanel({ kind: 'new' })}>
         <Plus /> {panel?.kind !== 'new' && readUnfinished(token, meId, 'menu') ? 'Seguir con el menú sin terminar' : 'Armar un menú'}
       </Button>
-      <Button variant="outline" className="w-full" onClick={() => setPanel({ kind: 'newAllDay' })}>
-        <Croissant /> {panel?.kind !== 'newAllDay' && readUnfinished(token, meId, 'allDay') ? 'Seguir con lo de todo el día' : 'Sumar algo para todo el día'}
-      </Button>
       {menus.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           Todavía no hay menús. Podés armarlos ahora y asignarles las compras después.
         </p>
       ) : null}
-      {allDay(folds ? coming : menus)}
       {days(folds ? coming : menus)}
+      <div className="space-y-1 border-t pt-4">
+        {allDay(folds ? coming : menus)}
+        <Button variant="ghost" className="-ml-3 px-3 text-primary-text" onClick={() => setPanel({ kind: 'newAllDay' })}>
+          <Croissant /> {panel?.kind !== 'newAllDay' && readUnfinished(token, meId, 'allDay') ? 'Seguir con lo de todo el día' : 'Sumar algo para todo el día'}
+        </Button>
+      </div>
       {folds ? (
         <>
           <button type="button" aria-expanded={showPast} onClick={() => setShowPast(!showPast)} className="surface flex min-h-11 w-full items-center gap-2 px-3 text-left text-[15px] hover:bg-accent/60">
@@ -134,8 +139,8 @@ export function Menus() {
             </span>
             <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', showPast && 'rotate-180')} />
           </button>
-          {showPast ? allDay(past) : null}
           {showPast ? days(past) : null}
+          {showPast ? allDay(past) : null}
         </>
       ) : null}
     </div>

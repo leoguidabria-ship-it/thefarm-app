@@ -672,13 +672,16 @@ c129() { # Eliminar a quien ya se desactivó
 c130() { # Los detalles de la revisión de diseño del 2026-12-25 que quedaban (F5 a F11)
   t007 C130 "la cabecera no se encima con el plato, los saldos arrancan plegados en el celular y los títulos y rótulos se leen" T39 T40 T24
 }
+c131() { # Lo de todo el día acompaña a las comidas, no compite
+  t007 C131 "en Menús lo de todo el día va después de las comidas, en menos lugar y con letra más liviana" T41 T33
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c131; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde
