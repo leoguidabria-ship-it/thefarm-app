@@ -343,7 +343,7 @@ html {
 /* Celular acostado: sin video; el logo se achica hasta entrar entero junto con el botón. */
 @media (orientation: landscape) {
   .entrada-boton {
-    bottom: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
   }
   .entrada-logo {
     top: calc((100cqh - 68px) / 2);

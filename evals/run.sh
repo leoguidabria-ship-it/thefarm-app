@@ -680,13 +680,16 @@ c132() { # «Resumen»: lo que le toca a cada uno por día
   u=$(vt_ids src/lib Q15) || rc=1
   [ $rc -eq 0 ] && ok "C132 «Resumen» dice lo que le toca a cada uno por día y cierra con «Tu gasto» (T42, N10, Q15)" || { ko "C132 «Resumen» por día"; ev "$out $u"; }
 }
+c133() { # La franja de abajo del iPhone: esquinas redondeadas y raya de inicio
+  t007 C133 "en un iPhone la barra de abajo, el final de la pantalla y los paneles no quedan en la curva" T43
+}
 c126() { # Ninguna prueba de pantalla queda afuera del resumen, aunque ningún chequeo la nombre
   local out rc; pw_json
   out=$(node -e "const {stats:t,errors}=require('./evals/playwright.json');const mal=t.unexpected+t.flaky+t.skipped+(errors||[]).length;console.log(t.expected+' pasan, '+t.unexpected+' fallan, '+t.flaky+' dudosas, '+t.skipped+' salteadas');process.exit(t.expected>0&&mal===0?0:1)" 2>&1); rc=$?
   [ $rc -eq 0 ] && ok "C126 pasan todas las pruebas de pantalla, sin salteadas ($out)" || { ko "C126 hay pruebas de pantalla que fallan o se saltean"; ev "$out"; }
 }
 
-c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c131; c132; c126
+c106; c107; c108; c109; c110; c111; c112; c113; c115; c116; c117; c118; c119; c120; c121; c122; c123; c124; c125; c127; c128; c129; c130; c131; c132; c133; c126
 rm -f evals/playwright.json
 
 c96() { # Sigue todo en verde

@@ -295,6 +295,9 @@ inferior, con una cabecera (nombre del grupo, el botón de la sección y WhatsAp
 (logo, nombre del grupo en hasta dos renglones, secciones y WhatsApp abajo), Compras y Menús con la lista a la
 izquierda y el detalle a la derecha (`DetailColumnContext`), y Ajustes en dos columnas.
 
+La página ocupa toda la pantalla del iPhone (`viewport-fit=cover` en `index.html`), así que lo que va pegado abajo tiene que
+sumar `env(safe-area-inset-bottom)`: la barra, el final de cada sección, los paneles, el aviso de guardado y la flecha de la entrada.
+
 ### Balances, el tablero
 
 | Ancho | Orden |

@@ -45,7 +45,11 @@ function BottomPanel({ onClose, title, description, children, footer }: Props) {
         <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-4" data-vaul-no-drag>
           {children}
         </div>
-        {footer ? <div className="flex min-w-0 shrink-0 gap-2 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div> : null}
+        {footer ? (
+          <div className="flex min-w-0 shrink-0 gap-2 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
+        ) : (
+          <div aria-hidden="true" className="h-[env(safe-area-inset-bottom)] shrink-0" />
+        )}
       </DrawerContent>
     </Drawer>
   )

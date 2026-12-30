@@ -762,3 +762,9 @@
 **Qué se decide**: una sexta sección, debajo de Ajustes, con cada persona, lo que le toca cada día según las comidas en las que está, lo de todo el día aparte (dura varios días y no es de uno), los gastos y sobrantes en otra columna y el total, que es «Tu gasto» de Balances. Un día sin comidas suyas dice «No come»; una comida sin compras, «Sin compras». Lo que está sin asignar se avisa arriba y no se le suma a nadie. No cambia ninguna cuenta ni lo que se guarda.
 **Por qué**: Leo buscó en Balances cuánto paga cada uno por día y no estaba en ninguna pantalla: solo la suma. Pidió verlo aparte, debajo de Ajustes, y aprobó la muestra el 2026-12-30.
 **La invalidaría**: que seis secciones resulten muchas en la barra del celular, o que se lea el total como lo que cada uno debe.
+
+## 2026-12-30 · [pantallas] La página ocupa toda la pantalla del iPhone y deja libre la franja de abajo
+
+**Qué se decide**: `index.html` lleva `viewport-fit=cover`. La barra de secciones llega hasta el borde pero sus íconos y rótulos quedan arriba de la franja de la raya de inicio; lo mismo el final de cada sección y los paneles.
+**Por qué**: en un iPhone 16, Leo vio cortados «Balances» y «Resumen», los dos de las puntas: caían en la curva de las esquinas. La barra ya sumaba `env(safe-area-inset-bottom)`, pero sin `viewport-fit=cover` el iPhone informa cero. Una captura no lo muestra, porque sale sin las esquinas.
+**La invalidaría**: que en algún iPhone aparezca una franja vacía de más, o que lo de arriba quede debajo de la hora.
