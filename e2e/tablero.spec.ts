@@ -198,10 +198,10 @@ test('T12 con 7 personas las listas son compactas y ninguna tarjeta tiene sombra
   expect(Math.min(caja.width, caja.height)).toBeGreaterThanOrEqual(44)
 })
 
-test('T13 Balances es la primera sección en las dos barras y la que abre el enlace; a 360 entran las cinco', async ({ browser }) => {
+test('T13 Balances es la primera sección en las dos barras y la que abre el enlace; a 360 entran las seis', async ({ browser }) => {
   const p = await equipo(browser)
   const url = await crearGrupo(p, 'Finde del orden', ['Ana', 'Beto'])
-  const orden = ['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes']
+  const orden = ['Balances', 'Compras', 'Menús', 'Actividad', 'Ajustes', 'Resumen']
   await p.setViewportSize({ width: 360, height: 640 })
   await p.goto(url)
   await enBalances(p)

@@ -2,7 +2,7 @@
 //   N01–N05  cada cambio deja su línea, con quién, qué y monto (C63)
 //   N06–N08  la línea viaja en el mismo lote que el cambio: choque, sin señal y reglas viejas (C64)
 //   N09      el registro se lee solo con Actividad abierta, de a 50 (C66)
-//   N10      cinco secciones que entran a 360 px, y Actividad en la barra lateral (C67)
+//   N10      seis secciones que entran a 360 px, y Actividad en la barra lateral (C67)
 //   N11      «Exportar movimientos» baja el archivo (C70)
 //   G19      accesibilidad de Actividad y de lo nuevo de Ajustes, en claro y oscuro, a 375 y 1280
 // Lo que está en el servidor se mira con la API del emulador, como administrador (`Bearer owner`): nunca pasa por la
