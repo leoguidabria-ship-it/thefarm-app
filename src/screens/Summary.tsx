@@ -237,7 +237,7 @@ function Meals({ person, today, hasOther, className }: { person: PersonDays; tod
 function Block({ title, amount, waiting, meals, name }: { title: string; amount: string; waiting: boolean; meals: PersonMeal[]; name: (m: PersonMeal) => string }) {
   return (
     <section aria-label={title}>
-      <div className="flex items-baseline justify-between gap-3 text-[15px] font-semibold">
+      <div className="flex items-baseline justify-between gap-3 text-base font-semibold">
         <h3>{title}</h3>
         {waiting ? null : <span className="shrink-0">{formatMoney(amount)}</span>}
       </div>

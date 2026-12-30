@@ -1383,7 +1383,7 @@ test('T40 en el celular los saldos arrancan con el propio y «Ver los 7»; los r
     }
   }
   // Ningún título de sección es más chico que el texto.
-  for (const ruta of ['', '/compras', '/menus', '/actividad', '/ajustes']) {
+  for (const ruta of ['', '/compras', '/menus', '/actividad', '/ajustes', '/resumen']) {
     await p.goto(`${url}${ruta}`)
     await expect(p.getByRole('heading', { level: 2 }).first()).toBeAttached()
     for (const letra of await p.locator('h3').evaluateAll((hs) => hs.map((h) => parseFloat(getComputedStyle(h).fontSize)))) expect(letra).toBeGreaterThanOrEqual(16)
@@ -1422,5 +1422,52 @@ for (const [donde, opciones] of [['celular', {}], ['computadora', COMPU]] as con
     // El nombre entero se lee al abrirlo.
     await budin.click()
     await expect(p.getByRole('heading', { name: nombre })).toBeVisible()
+  })
+}
+
+for (const [donde, opciones] of [['celular', {}], ['computadora', COMPU]] as const) {
+  test(`T42 «Resumen» muestra lo que le toca a cada uno por día, y su total es «Tu gasto» · ${donde}`, async ({ browser }) => {
+    const p = await equipo(browser, opciones)
+    await crearGrupo(p, 'Finde por día')
+    await seccion(p, 'Resumen').click()
+    await expect(p.getByText('Todavía no hay comidas')).toBeVisible()
+
+    await compra(p, 'Almacén')
+    await menu(p, 'Asado', dia(1))
+    await gasto(p, 'Leña', '6000', 'Beto', dia(0))
+    await compra(p, 'Kiosco', 'Fernet')
+    // Una comida sin Caro y todavía sin compras.
+    await seccion(p, 'Menús').click()
+    await p.getByRole('button', { name: 'Armar un menú' }).click()
+    await p.getByLabel('Fecha').fill(dia(2))
+    await p.getByRole('group', { name: 'Tipo de comida' }).getByRole('button', { name: 'Almuerzo' }).click()
+    await p.getByRole('group', { name: 'Comensales' }).getByRole('button', { name: 'Todos' }).click()
+    await p.getByRole('group', { name: 'Comensales' }).getByRole('button', { name: /Caro/ }).click()
+    await guardar(p)
+    await expect(p.locator(`[data-date="${dia(2)}"]`)).toContainText('Sin compras asignadas')
+
+    // De cada uno: $ 1.000 del asado y $ 2.000 de la leña. Lo sin asignar se avisa y no suma.
+    await seccion(p, 'Balances').click()
+    await expect(region(p, 'Resumen')).toContainText('$ 3.000')
+    await seccion(p, 'Resumen').click()
+    await expect(p.getByText(/Quedan \$\s3\.000 sin asignar/)).toBeVisible()
+    const abrir = (n: string) => p.getByRole('button', { name: new RegExp(`^${n}`) })
+    if (donde === 'computadora') {
+      const fila = (n: string) => p.getByRole('row', { name: new RegExp(`^${n}`) }).getByRole('cell')
+      await expect(fila('Ana')).toHaveText([/\$\s1\.000.*Cena/, 'Sin compras', /\$\s2\.000/, /\$\s3\.000/])
+      await expect(fila('Caro')).toHaveText([/\$\s1\.000.*Cena/, 'No come', /\$\s2\.000/, /\$\s3\.000/])
+      await expect(fila('Entre todos')).toHaveText([/\$\s3\.000/, /\$\s0/, /\$\s6\.000/, /\$\s9\.000/])
+    } else {
+      // Arranca abierto lo propio, y los renglones dicen el total de cada uno.
+      await expect(abrir('Ana')).toHaveAttribute('aria-expanded', 'true')
+      for (const n of ['Ana', 'Beto', 'Caro']) await expect(abrir(n)).toContainText('3.000')
+    }
+    await abrir('Caro').click()
+    await expect(p.getByRole('region', { name: /^Mañana/ })).toContainText('Cena · Asado')
+    await expect(region(p, 'Gastos y sobrantes')).toContainText('2.000')
+    await expect(p.getByText('Almuerzo', { exact: true })).toHaveCount(0)
+    await abrir('Beto').click()
+    await expect(p.getByText('Almuerzo', { exact: true })).toBeVisible()
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }

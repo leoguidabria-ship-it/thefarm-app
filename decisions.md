@@ -756,3 +756,9 @@
 **Qué se decide**: el budín, los muffins y demás van debajo de los almuerzos y las cenas, sin tarjeta, con letra más liviana, el nombre en un renglón y sin el total. «Sumar algo para todo el día» deja de ser un botón a lo ancho y queda al pie de esa parte. El título mantiene los 16 px. Entero y con sus ingredientes se ve al abrirlo. En lugar de lo que sale por persona se ve cuánto salió, un campo opcional de texto libre («2 budines», «24 muffins»); abierto, el costo es el total.
 **Por qué**: Leo vio que tenían la misma prioridad que un almuerzo o una cena: iban primero, con la misma tarjeta, y empujaban la primera comida a mitad de la pantalla. También dijo que lo que sale por persona no hace falta y cuánto rindió cada receta.
 **La invalidaría**: que con muchos menús cargados no se encuentre cómo sumar algo para todo el día.
+
+## 2026-12-30 · [pantallas] «Resumen»: lo que le toca a cada uno por día, en una sección aparte
+
+**Qué se decide**: una sexta sección, debajo de Ajustes, con cada persona, lo que le toca cada día según las comidas en las que está, lo de todo el día aparte (dura varios días y no es de uno), los gastos y sobrantes en otra columna y el total, que es «Tu gasto» de Balances. Un día sin comidas suyas dice «No come»; una comida sin compras, «Sin compras». Lo que está sin asignar se avisa arriba y no se le suma a nadie. No cambia ninguna cuenta ni lo que se guarda.
+**Por qué**: Leo buscó en Balances cuánto paga cada uno por día y no estaba en ninguna pantalla: solo la suma. Pidió verlo aparte, debajo de Ajustes, y aprobó la muestra el 2026-12-30.
+**La invalidaría**: que seis secciones resulten muchas en la barra del celular, o que se lea el total como lo que cada uno debe.

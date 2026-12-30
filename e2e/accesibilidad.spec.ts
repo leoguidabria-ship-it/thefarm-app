@@ -71,6 +71,11 @@ for (const [width, height] of TAMANOS) {
       await expect(page.getByRole('region', { name: 'Papelera' })).toBeVisible()
       problemas.push(...(await revisar('Ajustes')))
 
+      await page.goto(`${groupUrl}/resumen`)
+      await page.getByRole('button', { name: /^Beto/ }).click()
+      await expect(page.getByRole('region', { name: /miércoles 30\/12|Miércoles 30\/12/ })).toBeVisible()
+      problemas.push(...(await revisar('Resumen')))
+
       expect(problemas).toEqual([])
     })
   }
