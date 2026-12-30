@@ -323,7 +323,8 @@ Por dentro son un `Menu` con `allDay: true` y `until` (el último día, inclusiv
 son los mismos y no cambian las reglas de Firestore; `mealType` va en `almuerzo`, que es lo que ellas exigen, y no se mira.
 Arrancan con los días del finde (`WEEKEND` en `src/lib/forms.ts`: 30/12 al 3/1), que se pueden cambiar en cada uno. Son para
 todos: al guardar, los comensales son todos los activos (`withEveryone`). En Menús van juntos, después de los
-almuerzos y las cenas, sin tarjeta y con el nombre en un renglón: acompañan, no compiten. En Balances
+almuerzos y las cenas, sin tarjeta y con el nombre en un renglón: acompañan, no compiten. Se anota cuánto salió (`yields`,
+texto libre: «24 muffins») y se ve lo que costó en total, no por persona. En Balances
 acompañan al menú en un renglón («Todo el día: Budín, Salame») y ocupan la foto solo si no queda ningún menú por venir. Un
 equipo con una versión anterior los muestra como un almuerzo del primer día y, si los edita, los vuelve un almuerzo.
 

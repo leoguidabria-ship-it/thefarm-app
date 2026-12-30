@@ -95,7 +95,7 @@ export function MenuForm({ onClose, editing, initial, allDay = (editing ?? initi
                 <span className="font-medium">{allDay ? 'Total' : 'Total del menú'}</span>
                 <strong className="text-lg" data-testid="menu-total">{formatMoney(preview.total)}</strong>
               </p>
-              {preview.perDiner.length > 0 ? (
+              {!allDay && preview.perDiner.length > 0 ? (
                 <p className="flex items-baseline justify-between text-muted-foreground">
                   <span>Por persona</span>
                   <span data-testid="menu-per-diner">{preview.perDiner.map((s) => formatMoney(s.amount)).filter((v, i, a) => a.indexOf(v) === i).join(' a ')}</span>
@@ -124,6 +124,9 @@ export function MenuForm({ onClose, editing, initial, allDay = (editing ?? initi
           <>
             <Field label="¿Qué es?" hint={draft.lines.length > 0 ? 'Si no escribís nada, lleva el nombre de lo que agregaste.' : 'Ej.: Budín de limón, salame o pan.'}>
               <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} autoComplete="off" />
+            </Field>
+            <Field label="¿Cuánto salió? (opcional)" hint="Ej.: 24 muffins.">
+              <Input value={draft.yields ?? ''} onChange={(e) => setDraft({ ...draft, yields: e.target.value })} autoComplete="off" />
             </Field>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(9.25rem,1fr))] gap-3">
               <DateField label="Desde" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />

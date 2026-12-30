@@ -3,7 +3,7 @@ import { Avatar } from '@/components/Avatar'
 import { FormDrawer } from '@/components/FormDrawer'
 import { MenuPhoto } from '@/components/MenuPhoto'
 import { Button } from '@/components/ui/button'
-import { dayRange, longDay } from '@/lib/meals'
+import { allDayLine, longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { menuDetails } from '@/lib/summary'
 import { menuTitle } from '@/lib/titles'
@@ -22,7 +22,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
       main
       onClose={onClose}
       title={menuTitle(menu)}
-      description={menu.allDay ? dayRange(menu) : longDay(menu.date, today)}
+      description={menu.allDay ? allDayLine(menu) : longDay(menu.date, today)}
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onEdit}>
@@ -63,7 +63,7 @@ export function MenuView({ menu, today, onEdit, onClose }: { menu: Menu; today: 
       </section>
       {d.items.length > 0 && d.perDiner.length > 0 ? (
         <p className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-muted px-3.5 text-[15px]">
-          Por persona <strong>{formatMoney(d.perDiner[0].amount)}</strong>
+          {menu.allDay ? 'Total' : 'Por persona'} <strong>{formatMoney(menu.allDay ? d.total : d.perDiner[0].amount)}</strong>
         </p>
       ) : null}
     </FormDrawer>

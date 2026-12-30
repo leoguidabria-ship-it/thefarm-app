@@ -753,6 +753,6 @@
 
 ## 2026-12-29 · [diseño] En Menús, lo de todo el día va después de las comidas y con menos peso
 
-**Qué se decide**: el budín, los muffins y demás van debajo de los almuerzos y las cenas, sin tarjeta, con letra más liviana, el nombre en un renglón y sin el total. «Sumar algo para todo el día» deja de ser un botón a lo ancho y queda al pie de esa parte. El título mantiene los 16 px. Entero y con sus ingredientes se ve al abrirlo.
-**Por qué**: Leo vio que tenían la misma prioridad que un almuerzo o una cena: iban primero, con la misma tarjeta, y empujaban la primera comida a mitad de la pantalla.
+**Qué se decide**: el budín, los muffins y demás van debajo de los almuerzos y las cenas, sin tarjeta, con letra más liviana, el nombre en un renglón y sin el total. «Sumar algo para todo el día» deja de ser un botón a lo ancho y queda al pie de esa parte. El título mantiene los 16 px. Entero y con sus ingredientes se ve al abrirlo. En lugar de lo que sale por persona se ve cuánto salió, un campo opcional de texto libre («2 budines», «24 muffins»); abierto, el costo es el total.
+**Por qué**: Leo vio que tenían la misma prioridad que un almuerzo o una cena: iban primero, con la misma tarjeta, y empujaban la primera comida a mitad de la pantalla. También dijo que lo que sale por persona no hace falta y cuánto rindió cada receta.
 **La invalidaría**: que con muchos menús cargados no se encuentre cómo sumar algo para todo el día.

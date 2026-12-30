@@ -1032,10 +1032,12 @@ test('T33 lo que está todo el día (budín, salame, pan) se carga con lo que ll
   await guardar(p)
   await expect(formulario.getByRole('alert')).toContainText('Poné qué es')
   await p.getByLabel('¿Qué es?').fill('Budín de limón')
+  await p.getByLabel('¿Cuánto salió? (opcional)').fill('2 budines')
   // Si se cierra sin guardar, sigue donde quedó.
   await p.reload()
   await p.getByRole('button', { name: 'Seguir con lo de todo el día' }).click()
   await expect(p.getByLabel('¿Qué es?')).toHaveValue('Budín de limón')
+  await expect(p.getByLabel('¿Cuánto salió? (opcional)')).toHaveValue('2 budines')
   await expect(p.getByLabel('Hasta')).toHaveValue(dia(3))
   await p.getByRole('button', { name: 'Agregar ingrediente o producto' }).click()
   await p.getByRole('group', { name: 'Elegir producto' }).getByRole('button', { name: /Harina/ }).click()
@@ -1045,7 +1047,8 @@ test('T33 lo que está todo el día (budín, salame, pan) se carga con lo que ll
   const lista = region(p, 'Para todo el día')
   const corto = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
   const budin = lista.getByRole('button', { name: /Budín de limón/ })
-  await expect(budin).toContainText(`Del ${corto(dia(0))} al ${corto(dia(3))} · $ 1.000 por persona`)
+  await expect(budin).toContainText(`2 budines · Del ${corto(dia(0))} al ${corto(dia(3))}`)
+  await expect(budin).not.toContainText('por persona')
 
   // Un salame suelto pasa de «Sin asignar» sin escribirle el nombre.
   await balances(p)
@@ -1084,7 +1087,13 @@ test('T33 lo que está todo el día (budín, salame, pan) se carga con lo que ll
   await p.getByRole('button', { name: 'Editar', exact: true }).click()
   await expect(p.getByRole('dialog', { name: 'Editar lo de todo el día' })).toContainText('se reparte entre 4')
   await guardar(p)
-  await expect(budin).toContainText('$ 750 por persona')
+  await budin.click()
+  await expect(region(p, 'Quiénes comen')).toContainText('Dani')
+  // Lo que costó se ve entero, no por persona.
+  await expect(p.getByRole('dialog')).toContainText('Total $ 3.000')
+  await expect(p.getByRole('dialog')).not.toContainText('Por persona')
+  await expect(p.getByRole('dialog')).toContainText('2 budines')
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click()
 
   await lista.getByRole('button', { name: /Salame/ }).click()
   await p.getByRole('button', { name: 'Editar', exact: true }).click()

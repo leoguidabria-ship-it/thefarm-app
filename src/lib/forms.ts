@@ -364,6 +364,8 @@ export interface MenuDraft {
   /** Está todo el día, para todos, desde `date` hasta `until`. */
   allDay?: boolean
   until?: string
+  /** Cuánto salió, como lo escriban: `24 muffins`. Solo de lo que está todo el día. */
+  yields?: string
   title: string
   /** La foto propia, o null si va la de la app. */
   photo: string | null
@@ -393,7 +395,7 @@ export function menuToDraft(m: Menu): MenuDraft {
   return {
     date: m.date,
     mealType: m.mealType,
-    ...(m.allDay ? { allDay: true, until: m.until ?? m.date } : {}),
+    ...(m.allDay ? { allDay: true, until: m.until ?? m.date, yields: m.yields ?? '' } : {}),
     title: m.title ?? '',
     photo: m.photo ?? null,
     dinerIds: [...m.dinerIds],
@@ -537,6 +539,7 @@ export function buildMenu(input: LedgerInput, typed: MenuDraft, editing?: Menu):
       date: draft.date,
       mealType: draft.mealType,
       ...(draft.allDay ? { allDay: true, until: draft.until } : {}),
+      ...(draft.allDay && draft.yields?.trim() ? { yields: draft.yields.trim() } : {}),
       // Un salame solo no necesita que le escriban «Salame».
       title: draft.title.trim() || (draft.allDay ? listed(preview.lines.map((l) => l.name)) : undefined),
       ...(draft.photo ? { photo: draft.photo } : {}),

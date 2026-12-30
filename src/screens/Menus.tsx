@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useIsDesktop } from '@/components/useIsDesktop'
 import { useMealSlot } from '@/components/useMealSlot'
 import { readUnfinished } from '@/data/device'
-import { dayRange, lastDay, longDay } from '@/lib/meals'
+import { allDayLine, lastDay, longDay } from '@/lib/meals'
 import { formatMoney } from '@/lib/money'
 import { sortMenus } from '@/lib/sorting'
 import { menuDetails } from '@/lib/summary'
@@ -46,7 +46,7 @@ export function Menus() {
 
   const card = (selected: boolean) => cn('block w-full space-y-1 p-3 text-left hover:bg-accent/60 focus-visible:outline-4', selected && 'bg-accent outline-2 outline-offset-2 outline-selected outline-solid')
   // Lo que está todo el día acompaña: va después de los almuerzos y las cenas, sin tarjeta, con letra más liviana y el nombre
-  // en un renglón. Entero, y con lo que costó, se ve al abrirlo.
+  // en un renglón. Entero, con lo que lleva y lo que costó, se ve al abrirlo.
   const allDay = (some: Menu[]) =>
     some.some((m) => m.allDay) ? (
       <section aria-label="Para todo el día" className="space-y-1">
@@ -55,7 +55,6 @@ export function Menus() {
           {some
             .filter((m) => m.allDay)
             .map((m) => {
-              const d = menuDetails(data, m)
               const selected = m.id === selectedId
               return (
                 <li key={m.id}>
@@ -67,7 +66,8 @@ export function Menus() {
                   >
                     <span className="block truncate text-[15px]">{m.title}</span>
                     <span className="block text-[13px] text-muted-foreground">
-                      {dayRange(m)} · {d.items.length === 0 ? 'sin compras asignadas' : `${formatMoney(d.perDiner[0]?.amount ?? 0)} por persona`}
+                      {allDayLine(m)}
+                      {m.consumptions.length === 0 ? ' · sin compras asignadas' : ''}
                     </span>
                     {pending.has(m.id) ? <NotUploaded /> : null}
                   </button>
