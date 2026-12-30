@@ -1,4 +1,4 @@
-import { History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, History, Scale, Settings as SettingsIcon, ShoppingCart, UtensilsCrossed } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import logoOnDark from '@/assets/logo-fondo-oscuro.webp'
@@ -28,6 +28,7 @@ const TABS = [
   { to: 'menus', label: 'Menús', icon: UtensilsCrossed, end: false },
   { to: 'actividad', label: 'Actividad', icon: History, end: false },
   { to: 'ajustes', label: 'Ajustes', icon: SettingsIcon, end: false },
+  { to: 'resumen', label: 'Resumen', icon: CalendarDays, end: false },
 ] as const
 
 export function GroupLayout() {
@@ -172,14 +173,14 @@ export function GroupLayout() {
         >
           <Outlet />
         </div>
-        <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav aria-label="Secciones" data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-6 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
           {TABS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                cn('flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-primary-text' : 'text-muted-foreground')
+                cn('flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold min-[375px]:text-xs', isActive ? 'text-primary-text' : 'text-muted-foreground')
               }
             >
               <Icon className="size-5" />

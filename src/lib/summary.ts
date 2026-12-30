@@ -311,3 +311,64 @@ export function menuDetails(input: LedgerInput, menu: Menu): MenuDetails {
   })
   return { total: total.toString(), perDiner, items }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Lo que le toca a cada uno, día por día
+// ---------------------------------------------------------------------------------------------
+
+/** Una comida de una persona. Sin compras asignadas todavía no cuesta nada, y se dice. */
+export interface PersonMeal {
+  menu: Menu
+  amount: MoneyString
+  waiting: boolean
+}
+
+export interface PersonDays {
+  participantId: string
+  /** Por fecha, solo los días en que está anotado en alguna comida. */
+  byDay: Map<string, { amount: MoneyString; meals: PersonMeal[] }>
+  allDay: { amount: MoneyString; meals: PersonMeal[] }
+  /** Su parte de los gastos y de los sobrantes repartidos: no son de un día. */
+  other: MoneyString
+  /** Igual a «Tu gasto» de Balances. */
+  total: MoneyString
+}
+
+export interface DaySummary {
+  /** Los días con almuerzos o cenas, en orden. */
+  days: string[]
+  people: PersonDays[]
+  dayTotals: Map<string, MoneyString>
+  allDayTotal: MoneyString
+  otherTotal: MoneyString
+  total: MoneyString
+}
+
+/** `menus`, en el orden en que se muestran. Cada menú se reparte igual que en su detalle: nada se vuelve a calcular distinto. */
+export function daySummary(input: LedgerInput, menus: Menu[], participantIds: string[]): DaySummary {
+  const parts = menus.map((menu) => ({ menu, shares: new Map(menuDetails(input, menu).perDiner.map((s) => [s.participantId, s.amount])) }))
+  const sum = (list: MoneyString[]) => list.reduce((s, v) => s + BigInt(v), 0n).toString()
+  const people = participantIds.map((participantId): PersonDays => {
+    const mine = parts
+      .filter((p) => p.shares.has(participantId))
+      .map(({ menu, shares }): PersonMeal => ({ menu, amount: shares.get(participantId)!, waiting: menu.consumptions.length === 0 }))
+    const byDay: PersonDays['byDay'] = new Map()
+    for (const meal of mine.filter((m) => !m.menu.allDay)) {
+      const meals = [...(byDay.get(meal.menu.date)?.meals ?? []), meal]
+      byDay.set(meal.menu.date, { amount: sum(meals.map((m) => m.amount)), meals })
+    }
+    const allDay = mine.filter((m) => m.menu.allDay)
+    const b = balanceBreakdown(input, participantId)
+    const other = (-(BigInt(b.leftovers) + BigInt(b.expenseShare))).toString()
+    return { participantId, byDay, allDay: { amount: sum(allDay.map((m) => m.amount)), meals: allDay }, other, total: sum([...mine.map((m) => m.amount), other]) }
+  })
+  const days = [...new Set(menus.filter((m) => !m.allDay).map((m) => m.date))].sort()
+  return {
+    days,
+    people,
+    dayTotals: new Map(days.map((d) => [d, sum(people.map((p) => p.byDay.get(d)?.amount ?? '0'))])),
+    allDayTotal: sum(people.map((p) => p.allDay.amount)),
+    otherTotal: sum(people.map((p) => p.other)),
+    total: sum(people.map((p) => p.total)),
+  }
+}

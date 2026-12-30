@@ -9,6 +9,7 @@ import { Invite } from './screens/Invite'
 import { Menus } from './screens/Menus'
 import { Purchases } from './screens/Purchases'
 import { Settings } from './screens/Settings'
+import { Summary } from './screens/Summary'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="compras" element={<Purchases />} />
         <Route path="ajustes" element={<Settings />} />
         <Route path="actividad" element={<Activity />} />
+        <Route path="resumen" element={<Summary />} />
         <Route path="invitar" element={<Invite />} />
         {/* La dirección que guarda el ícono del iPhone (spec 008). */}
         <Route path="instalar" element={<Install />} />
